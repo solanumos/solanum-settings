@@ -28,6 +28,13 @@ pub fn plain(rows: &[Row], page: Option<&str>) -> Result<ExitCode, ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn number(number: f64) -> Value {
+    match number.fract() == 0.0 && number.abs() < 1e15 {
+        true => json!(number as i64),
+        false => json!(number),
+    }
+}
+
 fn one(row: &Row, value: Option<String>) -> Value {
     let choices: Vec<Value> = row
         .choices
@@ -44,9 +51,9 @@ fn one(row: &Row, value: Option<String>) -> Value {
         "kind": row.kind.word(),
         "whose": row.whose.word(),
         "choices": choices,
-        "min": row.min,
-        "max": row.max,
-        "step": row.step,
+        "min": row.min.map(number),
+        "max": row.max.map(number),
+        "step": row.step.map(number),
         "unit": row.unit,
         "slow": row.slow,
         "from": row.from,
