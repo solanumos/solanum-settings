@@ -123,6 +123,8 @@ impl Row {
             return Err(format!("a {} can't keep its value this way", kind.word()));
         }
         self.parts(keep)?;
+        self.choices_fit()?;
+        self.slider_fits()?;
         let mut lines = self
             .live
             .iter()
