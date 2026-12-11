@@ -41,3 +41,22 @@ pub fn put(command: &[String], value: &str) -> Result<(), String> {
     args.push(value);
     run(&command[0], &args).map(drop)
 }
+
+pub fn dunst_rule(rule: &str) -> Result<bool, String> {
+    let output = run("dunstctl", &["rules", "--json"])?;
+    let rules: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .map_err(|error| t("dunstctl's rules couldn't be read: %s", &[&error]))?;
+    let found = rules["data"][0]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|each| each["name"]["data"] == rule);
+    found
+        .and_then(|each| each["enabled"]["data"].as_bool())
+        .ok_or_else(|| t("dunst has no rule %s", &[&rule]))
+}
+
+pub fn set_dunst_rule(rule: &str, on: bool) -> Result<(), String> {
+    let state = if on { "enable" } else { "disable" };
+    run("dunstctl", &["rule", rule, state]).map(drop)
+}

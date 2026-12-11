@@ -7,6 +7,7 @@ mod load;
 mod outside;
 pub mod pages;
 mod programs;
+mod radios;
 pub mod row;
 mod value;
 mod values;
