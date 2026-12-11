@@ -7,14 +7,15 @@ use settings_core::{NO, YES, pages};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
+mod pick;
 mod show;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | open PAGE [ROW]]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | pick [NAME] | open PAGE [ROW]]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
-const FAILED: u8 = 1;
+pub const FAILED: u8 = 1;
 const REFUSED: u8 = 2;
 
-fn said(code: u8, text: &str) -> ExitCode {
+pub fn said(code: u8, text: &str) -> ExitCode {
     eprintln!("solanum-settings: {text}");
     ExitCode::from(code)
 }
@@ -45,7 +46,7 @@ fn set(row: &Row, value: &str) -> ExitCode {
     }
 }
 
-fn next(row: &Row, value: &str) -> Option<String> {
+pub fn next(row: &Row, value: &str) -> Option<String> {
     let at = row.choices.iter().position(|choice| choice.value == value);
     match row.kind {
         Kind::Toggle => Some(if value == YES { NO } else { YES }.to_string()),
@@ -68,7 +69,7 @@ fn toggle(row: &Row) -> ExitCode {
     }
 }
 
-fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+pub fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
     if pages::find(page).is_none() {
         return Err(said(REFUSED, &t("There's no page %s", &[&page])));
     }
@@ -79,11 +80,14 @@ fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, ExitCod
     show::plain(rows, Some(page))
 }
 
-fn start() -> Result<ExitCode, ExitCode> {
+fn start(rows: &[Row]) -> Result<ExitCode, ExitCode> {
     let display = std::env::var_os("WAYLAND_DISPLAY").is_some();
     if display && Path::new(WINDOW).exists() {
         let error = Command::new(WINDOW).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
+    }
+    if std::env::var_os("SWAYSOCK").is_some() {
+        return Ok(pick::all(rows));
     }
     Err(said(REFUSED, USAGE))
 }
@@ -106,9 +110,11 @@ fn main() -> ExitCode {
         ["get", name] => found(name).map(get),
         ["set", name, value] => found(name).map(|row| set(row, value)),
         ["toggle", name] => found(name).map(toggle),
+        ["pick"] => Ok(pick::all(&rows)),
+        ["pick", name] => found(name).map(|row| pick::one(&rows, row)),
         ["open", page] => open(&rows, page, None),
         ["open", page, row] => found(row).and_then(|_| open(&rows, page, Some(row))),
-        [] => start(),
+        [] => start(&rows),
         _ => Err(said(REFUSED, USAGE)),
     };
     done.unwrap_or_else(|code| code)
