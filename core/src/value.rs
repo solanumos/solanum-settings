@@ -1,11 +1,22 @@
+use solanum_common::config::Conf;
 use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
 use crate::{links, live};
 
+fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
+    found
+        .or_else(|| row.default.clone())
+        .ok_or_else(|| t("%s has no value yet", &[&row.name]))
+}
+
 pub fn value(row: &Row) -> Result<String, String> {
     match row.keep() {
         Keep::Links => links::value(row),
+        Keep::Conf { package, file, key } => {
+            let conf = Conf::load(package, file);
+            or_default(row, conf.text(key).map(str::to_string))
+        }
         _ => Err(t("%s has no value", &[&row.name])),
     }
 }
@@ -14,6 +25,9 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
     row.allows(value)?;
     match row.keep() {
         Keep::Links => links::set(row, value)?,
+        Keep::Conf { package, file, key } => Conf::load(package, file)
+            .set(key, value)
+            .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)
