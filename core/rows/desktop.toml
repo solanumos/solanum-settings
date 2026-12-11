@@ -127,3 +127,146 @@ label = "Is marked"
 link = "sway/focus-stealing-ask.conf"
 to = "/usr/share/solanum/desktop/options/focus-stealing-ask.conf"
 live = ["focus_on_window_activation urgent"]
+
+[[row]]
+name = "windows.alt-tab"
+page = "windows"
+section = "Switching"
+label = "Alt+Tab goes through"
+help = "Which windows Alt+Tab and Alt+Shift+Tab step through"
+keywords = ["switch", "cycle", "alt tab"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "workspace"
+label = "This workspace"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev"]
+
+[[row.choice]]
+value = "screen"
+label = "This screen"
+link = "sway/alt-tab-screen.conf"
+to = "/usr/share/solanum/desktop/options/alt-tab-screen.conf"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next screen", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev screen"]
+
+[[row.choice]]
+value = "all"
+label = "Every screen"
+link = "sway/alt-tab-all.conf"
+to = "/usr/share/solanum/desktop/options/alt-tab-all.conf"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next all", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev all"]
+
+[[row]]
+name = "windows.wrap"
+page = "windows"
+section = "Workspaces"
+label = "Workspaces wrap around"
+help = "After the last workspace comes the first again, and before the first the last"
+keywords = ["next workspace", "cycle"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "no"
+link = "sway/workspaces-no-wrap.conf"
+to = "/usr/share/solanum/desktop/options/workspaces-no-wrap.conf"
+
+[[row]]
+name = "windows.together"
+page = "windows"
+section = "Workspaces"
+label = "Every screen switches together"
+help = "Super and a number shows that workspace on every screen at once"
+keywords = ["monitors", "screens", "workspace"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/workspaces-together.conf"
+to = "/usr/share/solanum/desktop/options/workspaces-together.conf"
+
+[[row]]
+name = "keyboard.repeat"
+page = "keyboard"
+section = "Typing"
+label = "Keys repeat when held"
+help = "A held key types again and again"
+keywords = ["repeat", "hold"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "no"
+link = "sway/key-repeat-off.conf"
+to = "/usr/share/solanum/desktop/options/key-repeat-off.conf"
+live = ["input type:keyboard repeat_rate 0"]
+
+[[row]]
+name = "keyboard.numlock"
+page = "keyboard"
+section = "Typing"
+label = "Num Lock on at login"
+help = "The number keys type numbers from the start"
+keywords = ["numpad", "numbers"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["input type:keyboard xkb_numlock enabled"]
+
+[[row.choice]]
+value = "no"
+link = "sway/numlock-off.conf"
+to = "/usr/share/solanum/desktop/options/numlock-off.conf"
+live = ["input type:keyboard xkb_numlock disabled"]
+
+[[row]]
+name = "keyboard.super"
+page = "keyboard"
+section = "Keys"
+label = "Super alone opens"
+help = "What a press and release of Super on its own opens"
+keywords = ["windows key", "meta", "launcher", "menu"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "nothing"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "The launcher"
+link = "sway/super-alone-launcher.conf"
+to = "/usr/share/solanum/desktop/options/super-alone-launcher.conf"
+live = ["bindsym --no-warn --release Super_L exec solanum-launcher apps"]
+
+[[row.choice]]
+value = "menu"
+label = "The menu"
+link = "sway/super-alone-menu.conf"
+to = "/usr/share/solanum/desktop/options/super-alone-menu.conf"
+live = ["bindsym --no-warn --release Super_L exec solanum-launcher menu"]
+
+[[row]]
+name = "sound.push-to-talk"
+page = "sound"
+section = "Microphone"
+label = "Push to talk"
+help = "The microphone stays muted until you hold Super+Ctrl+M"
+keywords = ["microphone", "mute", "talk"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/push-to-talk.conf"
+to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
+
+[[row.choice]]
+value = "no"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
