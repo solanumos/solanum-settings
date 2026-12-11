@@ -7,7 +7,12 @@ use solanum_common::words::t;
 pub const ZONES: &str = "/usr/share/zoneinfo";
 pub const LOCALTIME: &str = "/etc/localtime";
 pub const TIMEZONE: &str = "/etc/timezone";
+pub const KEYBOARD: &str = "/etc/default/keyboard";
+pub const RULES: &str = "/usr/share/X11/xkb/rules/base.lst";
 pub const ZONE: &str = "[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}";
+pub const LAYOUTS: &str = "[a-z0-9_-]+(,[a-z0-9_-]+){0,3}";
+pub const VARIANTS: &str = "[a-z0-9_-]*(,[a-z0-9_-]*){0,3}";
+const MOST: u64 = 4 * 1024 * 1024;
 
 pub fn zone() -> Result<String, String> {
     let target = std::fs::read_link(LOCALTIME)
@@ -48,4 +53,92 @@ pub fn write_zone(zone: &str) -> Result<(), String> {
         fs::install(Path::new(TIMEZONE), format!("{zone}\n").as_bytes(), 0o644).map_err(failed)?;
     }
     Ok(())
+}
+
+fn listed(section: &str) -> Vec<(String, String)> {
+    let text = fs::read_text(Path::new(RULES), MOST).unwrap_or_default();
+    let mut inside = false;
+    let mut found = Vec::new();
+    for line in text.lines() {
+        if let Some(name) = line.strip_prefix("! ") {
+            inside = name.trim() == section;
+        } else if let Some((name, rest)) = line.trim().split_once(char::is_whitespace) {
+            if inside {
+                found.push((name.to_string(), rest.trim().to_string()));
+            }
+        }
+    }
+    found
+}
+
+pub fn keyboard(key: &str) -> Result<String, String> {
+    let text = match fs::read_text(Path::new(KEYBOARD), MOST) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(t("%s can't be read: %s", &[&KEYBOARD, &error])),
+    };
+    let value = text.lines().rev().find_map(|line| {
+        let value = line.trim().strip_prefix(key)?.strip_prefix('=')?;
+        Some(value.trim().trim_matches('"').to_string())
+    });
+    Ok(value.unwrap_or_default())
+}
+
+pub fn layouts_ok(layouts: &str) -> Result<(), String> {
+    let known = listed("layout");
+    for layout in layouts.split(',') {
+        if !known.iter().any(|(name, _)| name == layout) {
+            return Err(t("%s isn't a keyboard layout", &[&layout]));
+        }
+    }
+    Ok(())
+}
+
+pub fn variants_ok(variants: &str, layouts: &str) -> Result<(), String> {
+    let known = listed("variant");
+    let mut layouts = layouts.split(',');
+    for variant in variants.split(',') {
+        let layout = layouts.next().unwrap_or_default();
+        let ours = |(name, rest): &(String, String)| {
+            name == variant && rest.split(':').next() == Some(layout)
+        };
+        if !variant.is_empty() && !known.iter().any(ours) {
+            return Err(t(
+                "%s isn't a variant of the %s layout",
+                &[&variant, &layout],
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn write_keyboard(key: &str, value: &str) -> Result<(), String> {
+    let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&KEYBOARD, &error]);
+    let text = match fs::read_text(Path::new(KEYBOARD), MOST) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(failed(error)),
+    };
+    let new = format!("{key}=\"{value}\"");
+    let ours = |line: &str| {
+        line.trim()
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('='))
+    };
+    let mut lines: Vec<&str> = Vec::new();
+    let mut kept = false;
+    for line in text.lines() {
+        if !ours(line) {
+            lines.push(line);
+        } else if !kept {
+            lines.push(&new);
+            kept = true;
+        }
+    }
+    if !kept {
+        lines.push(&new);
+    }
+    let mut text = lines.join("\n");
+    text.push('\n');
+    fs::install(Path::new(KEYBOARD), text.as_bytes(), 0o644).map_err(failed)
 }
