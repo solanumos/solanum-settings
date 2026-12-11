@@ -1,4 +1,5 @@
 mod check;
+pub mod computer;
 mod here;
 mod lines;
 mod links;
