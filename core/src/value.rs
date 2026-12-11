@@ -1,7 +1,12 @@
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::{Duration, Instant};
+
 use solanum_common::config::Conf;
+use solanum_common::run;
 use solanum_common::words::t;
 
-use crate::row::{Keep, Row};
+use crate::row::{Keep, Kind, Row};
 use crate::values::{NO, YES};
 use crate::{lines, links, live, outside, programs, radios, root};
 
@@ -50,4 +55,37 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)
+}
+
+pub fn press(row: &Row) -> Result<(), String> {
+    match row.keep() {
+        Keep::Run(command) => run::detach(&command[0], &command[1..])
+            .map_err(|error| t("%s didn't start: %s", &[&command[0], &error])),
+        _ => Err(t("%s isn't a button", &[&row.name])),
+    }
+}
+
+pub fn values(rows: &[Row], within: Option<Duration>) -> Vec<Option<String>> {
+    let (send, receive) = mpsc::channel();
+    for (at, row) in rows.iter().enumerate() {
+        if (within.is_some() && row.slow) || matches!(row.kind, Kind::Button | Kind::Note) {
+            continue;
+        }
+        let row = row.clone();
+        let send = send.clone();
+        thread::spawn(move || send.send((at, value(&row).ok())));
+    }
+    drop(send);
+    let until = within.map(|within| Instant::now() + within);
+    let mut found = vec![None; rows.len()];
+    loop {
+        let next = match until {
+            Some(until) => receive.recv_timeout(until.saturating_duration_since(Instant::now())),
+            None => receive.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match next {
+            Ok((at, value)) => found[at] = value,
+            Err(_) => return found,
+        }
+    }
 }

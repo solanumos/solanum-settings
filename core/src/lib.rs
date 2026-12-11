@@ -17,5 +17,5 @@ mod values;
 pub use check::{inside, named, one_line};
 pub use here::{RFKILL, on_path};
 pub use load::{FOLDER, load};
-pub use value::{set, value};
+pub use value::{press, set, value, values};
 pub use values::{NO, YES};
