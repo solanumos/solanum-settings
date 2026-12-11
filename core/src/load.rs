@@ -9,7 +9,7 @@ use crate::row::Row;
 
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
 const MOST: u64 = 1024 * 1024;
-const OWN: &[(&str, &str)] = &[];
+const OWN: &[(&str, &str)] = &[("desktop", include_str!("../rows/desktop.toml"))];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -1,0 +1,129 @@
+[[row]]
+name = "windows.gaps"
+page = "windows"
+section = "Windows"
+label = "Gaps"
+help = "The space between windows"
+keywords = ["spacing", "margin", "tiling"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+link = "sway/no-gaps.conf"
+to = "/usr/share/solanum/desktop/options/no-gaps.conf"
+live = ["gaps inner 0", "gaps inner all set 0"]
+
+[[row.choice]]
+value = "compact"
+label = "Compact"
+link = "sway/gaps-compact.conf"
+to = "/usr/share/solanum/desktop/options/gaps-compact.conf"
+live = ["gaps inner 4", "gaps inner all set 4"]
+
+[[row.choice]]
+value = "normal"
+label = "Normal"
+live = ["gaps inner 10", "gaps inner all set 10"]
+
+[[row.choice]]
+value = "spacious"
+label = "Spacious"
+link = "sway/gaps-spacious.conf"
+to = "/usr/share/solanum/desktop/options/gaps-spacious.conf"
+live = ["gaps inner 16", "gaps inner all set 16"]
+
+[[row]]
+name = "windows.float"
+page = "windows"
+section = "Windows"
+label = "New windows float"
+help = "New windows open floating over the others instead of tiling"
+keywords = ["floating", "tiling", "stacking"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/new-windows-float.conf"
+to = "/usr/share/solanum/desktop/options/new-windows-float.conf"
+live = ["for_window [all] floating enable"]
+
+[[row]]
+name = "windows.float-at-pointer"
+page = "windows"
+section = "Windows"
+label = "Floating windows open at the pointer"
+help = "A floating window opens where the pointer is, not in the middle"
+keywords = ["floating", "position", "mouse"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/floating-at-pointer.conf"
+to = "/usr/share/solanum/desktop/options/floating-at-pointer.conf"
+live = ["for_window [floating] move position mouse"]
+
+[[row]]
+name = "windows.focus-follows-pointer"
+page = "windows"
+section = "Focus"
+label = "Focus follows the pointer"
+help = "A window takes focus when the pointer moves onto it; off, when it's clicked"
+keywords = ["focus", "click", "hover", "mouse"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["focus_follows_mouse yes"]
+
+[[row.choice]]
+value = "no"
+link = "sway/focus-on-click.conf"
+to = "/usr/share/solanum/desktop/options/focus-on-click.conf"
+live = ["focus_follows_mouse no"]
+
+[[row]]
+name = "windows.pointer-follows-focus"
+page = "windows"
+section = "Focus"
+label = "The pointer follows focus"
+help = "The pointer jumps to a window that takes focus from the keyboard"
+keywords = ["warp", "mouse", "cursor"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["mouse_warping container"]
+
+[[row.choice]]
+value = "no"
+link = "sway/pointer-stays.conf"
+to = "/usr/share/solanum/desktop/options/pointer-stays.conf"
+live = ["mouse_warping none"]
+
+[[row]]
+name = "windows.asking"
+page = "windows"
+section = "Focus"
+label = "A window that asks for focus"
+help = "Gets it at once, or is only marked so you can go to it"
+keywords = ["urgent", "focus stealing", "activation"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "focus"
+label = "Gets it"
+live = ["focus_on_window_activation focus"]
+
+[[row.choice]]
+value = "mark"
+label = "Is marked"
+link = "sway/focus-stealing-ask.conf"
+to = "/usr/share/solanum/desktop/options/focus-stealing-ask.conf"
+live = ["focus_on_window_activation urgent"]
