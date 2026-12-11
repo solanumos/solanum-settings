@@ -1,0 +1,51 @@
+use solanum_common::paths;
+use solanum_common::run::Limit;
+use solanum_common::sway::Sway;
+use solanum_common::words::t;
+
+use crate::row::{Keep, Row};
+
+fn lines(row: &Row, value: &str) -> Vec<String> {
+    let own = match row.keep() {
+        Keep::Line { line, .. } => Some(line.to_string()),
+        _ => None,
+    };
+    let chosen = row.choices.iter().filter(|choice| choice.value == value);
+    own.into_iter()
+        .chain(row.live.iter().cloned())
+        .chain(chosen.flat_map(|choice| choice.live.iter().cloned()))
+        .map(|line| line.replace("%s", value))
+        .collect()
+}
+
+fn reload(row: &Row) -> Result<(), String> {
+    for name in &row.reload {
+        let path = paths::reload_d().join(name);
+        if !path.is_file() {
+            continue;
+        }
+        let output = Limit::secs(60)
+            .capture(&path.to_string_lossy(), &[] as &[&str])
+            .map_err(|error| t("reload.d/%s didn't run: %s", &[name, &error]))?;
+        if !output.ok() {
+            return Err(t("reload.d/%s failed: %s", &[name, &output.errors()]));
+        }
+    }
+    Ok(())
+}
+
+pub fn after(row: &Row, value: &str) -> Result<(), String> {
+    if std::env::var_os("SWAYSOCK").is_none() {
+        return Ok(());
+    }
+    let lines = lines(row, value);
+    if lines.is_empty() {
+        return reload(row);
+    }
+    let mut sway = Sway::connect().map_err(|error| t("Sway can't be reached: %s", &[&error]))?;
+    for line in &lines {
+        sway.run(line)
+            .map_err(|error| t("Sway refused %s: %s", &[line, &error]))?;
+    }
+    Ok(())
+}
