@@ -15,6 +15,7 @@ const OWN: &[(&str, &str)] = &[
     ("desktop", include_str!("../rows/desktop.toml")),
     ("idle", include_str!("../rows/idle.toml")),
     ("notifications", include_str!("../rows/notifications.toml")),
+    ("settings", include_str!("../rows/settings.toml")),
 ];
 
 #[derive(Deserialize)]
