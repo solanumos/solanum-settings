@@ -5,7 +5,10 @@ use settings_core::{NO, YES};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
-const USAGE: &str = "usage: solanum-settings get NAME | set NAME VALUE | toggle NAME";
+mod show;
+
+const USAGE: &str =
+    "usage: solanum-settings rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME";
 const FAILED: u8 = 1;
 const REFUSED: u8 = 2;
 
@@ -74,6 +77,10 @@ fn main() -> ExitCode {
         .collect();
     let found = |name| find(&rows, name);
     let done = match args.as_slice() {
+        ["rows", "--json", page @ ..] if page.len() <= 1 => {
+            show::json(&rows, page.first().copied())
+        }
+        ["rows", page @ ..] if page.len() <= 1 => show::plain(&rows, page.first().copied()),
         ["get", name] => found(name).map(get),
         ["set", name, value] => found(name).map(|row| set(row, value)),
         ["toggle", name] => found(name).map(toggle),
