@@ -1,14 +1,16 @@
-use std::process::ExitCode;
+use std::os::unix::process::CommandExt;
+use std::path::Path;
+use std::process::{Command, ExitCode};
 
 use settings_core::row::{Kind, Row};
-use settings_core::{NO, YES};
+use settings_core::{NO, YES, pages};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
 mod show;
 
-const USAGE: &str =
-    "usage: solanum-settings rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | open PAGE [ROW]]";
+const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 const FAILED: u8 = 1;
 const REFUSED: u8 = 2;
 
@@ -66,6 +68,26 @@ fn toggle(row: &Row) -> ExitCode {
     }
 }
 
+fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+    if pages::find(page).is_none() {
+        return Err(said(REFUSED, &t("There's no page %s", &[&page])));
+    }
+    if Path::new(WINDOW).exists() {
+        let error = Command::new(WINDOW).arg("open").arg(page).args(row).exec();
+        return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
+    }
+    show::plain(rows, Some(page))
+}
+
+fn start() -> Result<ExitCode, ExitCode> {
+    let display = std::env::var_os("WAYLAND_DISPLAY").is_some();
+    if display && Path::new(WINDOW).exists() {
+        let error = Command::new(WINDOW).exec();
+        return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
+    }
+    Err(said(REFUSED, USAGE))
+}
+
 fn main() -> ExitCode {
     log::start("solanum-settings");
     words::start("settings");
@@ -84,6 +106,9 @@ fn main() -> ExitCode {
         ["get", name] => found(name).map(get),
         ["set", name, value] => found(name).map(|row| set(row, value)),
         ["toggle", name] => found(name).map(toggle),
+        ["open", page] => open(&rows, page, None),
+        ["open", page, row] => found(row).and_then(|_| open(&rows, page, Some(row))),
+        [] => start(),
         _ => Err(said(REFUSED, USAGE)),
     };
     done.unwrap_or_else(|code| code)
