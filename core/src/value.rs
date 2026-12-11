@@ -65,13 +65,13 @@ pub fn press(row: &Row) -> Result<(), String> {
     }
 }
 
-pub fn values(rows: &[Row], within: Option<Duration>) -> Vec<Option<String>> {
+pub fn values(rows: &[&Row], within: Option<Duration>) -> Vec<Option<String>> {
     let (send, receive) = mpsc::channel();
     for (at, row) in rows.iter().enumerate() {
         if (within.is_some() && row.slow) || matches!(row.kind, Kind::Button | Kind::Note) {
             continue;
         }
-        let row = row.clone();
+        let row = (*row).clone();
         let send = send.clone();
         thread::spawn(move || send.send((at, value(&row).ok())));
     }
