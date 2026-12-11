@@ -270,3 +270,125 @@ live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --loc
 [[row.choice]]
 value = "no"
 live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
+
+[[row]]
+name = "mouse.acceleration"
+page = "mouse"
+section = "Mouse"
+label = "Pointer acceleration"
+help = "The pointer goes further when the mouse moves faster"
+keywords = ["accel", "precision", "flat"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["input type:pointer accel_profile adaptive"]
+
+[[row.choice]]
+value = "no"
+link = "sway/mouse-flat.conf"
+to = "/usr/share/solanum/desktop/options/mouse-flat.conf"
+live = ["input type:pointer accel_profile flat"]
+
+[[row]]
+name = "mouse.natural-scroll"
+page = "mouse"
+section = "Mouse"
+label = "Natural scrolling"
+help = "The page moves the way the wheel turns, as on a phone"
+keywords = ["scroll", "reverse", "wheel"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/mouse-natural-scroll.conf"
+to = "/usr/share/solanum/desktop/options/mouse-natural-scroll.conf"
+live = ["input type:pointer natural_scroll enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:pointer natural_scroll disabled"]
+
+[[row]]
+name = "mouse.left-handed"
+page = "mouse"
+section = "Mouse"
+label = "Left-handed"
+help = "The left and right buttons swap, on the mouse and the touchpad"
+keywords = ["buttons", "swap", "left hand"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/mouse-left-handed.conf"
+to = "/usr/share/solanum/desktop/options/mouse-left-handed.conf"
+live = ["input type:pointer left_handed enabled", "input type:touchpad left_handed enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:pointer left_handed disabled", "input type:touchpad left_handed disabled"]
+
+[[row]]
+name = "mouse.side-buttons"
+page = "mouse"
+section = "Mouse"
+label = "Side buttons"
+help = "What the back and forward buttons on the side of a mouse do"
+keywords = ["back", "forward", "buttons"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "apps"
+label = "Back and forward in apps"
+
+[[row.choice]]
+value = "windows"
+label = "Switch windows"
+link = "sway/mouse-side-windows.conf"
+to = "/usr/share/solanum/desktop/options/mouse-side-windows.conf"
+live = ["bindsym --no-warn --whole-window button8 exec solanum-cycle prev", "bindsym --no-warn --whole-window button9 exec solanum-cycle next"]
+
+[[row.choice]]
+value = "workspaces"
+label = "Switch workspaces"
+link = "sway/mouse-side-workspaces.conf"
+to = "/usr/share/solanum/desktop/options/mouse-side-workspaces.conf"
+live = ["bindsym --no-warn --whole-window button8 workspace prev_on_output", "bindsym --no-warn --whole-window button9 workspace next_on_output"]
+
+[[row]]
+name = "mouse.middle-paste"
+page = "mouse"
+section = "Mouse"
+label = "Middle click pastes"
+help = "The middle button pastes the text you last selected; this changes from your next login"
+keywords = ["primary selection", "paste", "middle button"]
+kind = "toggle"
+
+[[row.choice]]
+value = "no"
+link = "sway/no-middle-paste.conf"
+to = "/usr/share/solanum/desktop/options/no-middle-paste.conf"
+
+[[row]]
+name = "mouse.hide-while-typing"
+page = "mouse"
+section = "Mouse"
+label = "Hide the pointer while typing"
+help = "The pointer goes away as you type, and comes back when it moves"
+keywords = ["cursor", "typing", "hide"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["seat * hide_cursor when-typing enable"]
+
+[[row.choice]]
+value = "no"
+link = "sway/pointer-shown-typing.conf"
+to = "/usr/share/solanum/desktop/options/pointer-shown-typing.conf"
+live = ["seat * hide_cursor when-typing disable"]
