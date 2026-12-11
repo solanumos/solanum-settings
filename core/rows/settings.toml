@@ -151,3 +151,96 @@ step = 0.1
 line = "input type:touchpad scroll_factor %s"
 file = "sway/input.conf"
 default = "0.4"
+
+[[row]]
+name = "accessibility.text"
+page = "accessibility"
+section = "Seeing"
+label = "Text size"
+help = "How large text is in apps"
+keywords = ["font size", "larger text", "zoom"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface text-scaling-factor"
+
+[[row.choice]]
+value = "1.0"
+label = "Normal"
+
+[[row.choice]]
+value = "1.25"
+label = "Large"
+
+[[row.choice]]
+value = "1.5"
+label = "Larger"
+
+[[row.choice]]
+value = "2.0"
+label = "Largest"
+
+[[row]]
+name = "accessibility.reader"
+page = "accessibility"
+section = "Seeing"
+label = "Screen reader"
+help = "Orca reads out what's on the screen"
+keywords = ["orca", "blind", "speech", "voice"]
+kind = "toggle"
+program = "orca"
+start = ["orca"]
+
+[[row]]
+name = "accessibility.keyboard"
+page = "accessibility"
+section = "Typing"
+label = "On-screen keyboard"
+help = "A keyboard at the bottom of the screen, to type with the pointer or a touch"
+keywords = ["virtual keyboard", "osk", "touch", "wvkbd"]
+kind = "toggle"
+program = "wvkbd-mobintl"
+start = ["wvkbd-mobintl", "-L", "300"]
+
+[[row]]
+name = "network.airplane"
+page = "network"
+section = "Airplane mode"
+label = "Airplane mode"
+help = "Wi-Fi, Bluetooth and mobile data off together"
+keywords = ["flight mode", "aeroplane", "radios", "rfkill", "offline"]
+kind = "toggle"
+rfkill = "all"
+
+[[row]]
+name = "power.profile"
+page = "power"
+section = "Power"
+label = "Power profile"
+help = "Save the battery, balance, or give everything to speed"
+keywords = ["performance", "power saver", "battery", "balanced"]
+kind = "choice"
+slow = true
+get = ["powerprofilesctl", "get"]
+set = ["powerprofilesctl", "set"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "time.zone"
+page = "time"
+section = "Time"
+label = "Time zone"
+help = "The time zone for everyone on this computer, such as Europe/Berlin"
+keywords = ["timezone", "region", "clock", "city"]
+kind = "text"
+whose = "computer"
+root = "time-zone"
