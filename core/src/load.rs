@@ -10,8 +10,11 @@ use crate::row::Row;
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
 const MOST: u64 = 1024 * 1024;
 const OWN: &[(&str, &str)] = &[
+    ("audio", include_str!("../rows/audio.toml")),
     ("bar", include_str!("../rows/bar.toml")),
     ("desktop", include_str!("../rows/desktop.toml")),
+    ("idle", include_str!("../rows/idle.toml")),
+    ("notifications", include_str!("../rows/notifications.toml")),
 ];
 
 #[derive(Deserialize)]

@@ -1,0 +1,13 @@
+[[row]]
+name = "sound.chime"
+page = "sound"
+section = "Sounds"
+label = "A chime at login"
+help = "A short sound when your session starts"
+keywords = ["startup sound", "login", "chime"]
+kind = "toggle"
+
+[[row.choice]]
+value = "yes"
+link = "sway/chime.conf"
+to = "/usr/share/solanum/audio/options/chime.conf"
