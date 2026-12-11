@@ -211,17 +211,11 @@ label = "Num Lock on at login"
 help = "The number keys type numbers from the start"
 keywords = ["numpad", "numbers"]
 kind = "toggle"
-reload = ["desktop"]
-
-[[row.choice]]
-value = "yes"
-live = ["input type:keyboard xkb_numlock enabled"]
 
 [[row.choice]]
 value = "no"
 link = "sway/numlock-off.conf"
 to = "/usr/share/solanum/desktop/options/numlock-off.conf"
-live = ["input type:keyboard xkb_numlock disabled"]
 
 [[row]]
 name = "keyboard.super"
