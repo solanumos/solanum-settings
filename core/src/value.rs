@@ -2,7 +2,12 @@ use solanum_common::config::Conf;
 use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
-use crate::{lines, links, live, outside};
+use crate::values::{NO, YES};
+use crate::{lines, links, live, outside, programs};
+
+fn yes_no(on: bool) -> String {
+    if on { YES } else { NO }.to_string()
+}
 
 fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
     found
@@ -20,6 +25,7 @@ pub fn value(row: &Row) -> Result<String, String> {
         Keep::Line { file, line } => or_default(row, lines::value(file, line)),
         Keep::Gsettings { schema, key } => outside::gsettings(schema, key),
         Keep::Command { get, .. } => outside::get(get),
+        Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
         _ => Err(t("%s has no value", &[&row.name])),
     }
 }
@@ -34,6 +40,7 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Line { file, line } => lines::set(file, line, value)?,
         Keep::Gsettings { schema, key } => outside::set_gsettings(schema, key, value)?,
         Keep::Command { set, .. } => outside::put(set, value)?,
+        Keep::Program { name, start } => programs::set(name, start, value == YES)?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)
