@@ -79,6 +79,7 @@ pub fn load() -> Vec<Row> {
             }
         };
         for mut row in file.row {
+            row.settle();
             if let Err(why) = row.check() {
                 log::warn(format_args!("{place}: {why}, so the row is left out"));
                 continue;
@@ -91,7 +92,6 @@ pub fn load() -> Vec<Row> {
                 continue;
             }
             row.from = name.clone();
-            row.settle();
             rows.push(row);
         }
     }
