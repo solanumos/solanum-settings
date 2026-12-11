@@ -9,6 +9,7 @@ mod outside;
 pub mod pages;
 mod programs;
 mod radios;
+pub mod root;
 pub mod row;
 mod value;
 mod values;

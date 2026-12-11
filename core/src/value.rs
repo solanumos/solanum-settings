@@ -3,7 +3,7 @@ use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
 use crate::values::{NO, YES};
-use crate::{lines, links, live, outside, programs, radios};
+use crate::{lines, links, live, outside, programs, radios, root};
 
 fn yes_no(on: bool) -> String {
     if on { YES } else { NO }.to_string()
@@ -28,6 +28,7 @@ pub fn value(row: &Row) -> Result<String, String> {
         Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
         Keep::Dunst(rule) => outside::dunst_rule(rule).map(yes_no),
         Keep::Rfkill => radios::blocked().map(yes_no),
+        Keep::Root(verb) => root::value(verb),
         _ => Err(t("%s has no value", &[&row.name])),
     }
 }
@@ -45,6 +46,7 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Program { name, start } => programs::set(name, start, value == YES)?,
         Keep::Dunst(rule) => outside::set_dunst_rule(rule, value == YES)?,
         Keep::Rfkill => radios::block(value == YES)?,
+        Keep::Root(verb) => root::set(verb, value)?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)

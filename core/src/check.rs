@@ -145,7 +145,7 @@ impl Row {
             Keep::Program { name, start } => {
                 one_line(name) && !name.contains('/') && !start.is_empty()
             }
-            Keep::Root(verb) => named(verb),
+            Keep::Root(verb) => crate::root::VERBS.contains(&verb),
             Keep::Links => {
                 let paths = |choice: &&crate::row::Choice| match (&choice.link, &choice.to) {
                     (Some(link), Some(to)) => inside(link) && to.starts_with('/'),
