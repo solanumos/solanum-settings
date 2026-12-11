@@ -523,3 +523,93 @@ live = ["input type:touchpad natural_scroll enabled"]
 [[row.choice]]
 value = "no"
 live = ["input type:touchpad natural_scroll disabled"]
+
+[[row]]
+name = "touchpad.scroll-with"
+page = "mouse"
+section = "Touchpad"
+label = "Scroll with"
+help = "Two fingers anywhere, or one along the right edge"
+keywords = ["scroll", "edge", "two fingers"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "fingers"
+label = "Two fingers"
+live = ["input type:touchpad scroll_method two_finger"]
+
+[[row.choice]]
+value = "edge"
+label = "The edge"
+link = "sway/touchpad-edge-scroll.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-edge-scroll.conf"
+live = ["input type:touchpad scroll_method edge"]
+
+[[row]]
+name = "touchpad.click-with"
+page = "mouse"
+section = "Touchpad"
+label = "Click with"
+help = "One, two or three fingers for left, right and middle, or the corners of the pad"
+keywords = ["click", "right click", "corners"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "fingers"
+label = "Fingers"
+live = ["input type:touchpad click_method clickfinger"]
+
+[[row.choice]]
+value = "corners"
+label = "Corners"
+link = "sway/touchpad-click-areas.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-click-areas.conf"
+live = ["input type:touchpad click_method button_areas"]
+
+[[row]]
+name = "touchpad.while-typing"
+page = "mouse"
+section = "Touchpad"
+label = "Touchpad works while typing"
+help = "Off, a palm on the touchpad does nothing while you type"
+keywords = ["palm", "typing", "dwt"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/touchpad-while-typing.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-while-typing.conf"
+live = ["input type:touchpad dwt disabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:touchpad dwt enabled"]
+
+[[row]]
+name = "touchpad.swipe"
+page = "mouse"
+section = "Gestures"
+label = "Swipe between workspaces"
+help = "How many fingers swipe left and right between workspaces"
+keywords = ["gesture", "swipe", "workspace"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "three"
+label = "Three fingers"
+
+[[row.choice]]
+value = "four"
+label = "Four fingers"
+link = "sway/swipe-four-fingers.conf"
+to = "/usr/share/solanum/desktop/options/swipe-four-fingers.conf"
+
+[[row.choice]]
+value = "off"
+label = "Off"
+link = "sway/swipe-off.conf"
+to = "/usr/share/solanum/desktop/options/swipe-off.conf"
