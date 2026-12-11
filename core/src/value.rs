@@ -40,6 +40,12 @@ pub fn value(row: &Row) -> Result<String, String> {
 
 pub fn set(row: &Row, value: &str) -> Result<(), String> {
     row.allows(value)?;
+    let number = value
+        .parse::<f64>()
+        .ok()
+        .filter(|_| row.kind == Kind::Slider);
+    let plain = number.map(|number| (number + 0.0).to_string());
+    let value = plain.as_deref().unwrap_or(value);
     match row.keep() {
         Keep::Links => links::set(row, value)?,
         Keep::Conf { package, file, key } => Conf::load(package, file)
