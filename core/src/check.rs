@@ -1,4 +1,5 @@
-use crate::row::{Keep, Row};
+use crate::pages;
+use crate::row::{Keep, Kind, Row};
 
 pub fn named(text: &str) -> bool {
     text.len() <= 64
@@ -61,6 +62,103 @@ impl Row {
             _ if !self.run.is_empty() => Keep::Run(&self.run),
             _ if self.choices.iter().any(|choice| choice.link.is_some()) => Keep::Links,
             _ => Keep::Nothing,
+        }
+    }
+
+    fn ways(&self) -> usize {
+        [
+            self.conf.is_some() || self.key.is_some(),
+            self.line.is_some() || self.file.is_some(),
+            self.gsettings.is_some(),
+            self.program.is_some() || !self.start.is_empty(),
+            self.dunst.is_some(),
+            self.rfkill.is_some(),
+            !self.get.is_empty() || !self.set.is_empty(),
+            self.root.is_some(),
+            !self.run.is_empty(),
+            self.choices
+                .iter()
+                .any(|choice| choice.link.is_some() || choice.to.is_some()),
+        ]
+        .into_iter()
+        .filter(|way| *way)
+        .count()
+    }
+
+    pub fn check(&self) -> Result<(), String> {
+        if !named(&self.name) {
+            return Err(format!(
+                "{} isn't a row's name: lowercase words joined by dots or dashes",
+                self.name
+            ));
+        }
+        self.fits().map_err(|why| format!("{}: {why}", self.name))
+    }
+
+    fn fits(&self) -> Result<(), String> {
+        if pages::find(&self.page).is_none() {
+            return Err(format!("there's no page {}", self.page));
+        }
+        if !one_line(&self.label) || !one_line(&self.help) {
+            return Err("its label and help must each be one line".to_string());
+        }
+        let keep = self.keep();
+        let wanted = usize::from(self.kind != Kind::Note);
+        if self.ways() != wanted || (wanted == 1) == (keep == Keep::Nothing) {
+            return Err("a row keeps its value one whole way, and a note none".to_string());
+        }
+        let kind = self.kind;
+        let valued = !matches!(kind, Kind::Button | Kind::Note);
+        let fixed = matches!(kind, Kind::Toggle | Kind::Choice | Kind::Slider);
+        let fits = match keep {
+            Keep::Links => matches!(kind, Kind::Toggle | Kind::Choice),
+            Keep::Program { .. } | Keep::Dunst(_) | Keep::Rfkill => kind == Kind::Toggle,
+            Keep::Line { .. } => fixed,
+            Keep::Run(_) => kind == Kind::Button,
+            Keep::Nothing => kind == Kind::Note,
+            Keep::Command { set, .. } => valued && !set.is_empty(),
+            Keep::Conf { .. } | Keep::Gsettings { .. } | Keep::Root(_) => valued,
+        };
+        if !fits {
+            return Err(format!("a {} can't keep its value this way", kind.word()));
+        }
+        self.parts(keep)?;
+        let mut lines = self
+            .live
+            .iter()
+            .chain(self.choices.iter().flat_map(|choice| &choice.live));
+        if lines.any(|line| line.contains("%s")) && !fixed && !matches!(keep, Keep::Root(_)) {
+            return Err("only fixed values can go into a live line".to_string());
+        }
+        if !self.reload.iter().all(|name| named(name)) {
+            return Err("a reload names a file in reload.d".to_string());
+        }
+        Ok(())
+    }
+
+    fn parts(&self, keep: Keep) -> Result<(), String> {
+        let fine = match keep {
+            Keep::Conf { package, file, key } => named(package) && inside(file) && one_line(key),
+            Keep::Line { file, line } => inside(file) && line.matches("%s").count() == 1,
+            Keep::Program { name, start } => {
+                one_line(name) && !name.contains('/') && !start.is_empty()
+            }
+            Keep::Root(verb) => named(verb),
+            Keep::Links => {
+                let paths = |choice: &&crate::row::Choice| match (&choice.link, &choice.to) {
+                    (Some(link), Some(to)) => inside(link) && to.starts_with('/'),
+                    (None, None) => true,
+                    _ => false,
+                };
+                let plain = self.choices.iter().filter(|choice| choice.link.is_none());
+                self.choices.iter().all(|choice| paths(&choice)) && plain.count() == 1
+            }
+            _ => true,
+        };
+        if fine {
+            Ok(())
+        } else {
+            Err("its way of keeping a value is missing a part".to_string())
         }
     }
 }
