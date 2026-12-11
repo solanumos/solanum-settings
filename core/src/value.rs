@@ -2,7 +2,7 @@ use solanum_common::config::Conf;
 use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
-use crate::{links, live};
+use crate::{lines, links, live};
 
 fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
     found
@@ -17,6 +17,7 @@ pub fn value(row: &Row) -> Result<String, String> {
             let conf = Conf::load(package, file);
             or_default(row, conf.text(key).map(str::to_string))
         }
+        Keep::Line { file, line } => or_default(row, lines::value(file, line)),
         _ => Err(t("%s has no value", &[&row.name])),
     }
 }
@@ -28,6 +29,7 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Conf { package, file, key } => Conf::load(package, file)
             .set(key, value)
             .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
+        Keep::Line { file, line } => lines::set(file, line, value)?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)

@@ -1,5 +1,6 @@
 mod check;
 mod here;
+mod lines;
 mod links;
 mod live;
 mod load;
