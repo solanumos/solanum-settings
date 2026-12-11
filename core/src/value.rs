@@ -2,7 +2,7 @@ use solanum_common::config::Conf;
 use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
-use crate::{lines, links, live};
+use crate::{lines, links, live, outside};
 
 fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
     found
@@ -18,6 +18,8 @@ pub fn value(row: &Row) -> Result<String, String> {
             or_default(row, conf.text(key).map(str::to_string))
         }
         Keep::Line { file, line } => or_default(row, lines::value(file, line)),
+        Keep::Gsettings { schema, key } => outside::gsettings(schema, key),
+        Keep::Command { get, .. } => outside::get(get),
         _ => Err(t("%s has no value", &[&row.name])),
     }
 }
@@ -30,6 +32,8 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
             .set(key, value)
             .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
         Keep::Line { file, line } => lines::set(file, line, value)?,
+        Keep::Gsettings { schema, key } => outside::set_gsettings(schema, key, value)?,
+        Keep::Command { set, .. } => outside::put(set, value)?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
     live::after(row, value)

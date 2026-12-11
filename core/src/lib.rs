@@ -4,6 +4,7 @@ mod lines;
 mod links;
 mod live;
 mod load;
+mod outside;
 pub mod pages;
 pub mod row;
 mod value;
