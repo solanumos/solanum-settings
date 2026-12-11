@@ -1,7 +1,8 @@
 use solanum_common::words::t;
 
 use crate::check::one_line;
-use crate::row::{Choice, Kind, Row};
+use crate::root;
+use crate::row::{Choice, Keep, Kind, Row};
 
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
@@ -102,6 +103,9 @@ impl Row {
             Kind::Text => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
             Kind::Button | Kind::Note => false,
         };
+        if let (true, Keep::Root(verb)) = (fine, self.keep()) {
+            return root::allows(verb, value);
+        }
         if fine {
             return Ok(());
         }
