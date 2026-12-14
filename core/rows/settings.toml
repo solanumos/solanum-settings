@@ -61,7 +61,7 @@ keywords = ["language", "xkb", "qwerty", "azerty"]
 kind = "text"
 whose = "computer"
 root = "keyboard"
-live = ["input type:keyboard xkb_layout \"%s\""]
+reload = ["keyboard"]
 
 [[row]]
 name = "keyboard.variant"
@@ -73,7 +73,7 @@ keywords = ["dvorak", "colemak", "xkb"]
 kind = "text"
 whose = "computer"
 root = "keyboard-variant"
-live = ["input type:keyboard xkb_variant \"%s\""]
+reload = ["keyboard"]
 
 [[row]]
 name = "keyboard.rate"

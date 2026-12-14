@@ -1,0 +1,5 @@
+#!/bin/sh
+unset XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS
+. /usr/share/solanum/desktop/keyboard.sh
+input="input type:keyboard"
+exec swaymsg -p "$input xkb_variant \"\", $input xkb_layout \"${XKB_DEFAULT_LAYOUT:-us}\", $input xkb_variant \"$XKB_DEFAULT_VARIANT\", $input xkb_options \"$XKB_DEFAULT_OPTIONS\"" >&2
