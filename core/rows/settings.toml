@@ -61,7 +61,7 @@ keywords = ["language", "xkb", "qwerty", "azerty"]
 kind = "text"
 whose = "computer"
 root = "keyboard"
-live = ["input type:keyboard xkb_layout %s"]
+live = ["input type:keyboard xkb_layout \"%s\""]
 
 [[row]]
 name = "keyboard.variant"
