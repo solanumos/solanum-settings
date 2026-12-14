@@ -112,33 +112,51 @@ pub fn variants_ok(variants: &str, layouts: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn write_keyboard(key: &str, value: &str) -> Result<(), String> {
+pub fn write_keyboard(values: &[(&str, &str)]) -> Result<(), String> {
     let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&KEYBOARD, &error]);
     let text = match fs::read_text(Path::new(KEYBOARD), MOST) {
         Ok(text) => text,
         Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
         Err(error) => return Err(failed(error)),
     };
-    let new = format!("{key}=\"{value}\"");
+    let new: Vec<String> = values
+        .iter()
+        .map(|(key, value)| format!("{key}=\"{value}\""))
+        .collect();
     let ours = |line: &str| {
-        line.trim()
-            .strip_prefix(key)
-            .is_some_and(|rest| rest.starts_with('='))
+        values.iter().position(|(key, _)| {
+            line.trim()
+                .strip_prefix(key)
+                .is_some_and(|rest| rest.starts_with('='))
+        })
     };
     let mut lines: Vec<&str> = Vec::new();
-    let mut kept = false;
+    let mut kept = vec![false; values.len()];
     for line in text.lines() {
-        if !ours(line) {
-            lines.push(line);
-        } else if !kept {
-            lines.push(&new);
-            kept = true;
+        match ours(line) {
+            None => lines.push(line),
+            Some(at) if !kept[at] => {
+                lines.push(&new[at]);
+                kept[at] = true;
+            }
+            Some(_) => {}
         }
     }
-    if !kept {
-        lines.push(&new);
+    for (line, done) in new.iter().zip(&kept) {
+        if !done {
+            lines.push(line);
+        }
     }
     let mut text = lines.join("\n");
     text.push('\n');
     fs::install(Path::new(KEYBOARD), text.as_bytes(), 0o644).map_err(failed)
+}
+
+pub fn write_layouts(layouts: &str) -> Result<(), String> {
+    layouts_ok(layouts)?;
+    if variants_ok(&keyboard("XKBVARIANT")?, layouts).is_ok() {
+        write_keyboard(&[("XKBLAYOUT", layouts)])
+    } else {
+        write_keyboard(&[("XKBLAYOUT", layouts), ("XKBVARIANT", "")])
+    }
 }

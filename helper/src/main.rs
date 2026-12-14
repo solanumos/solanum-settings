@@ -14,8 +14,7 @@ fn main() -> ExitCode {
             "Changing the time zone for everyone needs an administrator",
         )
         .verb("keyboard", LAYOUTS, |call| {
-            computer::layouts_ok(&call.args[0])?;
-            Ok(computer::write_keyboard("XKBLAYOUT", &call.args[0])?)
+            Ok(computer::write_layouts(&call.args[0])?)
         })
         .describe(
             "Change the keyboard layout",
@@ -24,7 +23,10 @@ fn main() -> ExitCode {
         .verb("keyboard-variant", VARIANTS, |call| {
             let layouts = computer::keyboard("XKBLAYOUT")?;
             computer::variants_ok(&call.args[0], &layouts)?;
-            Ok(computer::write_keyboard("XKBVARIANT", &call.args[0])?)
+            Ok(computer::write_keyboard(&[(
+                "XKBVARIANT",
+                call.args[0].as_str(),
+            )])?)
         })
         .describe(
             "Change the keyboard layout's variant",
