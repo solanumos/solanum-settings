@@ -1,0 +1,135 @@
+[[row]]
+name = "bar.layout"
+page = "bar"
+section = "Bar"
+label = "Bar layout"
+help = "The full bar, a minimal one, or one down the left side"
+keywords = ["waybar", "panel", "vertical"]
+kind = "choice"
+reload = ["bar"]
+
+[[row.choice]]
+value = "full"
+label = "Full"
+
+[[row.choice]]
+value = "minimal"
+label = "Minimal"
+link = "bar/config.jsonc"
+to = "/usr/share/solanum/bar/minimal.jsonc"
+
+[[row.choice]]
+value = "vertical"
+label = "Down the left side"
+link = "bar/config.jsonc"
+to = "/usr/share/solanum/bar/vertical.jsonc"
+
+[[row]]
+name = "bar.edge"
+page = "bar"
+section = "Bar"
+label = "Bar edge"
+help = "The edge of the screen the bar sits on"
+keywords = ["top", "bottom", "position"]
+kind = "choice"
+reload = ["bar"]
+
+[[row.choice]]
+value = "top"
+label = "Top"
+
+[[row.choice]]
+value = "bottom"
+label = "Bottom"
+link = "bar/options/bottom.jsonc"
+to = "/usr/share/solanum/bar/options/bottom.jsonc"
+
+[[row]]
+name = "bar.size"
+page = "bar"
+section = "Bar"
+label = "Bar size"
+help = "How tall the bar is"
+keywords = ["height", "compact", "large"]
+kind = "choice"
+reload = ["bar"]
+
+[[row.choice]]
+value = "normal"
+label = "Normal"
+
+[[row.choice]]
+value = "compact"
+label = "Compact"
+link = "bar/options/compact.jsonc"
+to = "/usr/share/solanum/bar/options/compact.jsonc"
+
+[[row.choice]]
+value = "large"
+label = "Large"
+link = "bar/options/large.jsonc"
+to = "/usr/share/solanum/bar/options/large.jsonc"
+
+[[row]]
+name = "bar.hidden"
+page = "bar"
+section = "Bar"
+label = "Hide the bar"
+help = "The bar stays hidden until you hold Super"
+keywords = ["autohide", "hide", "peek"]
+kind = "toggle"
+
+[[row.choice]]
+value = "yes"
+link = "sway/bar-hidden.conf"
+to = "/usr/share/solanum/bar/options/hidden.conf"
+live = ["bar solanum mode hide"]
+
+[[row.choice]]
+value = "no"
+live = ["bar solanum mode dock"]
+
+[[row]]
+name = "bar.search"
+page = "bar"
+section = "Widgets"
+label = "Search button"
+help = "A button on the bar that opens the launcher"
+keywords = ["search", "launcher", "widget"]
+kind = "toggle"
+reload = ["bar"]
+
+[[row.choice]]
+value = "yes"
+link = "bar/options/search.jsonc"
+to = "/usr/share/solanum/bar/options/search.jsonc"
+
+[[row]]
+name = "bar.accessibility"
+page = "bar"
+section = "Widgets"
+label = "Accessibility button"
+help = "A button on the bar for larger text and the screen reader"
+keywords = ["accessibility", "widget", "screen reader"]
+kind = "toggle"
+reload = ["bar"]
+
+[[row.choice]]
+value = "yes"
+link = "bar/options/accessibility.jsonc"
+to = "/usr/share/solanum/bar/options/accessibility.jsonc"
+
+[[row]]
+name = "bar.dock"
+page = "bar"
+section = "Dock"
+label = "Dock"
+help = "A dock of open windows at the bottom of the screen"
+keywords = ["dock", "taskbar", "windows"]
+kind = "toggle"
+live = ["exec systemctl --user restart solanum-dock.service"]
+
+[[row.choice]]
+value = "yes"
+link = "bar/dock.jsonc"
+to = "/usr/share/solanum/bar/dock.jsonc"

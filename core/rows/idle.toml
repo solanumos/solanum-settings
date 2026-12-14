@@ -1,0 +1,55 @@
+[[row]]
+name = "lock.lock"
+page = "lock"
+section = "When you're away"
+label = "Lock after"
+help = "Minutes without use before the screen locks; 0 never locks"
+keywords = ["lock", "idle", "timeout", "away"]
+kind = "slider"
+min = 0
+max = 60
+step = 1
+unit = "min"
+conf = "idle/idle.conf"
+key = "lock"
+reload = ["idle"]
+
+[[row]]
+name = "lock.sleep"
+page = "lock"
+section = "When you're away"
+label = "Sleep after"
+help = "Minutes without use before the computer sleeps; 0 never sleeps"
+keywords = ["sleep", "suspend", "idle", "away"]
+kind = "slider"
+min = 0
+max = 240
+step = 5
+unit = "min"
+conf = "idle/idle.conf"
+key = "sleep"
+reload = ["idle"]
+
+[[row]]
+name = "lock.before-sleep"
+page = "lock"
+section = "When you're away"
+label = "Lock before sleeping"
+help = "The screen is locked when the computer wakes up"
+keywords = ["lock", "sleep", "suspend"]
+kind = "toggle"
+conf = "idle/idle.conf"
+key = "lock-on-sleep"
+reload = ["idle"]
+
+[[row]]
+name = "lock.battery"
+page = "lock"
+section = "When you're away"
+label = "Shorter times on battery"
+help = "On battery the screen dims, locks and sleeps sooner"
+keywords = ["battery", "power", "laptop"]
+kind = "toggle"
+conf = "idle/idle.conf"
+key = "battery"
+reload = ["idle"]

@@ -1,0 +1,246 @@
+[[row]]
+name = "display.arrange"
+page = "display"
+section = "Screens"
+label = "Arrange screens"
+help = "Opens wdisplays to place, turn and size each screen"
+keywords = ["monitors", "resolution", "position", "rotate"]
+kind = "button"
+run = ["wdisplays"]
+
+[[row]]
+name = "display.scale"
+page = "display"
+section = "Screens"
+label = "Scale"
+help = "How large everything is drawn, on every screen"
+keywords = ["zoom", "hidpi", "size", "dpi"]
+kind = "choice"
+line = "output * scale %s"
+file = "sway/output.conf"
+default = "1"
+
+[[row.choice]]
+value = "1"
+label = "100%"
+
+[[row.choice]]
+value = "1.25"
+label = "125%"
+
+[[row.choice]]
+value = "1.5"
+label = "150%"
+
+[[row.choice]]
+value = "1.75"
+label = "175%"
+
+[[row.choice]]
+value = "2"
+label = "200%"
+
+[[row]]
+name = "display.night"
+page = "display"
+section = "Night light"
+label = "Night light"
+help = "Warmer colours on every screen, easier on the eyes at night"
+keywords = ["blue light", "warm", "wlsunset", "redshift"]
+kind = "toggle"
+program = "wlsunset"
+start = ["wlsunset", "-t", "4000", "-T", "4001"]
+
+[[row]]
+name = "keyboard.layout"
+page = "keyboard"
+section = "Layout"
+label = "Keyboard layout"
+help = "The layout for everyone, at login too, such as us or de; a comma between several"
+keywords = ["language", "xkb", "qwerty", "azerty"]
+kind = "text"
+whose = "computer"
+root = "keyboard"
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.variant"
+page = "keyboard"
+section = "Layout"
+label = "Keyboard variant"
+help = "A variant of each layout, such as dvorak, or nothing for the usual one"
+keywords = ["dvorak", "colemak", "xkb"]
+kind = "text"
+whose = "computer"
+root = "keyboard-variant"
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.rate"
+page = "keyboard"
+section = "Typing"
+label = "Repeat rate"
+help = "How many times a second a held key types"
+keywords = ["repeat", "speed"]
+kind = "slider"
+min = 10
+max = 60
+step = 5
+unit = "a second"
+line = "input type:keyboard repeat_rate %s"
+file = "sway/input.conf"
+default = "40"
+
+[[row]]
+name = "keyboard.delay"
+page = "keyboard"
+section = "Typing"
+label = "Repeat delay"
+help = "How long a key is held before it repeats"
+keywords = ["repeat", "delay"]
+kind = "slider"
+min = 150
+max = 800
+step = 50
+unit = "ms"
+line = "input type:keyboard repeat_delay %s"
+file = "sway/input.conf"
+default = "250"
+
+[[row]]
+name = "mouse.speed"
+page = "mouse"
+section = "Mouse"
+label = "Mouse speed"
+help = "How far the pointer moves for the mouse's movement"
+keywords = ["sensitivity", "pointer", "speed"]
+kind = "slider"
+min = -1
+max = 1
+step = 0.1
+line = "input type:pointer pointer_accel %s"
+file = "sway/input.conf"
+default = "0"
+
+[[row]]
+name = "touchpad.speed"
+page = "mouse"
+section = "Touchpad"
+label = "Touchpad speed"
+help = "How far the pointer moves for your finger's movement"
+keywords = ["sensitivity", "pointer", "speed", "trackpad"]
+kind = "slider"
+min = -1
+max = 1
+step = 0.1
+line = "input type:touchpad pointer_accel %s"
+file = "sway/input.conf"
+default = "0"
+
+[[row]]
+name = "touchpad.scroll-speed"
+page = "mouse"
+section = "Touchpad"
+label = "Scrolling speed"
+help = "How far the page moves for your fingers' movement"
+keywords = ["scroll", "speed", "trackpad"]
+kind = "slider"
+min = 0.1
+max = 2
+step = 0.1
+line = "input type:touchpad scroll_factor %s"
+file = "sway/input.conf"
+default = "0.4"
+
+[[row]]
+name = "accessibility.text"
+page = "accessibility"
+section = "Seeing"
+label = "Text size"
+help = "How large text is in apps"
+keywords = ["font size", "larger text", "zoom"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface text-scaling-factor"
+
+[[row.choice]]
+value = "1.0"
+label = "Normal"
+
+[[row.choice]]
+value = "1.25"
+label = "Large"
+
+[[row.choice]]
+value = "1.5"
+label = "Larger"
+
+[[row.choice]]
+value = "2.0"
+label = "Largest"
+
+[[row]]
+name = "accessibility.reader"
+page = "accessibility"
+section = "Seeing"
+label = "Screen reader"
+help = "Orca reads out what's on the screen"
+keywords = ["orca", "blind", "speech", "voice"]
+kind = "toggle"
+program = "orca"
+start = ["orca"]
+
+[[row]]
+name = "accessibility.keyboard"
+page = "accessibility"
+section = "Typing"
+label = "On-screen keyboard"
+help = "A keyboard at the bottom of the screen, to type with the pointer or a touch"
+keywords = ["virtual keyboard", "osk", "touch", "wvkbd"]
+kind = "toggle"
+program = "wvkbd-mobintl"
+start = ["wvkbd-mobintl", "-L", "300"]
+
+[[row]]
+name = "network.airplane"
+page = "network"
+section = "Airplane mode"
+label = "Airplane mode"
+help = "Wi-Fi, Bluetooth and mobile data off together"
+keywords = ["flight mode", "aeroplane", "radios", "rfkill", "offline"]
+kind = "toggle"
+rfkill = "all"
+
+[[row]]
+name = "power.profile"
+page = "power"
+section = "Power"
+label = "Power profile"
+help = "Save the battery, balance, or give everything to speed"
+keywords = ["performance", "power saver", "battery", "balanced"]
+kind = "choice"
+slow = true
+get = ["powerprofilesctl", "get"]
+set = ["powerprofilesctl", "set"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "time.zone"
+page = "time"
+section = "Time"
+label = "Time zone"
+help = "The time zone for everyone on this computer, such as Europe/Berlin"
+keywords = ["timezone", "region", "clock", "city"]
+kind = "text"
+whose = "computer"
+root = "time-zone"

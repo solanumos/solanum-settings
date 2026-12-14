@@ -1,0 +1,10 @@
+[[row]]
+name = "notifications.quiet"
+page = "notifications"
+section = "Quiet"
+label = "Do not disturb"
+help = "Notifications wait quietly for later; urgent ones still show"
+keywords = ["dnd", "quiet", "silence", "focus"]
+kind = "toggle"
+dunst = "do-not-disturb"
+live = ["exec pkill -RTMIN+9 -x waybar"]

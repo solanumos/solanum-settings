@@ -1,0 +1,97 @@
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use solanum_common::config::Conf;
+use solanum_common::run;
+use solanum_common::words::t;
+
+use crate::row::{Keep, Kind, Row};
+use crate::values::{NO, YES};
+use crate::{lines, links, live, outside, programs, radios, root};
+
+fn yes_no(on: bool) -> String {
+    if on { YES } else { NO }.to_string()
+}
+
+fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
+    found
+        .or_else(|| row.default.clone())
+        .ok_or_else(|| t("%s has no value yet", &[&row.name]))
+}
+
+pub fn value(row: &Row) -> Result<String, String> {
+    match row.keep() {
+        Keep::Links => links::value(row),
+        Keep::Conf { package, file, key } => {
+            let conf = Conf::load(package, file);
+            or_default(row, conf.text(key).map(str::to_string))
+        }
+        Keep::Line { file, line } => or_default(row, lines::value(file, line)),
+        Keep::Gsettings { schema, key } => outside::gsettings(schema, key),
+        Keep::Command { get, .. } => outside::get(get),
+        Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
+        Keep::Dunst(rule) => outside::dunst_rule(rule).map(yes_no),
+        Keep::Rfkill => radios::blocked().map(yes_no),
+        Keep::Root(verb) => root::value(verb),
+        _ => Err(t("%s has no value", &[&row.name])),
+    }
+}
+
+pub fn set(row: &Row, value: &str) -> Result<(), String> {
+    row.allows(value)?;
+    let number = value
+        .parse::<f64>()
+        .ok()
+        .filter(|_| row.kind == Kind::Slider);
+    let plain = number.map(|number| (number + 0.0).to_string());
+    let value = plain.as_deref().unwrap_or(value);
+    match row.keep() {
+        Keep::Links => links::set(row, value)?,
+        Keep::Conf { package, file, key } => Conf::load(package, file)
+            .set(key, value)
+            .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
+        Keep::Line { file, line } => lines::set(file, line, value)?,
+        Keep::Gsettings { schema, key } => outside::set_gsettings(schema, key, value)?,
+        Keep::Command { set, .. } => outside::put(set, value)?,
+        Keep::Program { name, start } => programs::set(name, start, value == YES)?,
+        Keep::Dunst(rule) => outside::set_dunst_rule(rule, value == YES)?,
+        Keep::Rfkill => radios::block(value == YES)?,
+        Keep::Root(verb) => root::set(verb, value)?,
+        _ => return Err(t("%s can't be changed", &[&row.name])),
+    }
+    live::after(row, value)
+}
+
+pub fn press(row: &Row) -> Result<(), String> {
+    match row.keep() {
+        Keep::Run(command) => run::detach(&command[0], &command[1..])
+            .map_err(|error| t("%s didn't start: %s", &[&command[0], &error])),
+        _ => Err(t("%s isn't a button", &[&row.name])),
+    }
+}
+
+pub fn values(rows: &[&Row], within: Option<Duration>) -> Vec<Option<String>> {
+    let (send, receive) = mpsc::channel();
+    for (at, row) in rows.iter().enumerate() {
+        if (within.is_some() && row.slow) || matches!(row.kind, Kind::Button | Kind::Note) {
+            continue;
+        }
+        let row = (*row).clone();
+        let send = send.clone();
+        thread::spawn(move || send.send((at, value(&row).ok())));
+    }
+    drop(send);
+    let until = within.map(|within| Instant::now() + within);
+    let mut found = vec![None; rows.len()];
+    loop {
+        let next = match until {
+            Some(until) => receive.recv_timeout(until.saturating_duration_since(Instant::now())),
+            None => receive.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match next {
+            Ok((at, value)) => found[at] = value,
+            Err(_) => return found,
+        }
+    }
+}

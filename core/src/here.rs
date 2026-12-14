@@ -1,0 +1,48 @@
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+use solanum_common::paths;
+
+use crate::row::{Keep, Row};
+
+pub const RFKILL: &str = "/dev/rfkill";
+
+pub fn on_path(program: &str) -> bool {
+    let runnable = |path: &Path| {
+        path.metadata()
+            .is_ok_and(|info| info.is_file() && info.permissions().mode() & 0o111 != 0)
+    };
+    if program.contains('/') {
+        return runnable(Path::new(program));
+    }
+    let folders = std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into());
+    !program.is_empty()
+        && std::env::split_paths(&folders).any(|folder| runnable(&folder.join(program)))
+}
+
+fn first(command: &[String]) -> bool {
+    command.first().is_some_and(|program| on_path(program))
+}
+
+impl Row {
+    pub fn here(&self) -> bool {
+        if !self.needs.iter().all(|path| Path::new(path).exists()) {
+            return false;
+        }
+        match self.keep() {
+            Keep::Links => self
+                .choices
+                .iter()
+                .filter_map(|choice| choice.to.as_deref())
+                .all(|to| Path::new(to).is_file()),
+            Keep::Conf { package, file, .. } => paths::package(package).join(file).is_file(),
+            Keep::Gsettings { .. } => on_path("gsettings"),
+            Keep::Program { start, .. } => first(start),
+            Keep::Dunst(_) => on_path("dunstctl"),
+            Keep::Rfkill => Path::new(RFKILL).exists(),
+            Keep::Command { get, set } => first(get) && first(set),
+            Keep::Run(run) => first(run),
+            Keep::Line { .. } | Keep::Root(_) | Keep::Nothing => true,
+        }
+    }
+}

@@ -1,0 +1,609 @@
+[[row]]
+name = "windows.gaps"
+page = "windows"
+section = "Windows"
+label = "Gaps"
+help = "The space between windows"
+keywords = ["spacing", "margin", "tiling"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+link = "sway/no-gaps.conf"
+to = "/usr/share/solanum/desktop/options/no-gaps.conf"
+live = ["gaps inner 0", "gaps inner all set 0"]
+
+[[row.choice]]
+value = "compact"
+label = "Compact"
+link = "sway/gaps-compact.conf"
+to = "/usr/share/solanum/desktop/options/gaps-compact.conf"
+live = ["gaps inner 4", "gaps inner all set 4"]
+
+[[row.choice]]
+value = "normal"
+label = "Normal"
+live = ["gaps inner 10", "gaps inner all set 10"]
+
+[[row.choice]]
+value = "spacious"
+label = "Spacious"
+link = "sway/gaps-spacious.conf"
+to = "/usr/share/solanum/desktop/options/gaps-spacious.conf"
+live = ["gaps inner 16", "gaps inner all set 16"]
+
+[[row]]
+name = "windows.float"
+page = "windows"
+section = "Windows"
+label = "New windows float"
+help = "New windows open floating over the others instead of tiling"
+keywords = ["floating", "tiling", "stacking"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/new-windows-float.conf"
+to = "/usr/share/solanum/desktop/options/new-windows-float.conf"
+live = ["for_window [all] floating enable"]
+
+[[row]]
+name = "windows.float-at-pointer"
+page = "windows"
+section = "Windows"
+label = "Floating windows open at the pointer"
+help = "A floating window opens where the pointer is, not in the middle"
+keywords = ["floating", "position", "mouse"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/floating-at-pointer.conf"
+to = "/usr/share/solanum/desktop/options/floating-at-pointer.conf"
+live = ["for_window [floating] move position mouse"]
+
+[[row]]
+name = "windows.focus-follows-pointer"
+page = "windows"
+section = "Focus"
+label = "Focus follows the pointer"
+help = "A window takes focus when the pointer moves onto it; off, when it's clicked"
+keywords = ["focus", "click", "hover", "mouse"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["focus_follows_mouse yes"]
+
+[[row.choice]]
+value = "no"
+link = "sway/focus-on-click.conf"
+to = "/usr/share/solanum/desktop/options/focus-on-click.conf"
+live = ["focus_follows_mouse no"]
+
+[[row]]
+name = "windows.pointer-follows-focus"
+page = "windows"
+section = "Focus"
+label = "The pointer follows focus"
+help = "The pointer jumps to a window that takes focus from the keyboard"
+keywords = ["warp", "mouse", "cursor"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["mouse_warping container"]
+
+[[row.choice]]
+value = "no"
+link = "sway/pointer-stays.conf"
+to = "/usr/share/solanum/desktop/options/pointer-stays.conf"
+live = ["mouse_warping none"]
+
+[[row]]
+name = "windows.asking"
+page = "windows"
+section = "Focus"
+label = "A window that asks for focus"
+help = "Gets it at once, or is only marked so you can go to it"
+keywords = ["urgent", "focus stealing", "activation"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "focus"
+label = "Gets it"
+live = ["focus_on_window_activation focus"]
+
+[[row.choice]]
+value = "mark"
+label = "Is marked"
+link = "sway/focus-stealing-ask.conf"
+to = "/usr/share/solanum/desktop/options/focus-stealing-ask.conf"
+live = ["focus_on_window_activation urgent"]
+
+[[row]]
+name = "windows.alt-tab"
+page = "windows"
+section = "Switching"
+label = "Alt+Tab goes through"
+help = "Which windows Alt+Tab and Alt+Shift+Tab step through"
+keywords = ["switch", "cycle", "alt tab"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "workspace"
+label = "This workspace"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev"]
+
+[[row.choice]]
+value = "screen"
+label = "This screen"
+link = "sway/alt-tab-screen.conf"
+to = "/usr/share/solanum/desktop/options/alt-tab-screen.conf"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next screen", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev screen"]
+
+[[row.choice]]
+value = "all"
+label = "Every screen"
+link = "sway/alt-tab-all.conf"
+to = "/usr/share/solanum/desktop/options/alt-tab-all.conf"
+live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next all", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev all"]
+
+[[row]]
+name = "windows.wrap"
+page = "windows"
+section = "Workspaces"
+label = "Workspaces wrap around"
+help = "After the last workspace comes the first again, and before the first the last"
+keywords = ["next workspace", "cycle"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "no"
+link = "sway/workspaces-no-wrap.conf"
+to = "/usr/share/solanum/desktop/options/workspaces-no-wrap.conf"
+
+[[row]]
+name = "windows.together"
+page = "windows"
+section = "Workspaces"
+label = "Every screen switches together"
+help = "Super and a number shows that workspace on every screen at once"
+keywords = ["monitors", "screens", "workspace"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/workspaces-together.conf"
+to = "/usr/share/solanum/desktop/options/workspaces-together.conf"
+
+[[row]]
+name = "keyboard.repeat"
+page = "keyboard"
+section = "Typing"
+label = "Keys repeat when held"
+help = "A held key types again and again"
+keywords = ["repeat", "hold"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "no"
+link = "sway/key-repeat-off.conf"
+to = "/usr/share/solanum/desktop/options/key-repeat-off.conf"
+live = ["input type:keyboard repeat_rate 0"]
+
+[[row]]
+name = "keyboard.numlock"
+page = "keyboard"
+section = "Typing"
+label = "Num Lock on at login"
+help = "The number keys type numbers from the start"
+keywords = ["numpad", "numbers"]
+kind = "toggle"
+
+[[row.choice]]
+value = "no"
+link = "sway/numlock-off.conf"
+to = "/usr/share/solanum/desktop/options/numlock-off.conf"
+
+[[row]]
+name = "keyboard.super"
+page = "keyboard"
+section = "Keys"
+label = "Super alone opens"
+help = "What a press and release of Super on its own opens"
+keywords = ["windows key", "meta", "launcher", "menu"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "nothing"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "The launcher"
+link = "sway/super-alone-launcher.conf"
+to = "/usr/share/solanum/desktop/options/super-alone-launcher.conf"
+live = ["bindsym --no-warn --release Super_L exec solanum-launcher apps"]
+
+[[row.choice]]
+value = "menu"
+label = "The menu"
+link = "sway/super-alone-menu.conf"
+to = "/usr/share/solanum/desktop/options/super-alone-menu.conf"
+live = ["bindsym --no-warn --release Super_L exec solanum-launcher menu"]
+
+[[row]]
+name = "sound.push-to-talk"
+page = "sound"
+section = "Microphone"
+label = "Push to talk"
+help = "The microphone stays muted until you hold Super+Ctrl+M"
+keywords = ["microphone", "mute", "talk"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/push-to-talk.conf"
+to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
+
+[[row.choice]]
+value = "no"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
+
+[[row]]
+name = "mouse.acceleration"
+page = "mouse"
+section = "Mouse"
+label = "Pointer acceleration"
+help = "The pointer goes further when the mouse moves faster"
+keywords = ["accel", "precision", "flat"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["input type:pointer accel_profile adaptive"]
+
+[[row.choice]]
+value = "no"
+link = "sway/mouse-flat.conf"
+to = "/usr/share/solanum/desktop/options/mouse-flat.conf"
+live = ["input type:pointer accel_profile flat"]
+
+[[row]]
+name = "mouse.natural-scroll"
+page = "mouse"
+section = "Mouse"
+label = "Natural scrolling"
+help = "The page moves the way the wheel turns, as on a phone"
+keywords = ["scroll", "reverse", "wheel"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/mouse-natural-scroll.conf"
+to = "/usr/share/solanum/desktop/options/mouse-natural-scroll.conf"
+live = ["input type:pointer natural_scroll enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:pointer natural_scroll disabled"]
+
+[[row]]
+name = "mouse.left-handed"
+page = "mouse"
+section = "Mouse"
+label = "Left-handed"
+help = "The left and right buttons swap, on the mouse and the touchpad"
+keywords = ["buttons", "swap", "left hand"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/mouse-left-handed.conf"
+to = "/usr/share/solanum/desktop/options/mouse-left-handed.conf"
+live = ["input type:pointer left_handed enabled", "input type:touchpad left_handed enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:pointer left_handed disabled", "input type:touchpad left_handed disabled"]
+
+[[row]]
+name = "mouse.side-buttons"
+page = "mouse"
+section = "Mouse"
+label = "Side buttons"
+help = "What the back and forward buttons on the side of a mouse do"
+keywords = ["back", "forward", "buttons"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "apps"
+label = "Back and forward in apps"
+
+[[row.choice]]
+value = "windows"
+label = "Switch windows"
+link = "sway/mouse-side-windows.conf"
+to = "/usr/share/solanum/desktop/options/mouse-side-windows.conf"
+live = ["bindsym --no-warn --whole-window button8 exec solanum-cycle prev", "bindsym --no-warn --whole-window button9 exec solanum-cycle next"]
+
+[[row.choice]]
+value = "workspaces"
+label = "Switch workspaces"
+link = "sway/mouse-side-workspaces.conf"
+to = "/usr/share/solanum/desktop/options/mouse-side-workspaces.conf"
+live = ["bindsym --no-warn --whole-window button8 workspace prev_on_output", "bindsym --no-warn --whole-window button9 workspace next_on_output"]
+
+[[row]]
+name = "mouse.middle-paste"
+page = "mouse"
+section = "Mouse"
+label = "Middle click pastes"
+help = "The middle button pastes the text you last selected; this changes from your next login"
+keywords = ["primary selection", "paste", "middle button"]
+kind = "toggle"
+
+[[row.choice]]
+value = "no"
+link = "sway/no-middle-paste.conf"
+to = "/usr/share/solanum/desktop/options/no-middle-paste.conf"
+
+[[row]]
+name = "mouse.hide-while-typing"
+page = "mouse"
+section = "Mouse"
+label = "Hide the pointer while typing"
+help = "The pointer goes away as you type, and comes back when it moves"
+keywords = ["cursor", "typing", "hide"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["seat * hide_cursor when-typing enable"]
+
+[[row.choice]]
+value = "no"
+link = "sway/pointer-shown-typing.conf"
+to = "/usr/share/solanum/desktop/options/pointer-shown-typing.conf"
+live = ["seat * hide_cursor when-typing disable"]
+
+[[row]]
+name = "touchpad.on"
+page = "mouse"
+section = "Touchpad"
+label = "Touchpad"
+help = "On, off, or off while a mouse is plugged in"
+keywords = ["trackpad", "disable"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "on"
+label = "On"
+live = ["input type:touchpad events enabled"]
+
+[[row.choice]]
+value = "without-mouse"
+label = "Off with a mouse"
+link = "sway/touchpad-off-with-mouse.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-off-with-mouse.conf"
+live = ["input type:touchpad events disabled_on_external_mouse"]
+
+[[row.choice]]
+value = "off"
+label = "Off"
+link = "sway/touchpad-off.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-off.conf"
+live = ["input type:touchpad events disabled"]
+
+[[row]]
+name = "touchpad.tap"
+page = "mouse"
+section = "Touchpad"
+label = "Tap to click"
+help = "A tap on the touchpad clicks"
+keywords = ["tap", "click", "trackpad"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["input type:touchpad tap enabled"]
+
+[[row.choice]]
+value = "no"
+link = "sway/touchpad-no-tap.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-no-tap.conf"
+live = ["input type:touchpad tap disabled"]
+
+[[row]]
+name = "touchpad.three-fingers"
+page = "mouse"
+section = "Touchpad"
+label = "A three-finger tap"
+help = "A tap with two fingers right-clicks; this is what three do"
+keywords = ["tap", "middle click", "right click"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "middle"
+label = "Middle-clicks"
+live = ["input type:touchpad tap_button_map lrm"]
+
+[[row.choice]]
+value = "right"
+label = "Right-clicks"
+link = "sway/touchpad-three-finger-right.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-three-finger-right.conf"
+live = ["input type:touchpad tap_button_map lmr"]
+
+[[row]]
+name = "touchpad.drag"
+page = "mouse"
+section = "Touchpad"
+label = "Tap and drag"
+help = "Tap, then touch again and move, to drag"
+keywords = ["drag", "tap"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+live = ["input type:touchpad drag enabled"]
+
+[[row.choice]]
+value = "no"
+link = "sway/touchpad-no-drag.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-no-drag.conf"
+live = ["input type:touchpad drag disabled"]
+
+[[row]]
+name = "touchpad.drag-lock"
+page = "mouse"
+section = "Touchpad"
+label = "Drag lock"
+help = "A drag goes on for a moment after your finger lifts, so you can move it again"
+keywords = ["drag"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/touchpad-drag-lock.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-drag-lock.conf"
+live = ["input type:touchpad drag_lock enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:touchpad drag_lock disabled"]
+
+[[row]]
+name = "touchpad.natural-scroll"
+page = "mouse"
+section = "Touchpad"
+label = "Natural scrolling on the touchpad"
+help = "The page moves with your fingers, as on a phone"
+keywords = ["scroll", "reverse"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/touchpad-natural-scroll.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-natural-scroll.conf"
+live = ["input type:touchpad natural_scroll enabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:touchpad natural_scroll disabled"]
+
+[[row]]
+name = "touchpad.scroll-with"
+page = "mouse"
+section = "Touchpad"
+label = "Scroll with"
+help = "Two fingers anywhere, or one along the right edge"
+keywords = ["scroll", "edge", "two fingers"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "fingers"
+label = "Two fingers"
+live = ["input type:touchpad scroll_method two_finger"]
+
+[[row.choice]]
+value = "edge"
+label = "The edge"
+link = "sway/touchpad-edge-scroll.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-edge-scroll.conf"
+live = ["input type:touchpad scroll_method edge"]
+
+[[row]]
+name = "touchpad.click-with"
+page = "mouse"
+section = "Touchpad"
+label = "Click with"
+help = "One, two or three fingers for left, right and middle, or the corners of the pad"
+keywords = ["click", "right click", "corners"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "fingers"
+label = "Fingers"
+live = ["input type:touchpad click_method clickfinger"]
+
+[[row.choice]]
+value = "corners"
+label = "Corners"
+link = "sway/touchpad-click-areas.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-click-areas.conf"
+live = ["input type:touchpad click_method button_areas"]
+
+[[row]]
+name = "touchpad.while-typing"
+page = "mouse"
+section = "Touchpad"
+label = "Touchpad works while typing"
+help = "Off, a palm on the touchpad does nothing while you type"
+keywords = ["palm", "typing", "dwt"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/touchpad-while-typing.conf"
+to = "/usr/share/solanum/desktop/options/touchpad-while-typing.conf"
+live = ["input type:touchpad dwt disabled"]
+
+[[row.choice]]
+value = "no"
+live = ["input type:touchpad dwt enabled"]
+
+[[row]]
+name = "touchpad.swipe"
+page = "mouse"
+section = "Gestures"
+label = "Swipe between workspaces"
+help = "How many fingers swipe left and right between workspaces"
+keywords = ["gesture", "swipe", "workspace"]
+kind = "choice"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "three"
+label = "Three fingers"
+
+[[row.choice]]
+value = "four"
+label = "Four fingers"
+link = "sway/swipe-four-fingers.conf"
+to = "/usr/share/solanum/desktop/options/swipe-four-fingers.conf"
+
+[[row.choice]]
+value = "off"
+label = "Off"
+link = "sway/swipe-off.conf"
+to = "/usr/share/solanum/desktop/options/swipe-off.conf"

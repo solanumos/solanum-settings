@@ -1,0 +1,36 @@
+use std::process::ExitCode;
+
+use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
+use settings_core::root::HELPER;
+use solanum_common::privilege::Helper;
+
+fn main() -> ExitCode {
+    Helper::new(HELPER)
+        .verb("time-zone", ZONE, |call| {
+            Ok(computer::write_zone(&call.args[0])?)
+        })
+        .describe(
+            "Change the time zone",
+            "Changing the time zone for everyone needs an administrator",
+        )
+        .verb("keyboard", LAYOUTS, |call| {
+            Ok(computer::write_layouts(&call.args[0])?)
+        })
+        .describe(
+            "Change the keyboard layout",
+            "Changing the keyboard layout for everyone needs an administrator",
+        )
+        .verb("keyboard-variant", VARIANTS, |call| {
+            let layouts = computer::keyboard("XKBLAYOUT")?;
+            computer::variants_ok(&call.args[0], &layouts)?;
+            Ok(computer::write_keyboard(&[(
+                "XKBVARIANT",
+                call.args[0].as_str(),
+            )])?)
+        })
+        .describe(
+            "Change the keyboard layout's variant",
+            "Changing the keyboard layout for everyone needs an administrator",
+        )
+        .serve()
+}

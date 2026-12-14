@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Every setting in one place
+Exec=solanum-settings
+Terminal=false
+Categories=Settings;
