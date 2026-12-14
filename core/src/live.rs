@@ -35,6 +35,15 @@ fn reload(row: &Row) -> Result<(), String> {
 }
 
 pub fn after(row: &Row, value: &str) -> Result<(), String> {
+    apply(row, value).map_err(|why| {
+        t(
+            "Saved for the next login, but it didn't take effect now: %s",
+            &[&why],
+        )
+    })
+}
+
+fn apply(row: &Row, value: &str) -> Result<(), String> {
     if std::env::var_os("SWAYSOCK").is_none() {
         return Ok(());
     }
