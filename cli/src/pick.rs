@@ -48,8 +48,7 @@ fn ask(prompt: &str, now: Option<&str>) -> Option<String> {
         args.push(format!("--placeholder={now}"));
     }
     let output = Limit::secs(PATIENCE).capture(PICK, &args).ok()?;
-    let text = output.text().trim().to_string();
-    (output.ok() && !text.is_empty()).then_some(text)
+    output.ok().then(|| output.text().trim().to_string())
 }
 
 fn prompt(row: &Row) -> String {
@@ -84,7 +83,8 @@ fn change(row: &Row, value: Option<String>) -> Result<bool, String> {
             let picked = choose(&prompt(row), &lines, now.unwrap_or(0), None);
             picked.map(|at| row.choices[at].value.clone())
         }
-        _ => ask(&prompt(row), value.as_deref()),
+        _ => ask(&prompt(row), value.as_deref())
+            .filter(|text| !text.is_empty() || row.allows(text).is_ok()),
     };
     let Some(wanted) = wanted else {
         return Ok(false);
