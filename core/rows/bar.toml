@@ -124,12 +124,22 @@ name = "bar.dock"
 page = "bar"
 section = "Dock"
 label = "Dock"
-help = "A dock of open windows at the bottom of the screen"
+help = "Pinned apps and open windows at the foot of each screen"
 keywords = ["dock", "taskbar", "windows"]
-kind = "toggle"
+kind = "choice"
+conf = "desktop/dock.conf"
+key = "show"
+default = "auto"
 live = ["exec systemctl --user restart solanum-dock.service"]
 
 [[row.choice]]
-value = "yes"
-link = "bar/dock.jsonc"
-to = "/usr/share/solanum/bar/dock.jsonc"
+value = "auto"
+label = "Hides over windows"
+
+[[row.choice]]
+value = "always"
+label = "Always shown"
+
+[[row.choice]]
+value = "off"
+label = "Off"
