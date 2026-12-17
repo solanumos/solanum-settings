@@ -157,6 +157,15 @@ impl Window {
     pub fn present(&self) {
         self.window.present();
     }
+
+    pub fn go(&self, page: &str, row: Option<&str>) {
+        let rows = self.model.rows();
+        let row = row.and_then(|name| rows.iter().find(|row| row.name == name));
+        self.frame.show(row.map_or(page, |row| row.page.as_str()));
+        if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
+            self.frame.go(&shown.widget);
+        }
+    }
 }
 
 fn changed(window: &Weak<Window>, name: &str, value: &str) {
