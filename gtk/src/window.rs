@@ -32,6 +32,15 @@ fn words(rows: &[&Row]) -> Vec<String> {
     words
 }
 
+fn sidebar(widget: &gtk::Widget) -> Option<gtk::ListBox> {
+    let list = widget.downcast_ref::<gtk::ListBox>();
+    if let Some(list) = list.filter(|list| list.has_css_class("pages")) {
+        return Some(list.clone());
+    }
+    std::iter::successors(widget.first_child(), |child| child.next_sibling())
+        .find_map(|child| sidebar(&child))
+}
+
 impl Window {
     pub fn open(app: &gtk::Application) -> Rc<Window> {
         let window = gtk::ApplicationWindow::new(app);
@@ -64,6 +73,9 @@ impl Window {
             if !rows.is_empty() {
                 self.page(&page, &rows);
             }
+        }
+        if let Some(list) = sidebar(self.frame.widget().upcast_ref()) {
+            list.invalidate_headers();
         }
     }
 
