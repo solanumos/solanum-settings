@@ -1,3 +1,4 @@
+mod rows;
 mod window;
 
 use std::cell::RefCell;

@@ -1,11 +1,17 @@
-use std::rc::Rc;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::{Rc, Weak};
 
-use settings_core::pages;
-use settings_core::row::Row;
-use solanum_common::look::Frame;
-use solanum_common::look::gtk;
+use settings_core::model::{Model, Told};
+use settings_core::pages::{self, Page};
+use settings_core::row::{Kind, Row};
+use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
+use solanum_common::look::gtk::{self, glib};
+use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
+
+use crate::rows::Shown;
 
 const WIDE: i32 = 1100;
 const HIGH: i32 = 750;
@@ -13,7 +19,17 @@ const HIGH: i32 = 750;
 pub struct Window {
     window: gtk::ApplicationWindow,
     frame: Frame,
-    rows: Vec<Row>,
+    model: Model,
+    shown: RefCell<HashMap<String, Rc<Shown>>>,
+}
+
+fn words(rows: &[&Row]) -> Vec<String> {
+    let mut words = Vec::new();
+    for row in rows {
+        words.push(t(&row.label, &[]));
+        words.extend(row.keywords.iter().cloned());
+    }
+    words
 }
 
 impl Window {
@@ -22,33 +38,122 @@ impl Window {
         window.set_title(Some(&t("Settings", &[])));
         window.set_default_size(WIDE, HIGH);
         let rows = settings_core::load().into_iter().filter(Row::here);
+        let model = Model::start(rows.collect(), |told| {
+            glib::idle_add_once(move || {
+                if let Some(window) = crate::open() {
+                    window.told(told);
+                }
+            });
+        });
         let window = Rc::new(Window {
             window,
             frame: Frame::new(),
-            rows: rows.collect(),
+            model,
+            shown: RefCell::default(),
         });
         window.fill();
+        window.listen();
         window.window.set_child(Some(window.frame.widget()));
         window
     }
 
-    fn fill(&self) {
+    fn fill(self: &Rc<Self>) {
         for page in pages::all() {
-            if !self.rows.iter().any(|row| row.page == page.id) {
-                continue;
+            let rows = self.model.rows().iter();
+            let rows: Vec<&Row> = rows.filter(|row| row.page == page.id).collect();
+            if !rows.is_empty() {
+                self.page(&page, &rows);
             }
-            let group = if page.group == page.label {
-                String::new()
-            } else {
-                t(page.group, &[])
-            };
-            self.frame.group(&group);
-            self.frame
-                .page(page.id, &t(page.label, &[]), &t(page.help, &[]));
+        }
+    }
+
+    fn page(self: &Rc<Self>, page: &Page, rows: &[&Row]) {
+        let group = if page.group == page.label {
+            String::new()
+        } else {
+            t(page.group, &[])
+        };
+        self.frame.group(&group);
+        let sheet = self
+            .frame
+            .page(page.id, &t(page.label, &[]), &t(page.help, &[]));
+        let words = words(rows);
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        let window = Rc::downgrade(self);
+        sheet.later(&words, move |sheet| {
+            if let Some(window) = window.upgrade() {
+                window.build(sheet);
+            }
+        });
+    }
+
+    fn build(self: &Rc<Self>, sheet: &look::Page) {
+        let mut section = "";
+        for row in self
+            .model
+            .rows()
+            .iter()
+            .filter(|row| row.page == sheet.id())
+        {
+            if row.section != section {
+                section = &row.section;
+                sheet.heading(&t(section, &[]));
+            }
+            let window = Rc::downgrade(self);
+            let name = row.name.clone();
+            let shown = Shown::new(row, move |value| changed(&window, &name, value));
+            sheet.add(&shown.widget);
+            self.shown
+                .borrow_mut()
+                .insert(row.name.clone(), Rc::new(shown));
+        }
+        self.model.look(sheet.id());
+    }
+
+    fn listen(self: &Rc<Self>) {
+        let window = Rc::downgrade(self);
+        self.frame.on_page(move |page| {
+            if let Some(window) = window.upgrade() {
+                window.model.look(page);
+            }
+        });
+        let window = Rc::downgrade(self);
+        self.window.connect_is_active_notify(move |active| {
+            if let Some(window) = window.upgrade().filter(|_| active.is_active()) {
+                window.model.look(&window.frame.current());
+            }
+        });
+    }
+
+    fn named(&self, name: &str) -> Option<Rc<Shown>> {
+        self.shown.borrow().get(name).cloned()
+    }
+
+    fn told(&self, told: Told) {
+        match told {
+            Told::Value(name, value) => {
+                let shown = self.named(&name).filter(|_| !self.model.busy(&name));
+                if let Some(shown) = shown {
+                    shown.read(&value);
+                }
+            }
+            Told::Done(name, Err(why)) => log::warn(format_args!("{name}: {why}")),
+            Told::Done(..) => {}
         }
     }
 
     pub fn present(&self) {
         self.window.present();
+    }
+}
+
+fn changed(window: &Weak<Window>, name: &str, value: &str) {
+    let Some(window) = window.upgrade() else {
+        return;
+    };
+    match window.named(name) {
+        Some(shown) if shown.row.kind == Kind::Button => window.model.press(name),
+        Some(_) => window.model.set(name, value),
+        None => {}
     }
 }
