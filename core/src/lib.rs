@@ -5,6 +5,7 @@ mod lines;
 mod links;
 mod live;
 mod load;
+pub mod model;
 mod outside;
 pub mod pages;
 mod programs;
