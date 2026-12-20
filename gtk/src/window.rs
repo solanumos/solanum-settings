@@ -183,7 +183,7 @@ impl Window {
             }
         }
         self.fit();
-        self.model.look(sheet.id());
+        self.model.read(sheet.id());
     }
 
     fn row(self: &Rc<Self>, row: &Row) -> Rc<Shown> {

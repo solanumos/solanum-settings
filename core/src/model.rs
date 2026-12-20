@@ -256,10 +256,14 @@ impl Model {
         &self.inner.settings
     }
 
+    pub fn read(&self, page: &str) {
+        let _ = self.looks.send(Ask::Look(page.to_string()));
+    }
+
     pub fn look(&self, page: &str) {
         locked(&self.inner.page.shown).replace(page.to_string());
         self.inner.page.changed.notify_all();
-        let _ = self.looks.send(Ask::Look(page.to_string()));
+        self.read(page);
     }
 
     pub fn opened(&self, page: &str) {
