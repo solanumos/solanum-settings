@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
@@ -32,6 +34,24 @@ pub fn reveal(row: &look::Row) {
     }
 }
 
+pub fn reveal_soon(row: &look::Row) {
+    let frames = Cell::new(0);
+    row.add_tick_callback(move |row, _| {
+        frames.set(frames.get() + 1);
+        if frames.get() < 2 {
+            return glib::ControlFlow::Continue;
+        }
+        reveal(row);
+        glib::ControlFlow::Break
+    });
+}
+
+pub fn view(frame: &impl IsA<gtk::Widget>) -> Option<gtk::ScrolledWindow> {
+    let sections = classed::<gtk::Box>(frame, "sections")?;
+    let view = sections.ancestor(gtk::ScrolledWindow::static_type());
+    view.and_downcast::<gtk::ScrolledWindow>()
+}
+
 fn focused(window: &gtk::ApplicationWindow) -> Option<look::Row> {
     let focus = gtk::prelude::RootExt::focus(window)?;
     focus
@@ -40,9 +60,7 @@ fn focused(window: &gtk::ApplicationWindow) -> Option<look::Row> {
 }
 
 pub fn keep_in_view(window: &gtk::ApplicationWindow, frame: &impl IsA<gtk::Widget>) {
-    let sections = classed::<gtk::Box>(frame, "sections");
-    let view = sections.and_then(|sections| sections.ancestor(gtk::ScrolledWindow::static_type()));
-    let Some(view) = view.and_downcast::<gtk::ScrolledWindow>() else {
+    let Some(view) = view(frame) else {
         return;
     };
     let window = window.downgrade();

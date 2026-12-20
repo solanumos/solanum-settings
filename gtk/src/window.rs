@@ -17,6 +17,7 @@ use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
 
+use crate::aim::Aim;
 use crate::ask::ask;
 use crate::find;
 use crate::items::Listed;
@@ -40,7 +41,7 @@ pub struct Window {
     lists: RefCell<HashMap<String, Rc<Listed>>>,
     runs: RefCell<HashMap<Key, Rc<Run>>>,
     values: RefCell<HashMap<String, String>>,
-    goal: RefCell<Option<String>>,
+    aim: Aim,
     leaving: Cell<bool>,
 }
 
@@ -87,7 +88,7 @@ impl Window {
             lists: RefCell::default(),
             runs: RefCell::default(),
             values: RefCell::default(),
-            goal: RefCell::default(),
+            aim: Aim::default(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -220,25 +221,29 @@ impl Window {
             let fits = shown.row.fitting(|name| values.get(name).cloned());
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
-                found = found.or_else(|| self.reached(name).filter(|_| fits));
+                if fits && self.aim.reached(name) {
+                    found = Some(shown.line.clone());
+                }
             }
         }
         if let Some(line) = found {
-            self.frame.go(&line.widget);
+            self.aim.at(&self.frame, &line.widget);
         }
     }
 
-    fn reached(&self, name: &str) -> Option<Rc<Line>> {
-        self.goal.borrow_mut().take_if(|goal| goal == name)?;
-        let shown = self.rows.borrow().get(name).cloned();
-        shown.map(|shown| shown.line.clone())
-    }
-
     fn listen(self: &Rc<Self>) {
+        if let Some(view) = find::view(self.frame.widget()) {
+            let window = Rc::downgrade(self);
+            view.vadjustment().connect_upper_notify(move |_| {
+                if let Some(window) = window.upgrade() {
+                    window.aim.grown();
+                }
+            });
+        }
         let window = Rc::downgrade(self);
         self.frame.on_page(move |page| {
             if let Some(window) = window.upgrade() {
-                window.goal.take();
+                window.aim.forget();
                 window.calm(page);
                 window.model.look(page);
             }
@@ -365,7 +370,7 @@ impl Window {
             shown.offer(choices);
             return;
         }
-        let goal = self.goal.borrow_mut().take_if(|goal| *goal == name);
+        let wanted = self.aim.reached(name);
         let page = shown.line.widget.page();
         let Some(page) = page.filter(|_| !shown.same(choices)) else {
             return;
@@ -376,12 +381,10 @@ impl Window {
         let fresh = self.row(&row);
         fresh.line.widget.set(&value);
         page.insert_before(&fresh.line.widget, &shown.line.widget);
-        page.remove(&shown.line.widget);
-        if goal.is_some() {
-            self.frame.go(&fresh.line.widget);
-        } else if focused {
-            fresh.line.widget.grab_focus();
+        if wanted || focused {
+            self.aim.at(&self.frame, &fresh.line.widget);
         }
+        page.remove(&shown.line.widget);
     }
 
     fn heard(&self, key: &Key, event: &Event) {
@@ -588,11 +591,11 @@ impl Window {
         self.frame.show(page);
         self.model.look(page);
         if let Key::Row(name) = &key {
-            self.goal.replace(Some(name.clone()));
+            self.aim.want(name);
         }
         let line = self.line(&key).map(|(line, _)| line);
         if let Some(line) = line.filter(|line| line.widget.get_visible()) {
-            self.frame.go(&line.widget);
+            self.aim.at(&self.frame, &line.widget);
         }
     }
 }
@@ -604,7 +607,7 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     let Some(shown) = window.rows.borrow().get(name).cloned() else {
         return;
     };
-    window.goal.take();
+    window.aim.forget();
     window.starts(&Key::Row(name.to_string()), shown.row.events);
     let value = (shown.row.kind != Kind::Button).then_some(value);
     window.model.change(name, value);
