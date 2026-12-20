@@ -1,0 +1,20 @@
+[[row]]
+name = "lock.effect"
+page = "lock"
+section = "Screensaver"
+label = "Animation"
+help = "It draws screen-saver/text.txt from your own Solanum folder, or Solanum's picture"
+keywords = ["screensaver", "effect", "animation", "ascii"]
+kind = "choice"
+own = true
+
+[[row]]
+name = "lock.see-screensaver"
+page = "lock"
+section = "Screensaver"
+label = "See it"
+help = "Any key or a move of the mouse ends it"
+keywords = ["screensaver", "test", "preview"]
+kind = "button"
+press = "Start"
+run = ["solanum-screen-saver", "start"]

@@ -8,6 +8,7 @@ pub(crate) mod hotspot;
 pub(crate) mod icons;
 pub(crate) mod keyboard;
 pub(crate) mod known;
+pub(crate) mod lock;
 pub(crate) mod mouse;
 pub(crate) mod network;
 pub(crate) mod phone;

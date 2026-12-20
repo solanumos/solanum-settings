@@ -1,0 +1,192 @@
+[[row]]
+name = "lock.now"
+page = "lock"
+section = "Lock screen"
+label = "Lock now"
+help = "Super+L does it too; it's also how to see what you change below"
+keywords = ["lock", "see", "test"]
+kind = "button"
+press = "Lock"
+run = ["solanum-lock"]
+
+[[row]]
+name = "lock.clock"
+page = "lock"
+section = "Lock screen"
+label = "Clock"
+help = "The time, in the middle of the lock screen"
+keywords = ["time", "large", "small"]
+kind = "choice"
+conf = "lock/lock.conf"
+key = "clock"
+
+[[row.choice]]
+value = "large"
+label = "Large"
+
+[[row.choice]]
+value = "small"
+label = "Small"
+
+[[row.choice]]
+value = "none"
+label = "None"
+
+[[row]]
+name = "lock.date"
+page = "lock"
+section = "Lock screen"
+label = "Date"
+help = "The day and the date, under the clock"
+keywords = ["day", "calendar"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "date"
+
+[[row]]
+name = "lock.name"
+page = "lock"
+section = "Lock screen"
+label = "Your name"
+help = "Who locked it, above the password"
+keywords = ["user", "account"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "name"
+
+[[row]]
+name = "lock.message"
+page = "lock"
+section = "Lock screen"
+label = "A message"
+help = "A line anyone can read, such as who to call if the computer is found; empty shows none"
+keywords = ["lost", "found", "contact", "owner"]
+kind = "text"
+conf = "lock/lock.conf"
+key = "message"
+
+[[row]]
+name = "lock.notes"
+page = "lock"
+section = "Lock screen"
+label = "Notifications"
+help = "What came since it locked: how many, or what they say; nothing during do not disturb"
+keywords = ["notifications", "messages", "privacy"]
+kind = "choice"
+conf = "lock/lock.conf"
+key = "notes"
+
+[[row.choice]]
+value = "count"
+label = "How many"
+
+[[row.choice]]
+value = "text"
+label = "What they say"
+
+[[row.choice]]
+value = "none"
+label = "Nothing"
+
+[[row]]
+name = "lock.track"
+page = "lock"
+section = "Lock screen"
+label = "What's playing"
+help = "The song or the video, where anyone at the screen can read it"
+keywords = ["music", "song", "media", "now playing"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "track"
+
+[[row]]
+name = "lock.weather"
+page = "lock"
+section = "Lock screen"
+label = "Weather"
+help = "The bar's weather in one line; Weather in the bar has to be on"
+keywords = ["temperature", "forecast"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "weather"
+needs = ["/usr/bin/solanum-weather"]
+
+[[row]]
+name = "lock.show-battery"
+page = "lock"
+section = "Lock screen"
+label = "Battery's charge"
+help = "How full it is, and whether it charges"
+keywords = ["battery", "percent"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "battery"
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row]]
+name = "lock.layout"
+page = "lock"
+section = "Lock screen"
+label = "Keyboard layout"
+help = "Which one the password is typed in"
+keywords = ["language", "keyboard"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "layout"
+
+[[row]]
+name = "lock.caps-lock"
+page = "lock"
+section = "Lock screen"
+label = "Say when Caps Lock is on"
+help = "A word under the password while it is"
+keywords = ["caps lock", "wrong password"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "caps_lock"
+
+[[row]]
+name = "lock.dots"
+page = "lock"
+section = "Lock screen"
+label = "A square for each letter"
+help = "Off, nobody beside you sees how long your password is"
+keywords = ["password", "dots", "length"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "dots"
+
+[[row]]
+name = "lock.power"
+page = "lock"
+section = "Lock screen"
+label = "Sleep, restart and shut down"
+help = "Buttons for anyone at the computer; what's open and unsaved is lost on a restart"
+keywords = ["power", "buttons", "shut down", "restart"]
+kind = "toggle"
+conf = "lock/lock.conf"
+key = "power"
+
+[[row]]
+name = "lock.login"
+page = "lock"
+section = "Login screen"
+label = "Log in by itself"
+help = "The computer starts on that desktop with no password; saved passwords stay shut until they're typed"
+keywords = ["automatic login", "autologin", "password", "start"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
+name = "lock.login-theme"
+page = "lock"
+section = "Login screen"
+label = "The login screen follows your theme"
+help = "It takes your theme's colours and fonts now, and again each time you change the theme"
+keywords = ["sddm", "greeter", "colours"]
+kind = "toggle"
+whose = "computer"
+get = ["solanum-theme", "login-screen"]
+set = ["solanum-theme", "login-screen"]
+needs = ["/usr/share/sddm/themes/solanum/theme.conf"]
