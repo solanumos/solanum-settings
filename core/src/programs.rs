@@ -7,6 +7,7 @@ use solanum_common::words::t;
 
 const SHORTEST: usize = 15;
 const PATIENCE: Duration = Duration::from_secs(3);
+const STEADY: Duration = Duration::from_millis(300);
 
 fn uid() -> Option<u32> {
     std::fs::metadata("/proc/self").ok().map(|info| info.uid())
@@ -48,17 +49,17 @@ pub fn running(name: &str) -> bool {
 
 pub fn wait(name: &str, on: bool) -> Result<(), String> {
     let until = Instant::now() + PATIENCE;
-    while running(name) != on {
-        if Instant::now() > until {
-            return Err(if on {
-                t("%s stopped as soon as it started", &[&name])
-            } else {
-                t("%s didn't stop", &[&name])
-            });
-        }
+    while running(name) != on && Instant::now() < until {
         thread::sleep(Duration::from_millis(50));
     }
-    Ok(())
+    if on {
+        thread::sleep(STEADY);
+    }
+    match (running(name), on) {
+        (true, false) => Err(t("%s didn't stop", &[&name])),
+        (false, true) => Err(t("%s stopped as soon as it started", &[&name])),
+        _ => Ok(()),
+    }
 }
 
 pub fn stop(name: &str) -> Result<(), String> {
