@@ -28,6 +28,21 @@ label = "Take one off"
 whole = true
 
 [[list]]
+name = "apps.strong"
+page = "apps"
+section = "Graphics"
+label = "Apps on the stronger graphics card"
+help = "They run faster and use more battery; from the next time you start them"
+keywords = ["gpu", "nvidia", "prime", "dedicated", "games"]
+empty = "None"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add one"
+whole = true
+
+[[list]]
 name = "apps.kinds"
 page = "apps"
 section = "By kind of file"

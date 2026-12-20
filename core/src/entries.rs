@@ -6,7 +6,7 @@ use solanum_common::{fs, paths};
 use crate::data;
 use crate::here::on_path;
 
-const HEAD: &str = "[Desktop Entry]";
+pub const HEAD: &str = "[Desktop Entry]";
 const END: &str = ".desktop";
 const FLATPAK: &str = "/var/lib/flatpak/exports/share/applications";
 const DEEPEST: usize = 3;

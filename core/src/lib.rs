@@ -43,6 +43,7 @@ pub mod root;
 pub mod row;
 mod startup;
 pub mod steps;
+mod strong;
 mod themes;
 mod tones;
 mod units;

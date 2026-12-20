@@ -2,11 +2,12 @@ use solanum_common::words::t;
 
 use crate::entries::{self, Entry};
 use crate::job::Call;
-use crate::list::Item;
+use crate::list::{Action, Item};
 use crate::mime::{self, Table};
 use crate::own::Live;
 use crate::question::Asks;
 use crate::startup::{self, Start};
+use crate::strong;
 use crate::values::YES;
 
 const FOLDERS: [&str; 1] = ["inode/directory"];
@@ -150,6 +151,13 @@ pub const LISTS: &[Live] = &[
         act: act_on_start,
     },
     Live {
+        name: "apps.strong",
+        here: strong::here,
+        read: || Ok(strong::chosen().iter().map(card).collect()),
+        inside: None,
+        act: act_on_card,
+    },
+    Live {
         name: "apps.kinds",
         here: || true,
         read: kinds,
@@ -237,4 +245,18 @@ fn act_on_start(call: &Call) -> Result<(), String> {
         }
         _ => startup::turn(call.item, call.text == YES),
     }
+}
+
+fn card(entry: &Entry) -> Item {
+    let item = Item::new(&entry.id, &entry.name());
+    item.does(Action::new("remove", &t("Take it off", &[])))
+}
+
+fn act_on_card(call: &Call) -> Result<(), String> {
+    if call.action == "remove" {
+        return strong::remove(call.item);
+    }
+    let question = t("Which app runs on the stronger card?", &[]);
+    let app = picked(call, &question, &strong::others());
+    app.map_or(Ok(()), |id| strong::add(&id))
 }
