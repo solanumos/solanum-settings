@@ -210,18 +210,30 @@ impl Window {
 
     fn fit(&self) {
         let values = self.values.borrow();
-        for shown in self.rows.borrow().values() {
+        let mut found = None;
+        for (name, shown) in self.rows.borrow().iter() {
             let fits = shown.row.fitting(|name| values.get(name).cloned());
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
+                found = found.or_else(|| self.reached(name).filter(|_| fits));
             }
         }
+        if let Some(line) = found {
+            self.frame.go(&line.widget);
+        }
+    }
+
+    fn reached(&self, name: &str) -> Option<Rc<Line>> {
+        self.goal.borrow_mut().take_if(|goal| goal == name)?;
+        let shown = self.rows.borrow().get(name).cloned();
+        shown.map(|shown| shown.line.clone())
     }
 
     fn listen(self: &Rc<Self>) {
         let window = Rc::downgrade(self);
         self.frame.on_page(move |page| {
             if let Some(window) = window.upgrade() {
+                window.goal.take();
                 window.calm(page);
                 window.model.look(page);
             }
@@ -563,13 +575,18 @@ impl Window {
                 let key = Key::Item(list.name.clone(), String::new());
                 (key, list.page.as_str())
             }
-            None => return self.frame.show(page),
+            None => {
+                self.frame.show(page);
+                return self.model.look(page);
+            }
         };
         self.frame.show(page);
+        self.model.look(page);
         if let Key::Row(name) = &key {
             self.goal.replace(Some(name.clone()));
         }
-        if let Some((line, _)) = self.line(&key) {
+        let line = self.line(&key).map(|(line, _)| line);
+        if let Some(line) = line.filter(|line| line.widget.get_visible()) {
             self.frame.go(&line.widget);
         }
     }
@@ -582,6 +599,7 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     let Some(shown) = window.rows.borrow().get(name).cloned() else {
         return;
     };
+    window.goal.take();
     window.starts(&Key::Row(name.to_string()), shown.row.events);
     let value = (shown.row.kind != Kind::Button).then_some(value);
     window.model.change(name, value);
