@@ -81,7 +81,9 @@ impl Steps {
         let last = self.steps.last();
         match (done, last) {
             (Err(why), _) => (Status::Fail, why.clone()),
-            (_, Some((Some(Status::NotRun), text))) => (Status::NotRun, text.clone()),
+            (_, Some((Some(status @ (Status::NotRun | Status::Warn)), text))) => {
+                (*status, text.clone())
+            }
             (_, Some((Some(_), text))) => (Status::Pass, text.clone()),
             _ => (Status::Pass, t("Finished", &[])),
         }
