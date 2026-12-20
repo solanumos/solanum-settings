@@ -244,3 +244,14 @@ keywords = ["timezone", "region", "clock", "city"]
 kind = "text"
 whose = "computer"
 root = "time-zone"
+
+[[row]]
+name = "time.place"
+page = "time"
+section = "Location"
+label = "Your location"
+help = "zone, for your time zone's main city, or a latitude and a longitude such as 36.19,44.01; light and dark, night light and the weather go by it"
+keywords = ["place", "city", "latitude", "longitude", "sun", "weather"]
+kind = "text"
+own = true
+live = ["exec systemctl --user restart solanum-weather.service solanum-daylight.service solanum-night.service"]
