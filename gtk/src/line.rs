@@ -54,7 +54,7 @@ impl Line {
     }
 
     pub fn focused(&self) -> bool {
-        self.widget.has_focus() || self.widget.focus_child().is_some()
+        self.widget.is_focus() || self.widget.focus_child().is_some()
     }
 
     pub fn describe(&self, help: &str) {
