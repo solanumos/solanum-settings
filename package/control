@@ -7,5 +7,5 @@ Section: x11
 Priority: optional
 Homepage: https://github.com/solanumos/solanum-settings
 Description: Solanum's settings, in one place
- Every setting Solanum has: from the terminal, and as quick changes from
- the launcher. Each package can add its own rows in settings.d.
+ Every setting Solanum has: in a window, from the terminal, and as quick
+ changes from the launcher. Each package can add its own rows in settings.d.
