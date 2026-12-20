@@ -16,7 +16,7 @@ hardware	Hardware and drivers	Devices	The graphics, the cameras, docks, parts wi
 lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen	When you're away|Lock screen|Screensaver|Login screen
 notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule	Quiet|Quiet hours|Popups|Apps
 clipboard	Clipboard	You	How long what you copy is kept, and forgetting it	History
-capture	Screenshots and recording	You	Where screenshots and recordings go, their format and sound, and text languages
+capture	Screenshots and recording	You	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card
 accounts	Accounts	You	Your name, picture and password, the people on this computer, fingerprints and keys
 privacy	Privacy and security	You	The firewall, open ports, sudo, the disk's password, and what's kept

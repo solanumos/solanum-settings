@@ -1,0 +1,29 @@
+[[list]]
+name = "capture.folders"
+page = "capture"
+section = "Folders"
+label = "Where they go"
+help = "In your Pictures and Videos folders, with the date and the time in the name"
+keywords = ["screenshot", "recording", "folder", "save"]
+own = true
+
+[[list]]
+name = "capture.languages"
+page = "capture"
+section = "Text"
+label = "Languages to read"
+help = "For copying text from the screen; the fewer are on, the better it reads"
+keywords = ["ocr", "tesseract", "text", "recognise"]
+empty = "None installed"
+own = true
+
+[[row]]
+name = "capture.text"
+page = "capture"
+section = "Text"
+label = "Copy text from the screen"
+help = "Draw around the words and they're copied; Super+Shift+Print does it too"
+keywords = ["ocr", "tesseract", "read text"]
+kind = "button"
+press = "Draw"
+run = ["solanum-pick", "text"]
