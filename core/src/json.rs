@@ -67,6 +67,20 @@ fn offered(item: &Value, only: &str) -> bool {
     }
 }
 
+pub fn texts(value: &Value) -> Vec<String> {
+    let all = value.as_array().into_iter().flatten();
+    all.map(text).collect()
+}
+
+pub fn command(program: &str, args: &[&str]) -> Vec<String> {
+    let words = std::iter::once(program).chain(args.iter().copied());
+    words.map(str::to_string).collect()
+}
+
+pub fn from(program: &str, args: &[&str]) -> Result<Value, String> {
+    read(&command(program, args))
+}
+
 pub fn read(command: &[String]) -> Result<Value, String> {
     let program = &command[0];
     let output = Limit::secs(60)

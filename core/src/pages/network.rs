@@ -8,6 +8,7 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::network::{Net, why};
 use crate::own::{Live, Own};
+use crate::pages::known;
 use crate::question::Asks;
 use crate::values::{NO, YES};
 
@@ -38,15 +39,18 @@ pub const LISTS: &[Live] = &[
         name: "network.networks",
         here: installed,
         read: networks,
-        inside: None,
+        inside: Some(|ssid| known::settings(&uuid(ssid)?)),
         act: act_on_network,
     },
     Live {
         name: "network.saved",
         here: installed,
         read: saved,
-        inside: None,
-        act: |call| forget(&Net::asking()?, call.item),
+        inside: Some(known::settings),
+        act: |call| match call.action {
+            "forget" => forget(&Net::asking()?, call.item),
+            _ => known::act(call, call.item),
+        },
     },
     Live {
         name: "network.wired",
@@ -87,6 +91,14 @@ fn disconnects() -> Action {
     Action::new("disconnect", &t("Disconnect", &[]))
 }
 
+fn kept(item: Item, name: &str) -> Item {
+    let item = match known::here() {
+        true => item.does(Action::inside(&t("Settings", &[]))),
+        false => item,
+    };
+    item.does(forgets(name))
+}
+
 fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
     let signal = t("signal %s%%", &[&network.strength]);
     let item = Item::new(&network.ssid, &network.ssid);
@@ -94,15 +106,14 @@ fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
         let address = address.map_or(String::new(), |address| format!("{address}, "));
         let item = item.detail(&format!("{address}{signal}"));
         let item = item.value(&t("Connected", &[])).does(disconnects());
-        return if saved {
-            item.does(forgets(&network.ssid))
-        } else {
-            item
+        return match saved {
+            true => kept(item, &network.ssid),
+            false => item,
         };
     }
     if saved {
         let item = item.detail(&t("Saved, %s", &[&signal]));
-        return item.does(connects()).does(forgets(&network.ssid));
+        return kept(item.does(connects()), &network.ssid);
     }
     let (words, join) = match network.lock {
         Lock::Open => (
@@ -146,8 +157,15 @@ fn networks() -> Result<Vec<Item>, String> {
 fn saved() -> Result<Vec<Item>, String> {
     let net = Net::open()?;
     let all = wifi_saved(&net)?;
-    let item = |each: &Saved| Item::new(&each.uuid, &each.id).does(forgets(&each.id));
+    let item = |each: &Saved| kept(Item::new(&each.uuid, &each.id), &each.id);
     Ok(all.iter().map(item).collect())
+}
+
+fn uuid(ssid: &str) -> Result<String, String> {
+    let saved = wifi_saved(&Net::open()?)?;
+    let found = saved.into_iter().find(|each| each.ssid == ssid);
+    let found = found.ok_or_else(|| t("%s isn't saved any more", &[&ssid]))?;
+    Ok(found.uuid)
 }
 
 fn forget(net: &Net, uuid: &str) -> Result<(), String> {
@@ -201,7 +219,7 @@ fn act_on_network(call: &Call) -> Result<(), String> {
             let joined = net.manager().join(&device, &network, password);
             joined.map(drop).map_err(|error| why(&error))
         }
-        _ => Err(t("%s isn't saved any more", &[&call.item])),
+        _ => known::act(call, &uuid(call.item)?),
     }
 }
 

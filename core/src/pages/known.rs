@@ -1,0 +1,112 @@
+use serde_json::Value;
+use solanum_common::words::t;
+
+use crate::here::on_path;
+use crate::job::{self, Call, Code};
+use crate::json;
+use crate::list::{Action, Item};
+
+const WIFI: &str = "solanum-wifi";
+const SHARE: &str = "A phone's camera joins from this code. It holds the password, so show it only to people you'd tell";
+const ADDRESS: &str = "Such as 192.168.1.50/24 192.168.1.1, or nothing for the network's own";
+const SERVERS: &str = "Such as 9.9.9.9, 1.1.1.1, or nothing for the network's own";
+const PRIVATE: &str = "Fixed and changing hide the Wi-Fi card's own address from the network";
+
+pub fn here() -> bool {
+    on_path(WIFI)
+}
+
+fn run(args: &[&str]) -> Result<(), String> {
+    job::plain(&json::command(WIFI, args), None)
+}
+
+fn choices(all: &[(&str, &str)]) -> Vec<(String, String)> {
+    let pair = |(value, label): &(&str, &str)| (value.to_string(), t(label, &[]));
+    all.iter().map(pair).collect()
+}
+
+fn yes(value: &Value) -> bool {
+    value == true
+}
+
+fn shared() -> Item {
+    Item::new("code", &t("Share with a code", &[]))
+        .detail(&t(SHARE, &[]))
+        .does(Action::new("code", &t("Show", &[])))
+}
+
+fn metered(about: &Value) -> Item {
+    let all = [("auto", "The network says"), ("on", "On"), ("off", "Off")];
+    let now = json::text(&about["metered"]);
+    let item = Item::choice("metered", &t("Metered", &[]), choices(&all), &now);
+    item.detail(&t("On a metered network the automatic updates wait", &[]))
+}
+
+fn private(about: &Value) -> Item {
+    let all = [("off", "Off"), ("fixed", "Fixed"), ("changing", "Changing")];
+    let now = json::text(&about["private"]);
+    let item = Item::choice("private", &t("Private address", &[]), choices(&all), &now);
+    item.detail(&t(PRIVATE, &[]))
+}
+
+fn typed(id: &str, label: &str, value: &str, help: &str) -> Item {
+    Item::words(id, &t(label, &[]), value).detail(&t(help, &[]))
+}
+
+fn now(facts: &Value) -> Option<Item> {
+    let facts = facts.as_array()?.iter();
+    let fact = |fact: &Value| {
+        let (label, value) = (json::text(&fact["label"]), json::text(&fact["value"]));
+        format!("{label} {value}")
+    };
+    let facts: Vec<String> = facts.map(fact).collect();
+    (!facts.is_empty()).then(|| Item::new("now", &t("Now", &[])).detail(&facts.join("; ")))
+}
+
+pub fn settings(id: &str) -> Result<Vec<Item>, String> {
+    let about = json::from(WIFI, &["details", id, "--json"])?;
+    let wifi = about["kind"] == "wifi";
+    let itself = t("Join by itself", &[]);
+    let mut items = vec![Item::toggle("auto", &itself, yes(&about["auto"]))];
+    if yes(&about["shareable"]) {
+        items.push(shared());
+    }
+    items.push(metered(&about));
+    if wifi {
+        let priority = json::text(&about["priority"]);
+        let help = "With several in range, the highest is joined";
+        items.push(private(&about));
+        items.push(typed("priority", "Priority", &priority, help));
+    }
+    let address = [json::text(&about["address"]), json::text(&about["router"])].join(" ");
+    let (servers, domains) = (json::text(&about["dns"]), json::text(&about["search"]));
+    let inside = "Short names are looked up inside these";
+    items.push(typed("address", "Address", address.trim(), ADDRESS));
+    items.push(typed("dns", "DNS servers", &servers, SERVERS));
+    items.push(typed("search", "Search domains", &domains, inside));
+    items.extend(now(&about["facts"]));
+    Ok(items)
+}
+
+fn code(call: &Call, id: &str) -> Result<(), String> {
+    let found = json::from(WIFI, &["code", id, "--json"])?;
+    (call.talk.show)(Code {
+        title: json::text(&found["name"]),
+        words: Vec::new(),
+        rows: json::texts(&found["code"]),
+    });
+    Ok(())
+}
+
+pub fn act(call: &Call, id: &str) -> Result<(), String> {
+    if call.action == "code" {
+        return code(call, id);
+    }
+    let value = match (call.text, call.action) {
+        ("", "priority") => "0",
+        ("", "search") => "none",
+        ("", _) => "auto",
+        (text, _) => text,
+    };
+    run(&["set", id, call.action, value])
+}
