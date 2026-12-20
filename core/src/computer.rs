@@ -12,6 +12,7 @@ pub const RULES: &str = "/usr/share/X11/xkb/rules/base.lst";
 pub const ZONE: &str = "[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}";
 pub const LAYOUTS: &str = "[a-z0-9_-]+(,[a-z0-9_-]+){0,3}";
 pub const VARIANTS: &str = "[a-z0-9_-]*(,[a-z0-9_-]*){0,3}";
+const EMPTY: &str = "custom";
 const SWITCHES: &str = "grp:";
 const SWITCH: &str = "grp:alt_shift_toggle";
 const MOST: u64 = 4 * 1024 * 1024;
@@ -178,4 +179,21 @@ pub fn write_layouts(layouts: &str, variants: Option<&str>) -> Result<(), String
         ("XKBVARIANT", variants.unwrap_or(kept)),
         ("XKBOPTIONS", &options),
     ])
+}
+
+pub fn layouts() -> Vec<(String, String)> {
+    let mut found = listed("layout");
+    found.retain(|(name, _)| name != EMPTY);
+    found.sort_by_key(|(_, label)| label.to_lowercase());
+    found
+}
+
+pub fn variants(layout: &str) -> Vec<(String, String)> {
+    let ours = |(name, label): (String, String)| {
+        let (of, label) = label.split_once(':')?;
+        (of == layout).then(|| (name, label.trim().to_string()))
+    };
+    let mut found: Vec<(String, String)> = listed("variant").into_iter().filter_map(ours).collect();
+    found.sort_by_key(|(_, label)| label.to_lowercase());
+    found
 }

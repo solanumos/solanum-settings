@@ -1,0 +1,110 @@
+[[row]]
+name = "keyboard.layout"
+page = "keyboard"
+section = "Layout"
+label = "Layout"
+help = "What each key types, for everyone; the login screen follows"
+keywords = ["language", "xkb", "qwerty", "azerty", "qwertz"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.variant"
+page = "keyboard"
+section = "Layout"
+label = "Variant"
+help = "Dvorak, Colemak, no dead keys and the like, for that layout"
+keywords = ["dvorak", "colemak", "international", "dead keys"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.second"
+page = "keyboard"
+section = "Layout"
+label = "Second layout"
+help = "The keys below go from one to the other; one with no Latin letters brings English (US) with it"
+keywords = ["language", "another", "switch"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.second-variant"
+page = "keyboard"
+section = "Layout"
+label = "The second one's variant"
+help = "As above, for the second layout"
+keywords = ["dvorak", "colemak", "phonetic"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+when = ["keyboard.second!=none"]
+
+[[row]]
+name = "keyboard.layouts"
+page = "keyboard"
+section = "Layout"
+label = "Every layout"
+help = "All of them in order, such as us,de"
+keywords = ["language", "xkb", "qwerty", "azerty"]
+kind = "text"
+whose = "computer"
+root = "keyboard"
+reload = ["keyboard"]
+terminal = true
+
+[[row]]
+name = "keyboard.variants"
+page = "keyboard"
+section = "Layout"
+label = "Every layout's variant"
+help = "One for each layout, such as ,nodeadkeys, or nothing for the usual ones"
+keywords = ["dvorak", "colemak", "xkb"]
+kind = "text"
+whose = "computer"
+root = "keyboard-variant"
+reload = ["keyboard"]
+terminal = true
+
+[[row]]
+name = "keyboard.rate"
+page = "keyboard"
+section = "Typing"
+after = "keyboard.repeat"
+label = "Repeat rate"
+help = "How many times a second a held key types"
+keywords = ["repeat", "speed"]
+kind = "slider"
+min = 10
+max = 60
+step = 5
+unit = "a second"
+line = "input type:keyboard repeat_rate %s"
+file = "sway/input.conf"
+default = "40"
+when = ["keyboard.repeat=yes"]
+
+[[row]]
+name = "keyboard.delay"
+page = "keyboard"
+section = "Typing"
+after = "keyboard.rate"
+label = "Repeat delay"
+help = "How long a key is held before it repeats"
+keywords = ["repeat", "delay"]
+kind = "slider"
+min = 150
+max = 800
+step = 50
+unit = "ms"
+line = "input type:keyboard repeat_delay %s"
+file = "sway/input.conf"
+default = "250"
+when = ["keyboard.repeat=yes"]

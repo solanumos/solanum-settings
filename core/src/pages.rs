@@ -5,6 +5,7 @@ pub(crate) mod display;
 pub mod home;
 pub(crate) mod hotspot;
 pub(crate) mod icons;
+pub(crate) mod keyboard;
 pub(crate) mod known;
 pub(crate) mod network;
 pub(crate) mod phone;

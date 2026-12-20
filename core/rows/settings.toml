@@ -169,62 +169,6 @@ needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
 
 [[row]]
-name = "keyboard.layout"
-page = "keyboard"
-section = "Layout"
-label = "Keyboard layout"
-help = "The layout for everyone, at login too, such as us or de; a comma between several"
-keywords = ["language", "xkb", "qwerty", "azerty"]
-kind = "text"
-whose = "computer"
-root = "keyboard"
-reload = ["keyboard"]
-
-[[row]]
-name = "keyboard.variant"
-page = "keyboard"
-section = "Layout"
-label = "Keyboard variant"
-help = "A variant of each layout, such as dvorak, or nothing for the usual one"
-keywords = ["dvorak", "colemak", "xkb"]
-kind = "text"
-whose = "computer"
-root = "keyboard-variant"
-reload = ["keyboard"]
-
-[[row]]
-name = "keyboard.rate"
-page = "keyboard"
-section = "Typing"
-label = "Repeat rate"
-help = "How many times a second a held key types"
-keywords = ["repeat", "speed"]
-kind = "slider"
-min = 10
-max = 60
-step = 5
-unit = "a second"
-line = "input type:keyboard repeat_rate %s"
-file = "sway/input.conf"
-default = "40"
-
-[[row]]
-name = "keyboard.delay"
-page = "keyboard"
-section = "Typing"
-label = "Repeat delay"
-help = "How long a key is held before it repeats"
-keywords = ["repeat", "delay"]
-kind = "slider"
-min = 150
-max = 800
-step = 50
-unit = "ms"
-line = "input type:keyboard repeat_delay %s"
-file = "sway/input.conf"
-default = "250"
-
-[[row]]
 name = "mouse.speed"
 page = "mouse"
 section = "Mouse"
