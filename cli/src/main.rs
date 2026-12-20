@@ -12,7 +12,7 @@ mod pick;
 mod show;
 mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -134,6 +134,10 @@ fn main() -> ExitCode {
             settings_core::daylight::follow();
             Ok(ExitCode::SUCCESS)
         }
+        ["night"] => Ok(match settings_core::night::start() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(why) => said(FAILED, &why),
+        }),
         [] => start(&all),
         _ => Err(said(REFUSED, USAGE)),
     };

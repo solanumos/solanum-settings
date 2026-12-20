@@ -48,8 +48,73 @@ label = "Night light"
 help = "Warmer colours on every screen, easier on the eyes at night"
 keywords = ["blue light", "warm", "wlsunset", "redshift"]
 kind = "toggle"
-program = "wlsunset"
-start = ["wlsunset", "-t", "4000", "-T", "4001"]
+own = true
+
+[[row]]
+name = "display.night-when"
+page = "display"
+section = "Night light"
+label = "Warm the screens"
+help = "When the colours are warmer while night light is on"
+keywords = ["night light", "sunset", "sunrise", "schedule", "hours"]
+kind = "choice"
+conf = "settings/night.conf"
+key = "when"
+needs = ["/usr/bin/wlsunset"]
+live = ["exec systemctl --user try-restart solanum-night.service"]
+
+[[row.choice]]
+value = "always"
+label = "All the time"
+
+[[row.choice]]
+value = "sun"
+label = "From sunset to sunrise"
+
+[[row.choice]]
+value = "times"
+label = "At set hours"
+
+[[row]]
+name = "display.night-from"
+page = "display"
+section = "Night light"
+label = "Night light from"
+help = "When the screens start to warm, over half an hour"
+keywords = ["evening", "hour", "schedule"]
+kind = "time"
+own = true
+live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night-when=times"]
+
+[[row]]
+name = "display.night-to"
+page = "display"
+section = "Night light"
+label = "Night light until"
+help = "When the screens are back to normal"
+keywords = ["morning", "hour", "schedule"]
+kind = "time"
+own = true
+live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night-when=times"]
+
+[[row]]
+name = "display.night-warmth"
+page = "display"
+section = "Night light"
+label = "Warmth"
+help = "The colour of the screens at night: a lower number is warmer"
+keywords = ["night light", "temperature", "kelvin", "orange"]
+kind = "slider"
+min = 1500
+max = 6000
+step = 100
+unit = "K"
+conf = "settings/night.conf"
+key = "warmth"
+needs = ["/usr/bin/wlsunset"]
+live = ["exec systemctl --user try-restart solanum-night.service"]
 
 [[row]]
 name = "keyboard.layout"
