@@ -6,6 +6,15 @@ fn systemctl(verb: &str, unit: &str) -> Result<(), String> {
     outside::run_within(PATIENCE, "systemctl", &["--user", verb, unit]).map(drop)
 }
 
+pub fn enable(unit: &str) -> Result<(), String> {
+    systemctl("enable", unit)
+}
+
+pub fn disable(unit: &str) -> Result<(), String> {
+    stop(unit)?;
+    systemctl("disable", unit)
+}
+
 pub fn restart(unit: &str) -> Result<(), String> {
     systemctl("restart", unit)
 }

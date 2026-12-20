@@ -1,3 +1,6 @@
+use std::io;
+use std::path::PathBuf;
+
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
@@ -8,13 +11,30 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::values::{NO, YES};
-use crate::{outside, tones, words};
+use crate::{outside, tones, units, words};
 
 const PLAY: &str = "pw-play";
 const RECORD: &str = "pw-record";
 const LISTEN: &str = "4";
 const MINUTE: u64 = 60;
 const TIMED_OUT: i32 = 124;
+const CHAIN: &str = "filter-chain.service";
+const CLEAN: &str = "60-solanum-clean-microphone.conf";
+const CLEANS: &str = r#"context.modules = [
+  {
+    name = libpipewire-module-echo-cancel
+    flags = [ nofail ]
+    args = {
+      monitor.mode = true
+      source.props = {
+        node.name = "solanum_clean_microphone"
+        node.description = "Microphone without background noise"
+      }
+    }
+  }
+]
+"#;
+
 pub const ROWS: &[Own] = &[
     Own {
         name: "sound.volume",
@@ -42,6 +62,13 @@ pub const ROWS: &[Own] = &[
         here: heard,
         get: || Way::In.used().map(|device| yes_no(device.muted)),
         set: |on| Way::In.mute(on == YES),
+        choices: None,
+    },
+    Own {
+        name: "sound.clean",
+        here: || true,
+        get: || Ok(yes_no(chains().join(CLEAN).is_file())),
+        set: |on| clean(on == YES),
         choices: None,
     },
 ];
@@ -139,4 +166,30 @@ fn listen(call: &Call) -> Result<(), String> {
     });
     let _ = std::fs::remove_file(&file);
     played
+}
+
+fn chains() -> PathBuf {
+    let home = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let home = home.filter(|path| path.is_absolute());
+    let home = home.unwrap_or_else(|| paths::home().join(".config"));
+    home.join("pipewire/filter-chain.conf.d")
+}
+
+fn clean(on: bool) -> Result<(), String> {
+    let (folder, file) = (chains(), chains().join(CLEAN));
+    let changed = if on {
+        std::fs::create_dir_all(&folder).and_then(|()| fs::write(&file, CLEANS.as_bytes()))
+    } else {
+        match std::fs::remove_file(&file) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        }
+    };
+    changed.map_err(|error| t("%s couldn't be changed: %s", &[&file.display(), &error]))?;
+    let mut left = std::fs::read_dir(&folder).into_iter().flatten();
+    if left.next().is_none() {
+        return units::disable(CHAIN);
+    }
+    units::enable(CHAIN)?;
+    units::restart(CHAIN)
 }
