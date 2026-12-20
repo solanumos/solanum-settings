@@ -7,7 +7,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
-use crate::find::{classed, labels};
+use crate::find::{classed, labels, reveal_soon};
 use crate::graph::Graph;
 use crate::line::Line;
 use crate::preview::Preview;
@@ -198,38 +198,43 @@ impl Listed {
         } else {
             String::new()
         });
-        let mut kept = Vec::new();
-        let mut focused = None;
-        for entry in self.entries.take() {
+        let before = self.entries.take();
+        let focused = before.iter().position(|entry| entry.line.focused());
+        let fits = |entry: &Entry| {
             let item = items.iter().find(|item| item.id == entry.item.id);
-            if item.is_some_and(|item| entry.fits(item)) {
-                kept.push(entry);
-                continue;
-            }
-            if entry.line.focused() && item.is_some() {
-                focused = Some(entry.item.id.clone());
-            }
-            self.page.remove(&entry.line.widget);
-        }
-        let mut before = self.head.widget.clone();
+            item.is_some_and(|item| entry.fits(item))
+        };
+        let (mut kept, stale): (Vec<Entry>, Vec<Entry>) = before.into_iter().partition(fits);
+        let lost = focused.filter(|_| stale.iter().any(|entry| entry.line.focused()));
+        let was = stale.iter().find(|entry| entry.line.focused());
+        let was = was.map(|entry| entry.item.id.clone());
+        let mut above = self.head.widget.clone();
         let mut made = Vec::new();
         for item in items {
             let same = |entry: &&mut Entry| entry.item.id == item.id;
             if let Some(entry) = kept.iter_mut().find(same) {
                 entry.show(item);
-                before = entry.line.widget.clone();
+                above = entry.line.widget.clone();
                 continue;
             }
             let entry = self.entry(item);
-            self.page.insert_after(&entry.line.widget, &before);
-            if focused.as_ref() == Some(&item.id) {
-                entry.line.widget.grab_focus();
-            }
-            before = entry.line.widget.clone();
+            self.page.insert_after(&entry.line.widget, &above);
+            above = entry.line.widget.clone();
             made.push((entry.line.clone(), item.clone()));
             kept.push(entry);
         }
         self.entries.replace(kept);
+        if let Some(at) = lost {
+            let next = items.iter().find(|item| Some(&item.id) == was.as_ref());
+            let next = next.or_else(|| items.get(at)).or(items.last());
+            let line = next.and_then(|item| self.line(&item.id));
+            let row = &line.as_ref().unwrap_or(&self.head).widget;
+            row.grab_focus();
+            reveal_soon(row);
+        }
+        for entry in stale {
+            self.page.remove(&entry.line.widget);
+        }
         made
     }
 
