@@ -1,6 +1,11 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
+
+pub type Answer = Rc<dyn Fn(Option<String>)>;
 
 pub fn caption(text: &str, class: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
@@ -47,16 +52,35 @@ pub fn keys(window: &gtk::Window) -> gtk::EventControllerKey {
     keys
 }
 
-pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk::Widget>) {
-    let window = window(parent, title, content);
+pub fn closes_on(window: &gtk::Window, leaving: &'static [gdk::Key]) {
     let closes = window.downgrade();
-    keys(&window).connect_key_pressed(move |_, key, _, _| {
-        let leaving = matches!(key, gdk::Key::Escape | gdk::Key::question);
-        let window = closes.upgrade().filter(|_| leaving);
+    keys(window).connect_key_pressed(move |_, key, _, _| {
+        let window = closes.upgrade().filter(|_| leaving.contains(&key));
         if let Some(window) = &window {
             window.close();
         }
         glib::Propagation::from(window.is_some())
     });
+}
+
+pub fn once(window: &gtk::Window, answered: impl FnOnce(Option<String>) + 'static) -> Answer {
+    let answered = RefCell::new(Some(answered));
+    let answer: Answer = Rc::new(move |text| {
+        let answered = answered.take();
+        if let Some(answered) = answered {
+            answered(text);
+        }
+    });
+    let left = answer.clone();
+    window.connect_close_request(move |_| {
+        left(None);
+        glib::Propagation::Proceed
+    });
+    answer
+}
+
+pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk::Widget>) {
+    let window = window(parent, title, content);
+    closes_on(&window, &[gdk::Key::Escape, gdk::Key::question]);
     window.present();
 }

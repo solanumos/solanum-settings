@@ -1,6 +1,3 @@
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use settings_core::chords;
 use settings_core::question::Question;
 use solanum_common::look::gtk::prelude::*;
@@ -69,14 +66,8 @@ pub fn ask(
     said.set_wrap(true);
     said.set_max_width_chars(WIDE);
     let window = dialog::window(parent, &question.text, &said);
-    let answered = Rc::new(RefCell::new(Some(answered)));
-    let answer = move |chord: Option<String>| {
-        let answered = answered.take();
-        if let Some(answered) = answered {
-            answered(chord);
-        }
-    };
-    let (own, chosen) = (window.downgrade(), answer.clone());
+    let answer = dialog::once(&window, answered);
+    let own = window.downgrade();
     dialog::keys(&window).connect_key_pressed(move |_, key, code, state| {
         let Some(window) = own.upgrade() else {
             return glib::Propagation::Proceed;
@@ -86,7 +77,7 @@ pub fn ask(
             Heard::Cancel => window.close(),
             Heard::Chord(chord) => match chords::fits(&chord) {
                 Ok(chord) => {
-                    chosen(Some(chord));
+                    answer(Some(chord));
                     window.close();
                 }
                 Err(why) => {
@@ -96,10 +87,6 @@ pub fn ask(
             },
         }
         glib::Propagation::Stop
-    });
-    window.connect_close_request(move |_| {
-        answer(None);
-        glib::Propagation::Proceed
     });
     window.present();
     if let Some(toplevel) = window.surface().and_downcast::<gdk::Toplevel>() {

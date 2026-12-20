@@ -10,6 +10,7 @@ mod graph;
 mod identify;
 mod items;
 mod line;
+mod many;
 mod notice;
 mod preview;
 mod rows;
