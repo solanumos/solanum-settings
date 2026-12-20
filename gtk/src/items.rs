@@ -173,6 +173,20 @@ impl Listed {
         entry
     }
 
+    fn settle(&self, line: &Line, above: &look::Row) {
+        let row = &line.widget;
+        if above.next_sibling().as_ref() == Some(row.upcast_ref()) {
+            return;
+        }
+        let focused = line.focused();
+        self.page.remove(row);
+        self.page.insert_after(row, above);
+        if focused {
+            row.grab_focus();
+            reveal_soon(row);
+        }
+    }
+
     fn say(&self, words: &str) {
         if self
             .head
@@ -214,6 +228,9 @@ impl Listed {
             let same = |entry: &&mut Entry| entry.item.id == item.id;
             if let Some(entry) = kept.iter_mut().find(same) {
                 entry.show(item);
+                if self.list.every == 0 {
+                    self.settle(&entry.line, &above);
+                }
                 above = entry.line.widget.clone();
                 continue;
             }
