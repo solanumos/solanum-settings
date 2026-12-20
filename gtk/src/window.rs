@@ -201,8 +201,7 @@ impl Window {
     }
 
     pub fn go(&self, page: &str, row: Option<&str>) {
-        let rows = self.model.rows();
-        let row = row.and_then(|name| rows.iter().find(|row| row.name == name));
+        let row = row.and_then(|word| pages::row(self.model.rows(), page, word));
         self.frame.show(row.map_or(page, |row| row.page.as_str()));
         if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
             self.frame.go(&shown.widget);

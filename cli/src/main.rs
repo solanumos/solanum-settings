@@ -73,6 +73,10 @@ pub fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, Exi
     if pages::find(page).is_none() {
         return Err(said(REFUSED, &t("There's no page %s", &[&page])));
     }
+    if !rows.iter().any(|row| row.page == page) {
+        let words = "The page %s has nothing to show on this computer";
+        return Err(said(REFUSED, &t(words, &[&page])));
+    }
     if Path::new(WINDOW).exists() {
         let error = Command::new(WINDOW).arg("open").arg(page).args(row).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
@@ -113,7 +117,10 @@ fn main() -> ExitCode {
         ["pick"] => Ok(pick::all(&rows)),
         ["pick", name] => found(name).map(|row| pick::one(&rows, row)),
         ["open", page] => open(&rows, page, None),
-        ["open", page, row] => found(row).and_then(|_| open(&rows, page, Some(row))),
+        ["open", page, row] => match pages::row(&rows, page, row) {
+            Some(row) => open(&rows, page, Some(&row.name)),
+            None => found(row).map(|_| ExitCode::SUCCESS),
+        },
         [] => start(&rows),
         _ => Err(said(REFUSED, USAGE)),
     };
