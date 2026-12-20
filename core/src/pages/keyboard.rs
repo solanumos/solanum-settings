@@ -123,14 +123,18 @@ fn layout(at: usize) -> Result<String, String> {
 
 fn set_layout(at: usize, layout: &str) -> Result<(), String> {
     let mut pairs = pairs()?;
+    let now = pairs.get(at).map_or(NONE, |(each, _)| each);
+    if now == layout {
+        return Ok(());
+    }
     let there = pairs.iter().position(|(each, _)| each == layout);
     match there {
         _ if layout == NONE => {
             pairs.remove(at);
         }
-        Some(from) => pairs.swap(from, at),
+        Some(from) if at < pairs.len() => pairs.swap(from, at),
         None if at < pairs.len() => pairs[at] = (layout.to_string(), String::new()),
-        None => pairs.push((layout.to_string(), String::new())),
+        _ => pairs.push((layout.to_string(), String::new())),
     }
     let (layouts, variants) = (
         joined(&pairs, |pair| &pair.0),
