@@ -48,6 +48,7 @@ mod startup;
 pub mod steps;
 mod strong;
 mod themes;
+pub mod time_servers;
 mod tones;
 pub mod u2f;
 mod units;

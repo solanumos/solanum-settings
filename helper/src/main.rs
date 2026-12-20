@@ -8,6 +8,7 @@ use settings_core::firewall::{self, ON, PORTS};
 use settings_core::login;
 use settings_core::network_time;
 use settings_core::root::HELPER;
+use settings_core::time_servers;
 use settings_core::u2f::{self, KEYS};
 use solanum_common::privilege::Helper;
 
@@ -26,6 +27,13 @@ fn main() -> ExitCode {
         .describe(
             "Set the clock from the internet, or not",
             "Changing how the clock is set needs an administrator",
+        )
+        .verb(time_servers::VERB, time_servers::NAMES, |call| {
+            Ok(time_servers::write(&call.args[0])?)
+        })
+        .describe(
+            "Change the time servers",
+            "Changing the servers that set the clock needs an administrator",
         )
         .verb("keyboard", LAYOUTS, |call| {
             let variants = call.args.get(1).map(String::as_str);

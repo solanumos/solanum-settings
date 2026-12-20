@@ -5,6 +5,7 @@ use crate::network_time;
 use crate::own::Own;
 use crate::place::{self, FILE, KEY, ZONE};
 use crate::root;
+use crate::time_servers;
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -22,6 +23,16 @@ pub const ROWS: &[Own] = &[
         here: network_time::here,
         get: network_time::on,
         set: |on| root::run(network_time::VERB, &[on]),
+        choices: None,
+    },
+    Own {
+        name: "time.servers",
+        here: network_time::here,
+        get: time_servers::servers,
+        set: |words| {
+            time_servers::servers_ok(words)?;
+            root::run(time_servers::VERB, &[words])
+        },
         choices: None,
     },
 ];
