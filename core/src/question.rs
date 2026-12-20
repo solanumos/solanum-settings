@@ -11,6 +11,8 @@ pub enum Asks {
     Folder,
     #[serde(skip)]
     Files,
+    #[serde(skip)]
+    Keys,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +39,7 @@ impl Asks {
             Asks::File => "file",
             Asks::Folder => "folder",
             Asks::Files => "files",
+            Asks::Keys => "keys",
         }
     }
 

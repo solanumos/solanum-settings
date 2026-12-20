@@ -15,6 +15,12 @@ fn say(event: Event) {
     }
 }
 
+fn keys(question: &Question) -> String {
+    let why = question.items.get(1).filter(|why| !why.is_empty());
+    let typed = || t("Type them, such as Super+Shift+G", &[]);
+    why.cloned().unwrap_or_else(typed)
+}
+
 pub fn ask(question: &Question) -> Option<String> {
     let secret = question.asks == Asks::Password;
     if secret && io::stdin().is_terminal() {
@@ -23,8 +29,10 @@ pub fn ask(question: &Question) -> Option<String> {
         return None;
     }
     eprintln!("{}", question.text);
-    if question.asks == Asks::Sure {
-        eprintln!("{}", question.items.join(" | "));
+    match question.asks {
+        Asks::Sure => eprintln!("{}", question.items.join(" | ")),
+        Asks::Keys => eprintln!("{}", keys(question)),
+        _ => {}
     }
     let mut line = String::new();
     let read = io::stdin().lock().read_line(&mut line).ok()?;

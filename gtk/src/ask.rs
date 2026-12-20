@@ -3,6 +3,8 @@ use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gio, glib};
 
+use crate::chord;
+
 type Found<T> = Result<T, glib::Error>;
 
 fn path(file: &gio::File) -> Option<String> {
@@ -69,5 +71,6 @@ pub fn ask(
         Asks::Text => look::input(window, &question.text, first, answered),
         Asks::Password => look::password(window, &question.text, answered),
         Asks::File | Asks::Folder | Asks::Files => file(window, question, answered),
+        Asks::Keys => chord::ask(window, question, answered),
     }
 }

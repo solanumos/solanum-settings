@@ -9,7 +9,11 @@ pub fn caption(text: &str, class: &str) -> gtk::Label {
     label
 }
 
-pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk::Widget>) {
+pub fn window(
+    parent: &gtk::ApplicationWindow,
+    title: &str,
+    content: &impl IsA<gtk::Widget>,
+) -> gtk::Window {
     let window: gtk::Window = glib::Object::builder()
         .property("accessible-role", gtk::AccessibleRole::Dialog)
         .property("transient-for", parent)
@@ -32,10 +36,21 @@ pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk
     column.append(content);
     column.append(&back);
     window.set_child(Some(&column));
+    GtkWindowExt::set_focus(&window, Some(&back));
+    window
+}
+
+pub fn keys(window: &gtk::Window) -> gtk::EventControllerKey {
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    window.add_controller(keys.clone());
+    keys
+}
+
+pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk::Widget>) {
+    let window = window(parent, title, content);
     let closes = window.downgrade();
-    keys.connect_key_pressed(move |_, key, _, _| {
+    keys(&window).connect_key_pressed(move |_, key, _, _| {
         let leaving = matches!(key, gdk::Key::Escape | gdk::Key::question);
         let window = closes.upgrade().filter(|_| leaving);
         if let Some(window) = &window {
@@ -43,7 +58,5 @@ pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk
         }
         glib::Propagation::from(window.is_some())
     });
-    window.add_controller(keys);
     window.present();
-    back.grab_focus();
 }
