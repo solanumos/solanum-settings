@@ -1,6 +1,7 @@
 pub(crate) mod appearance;
 pub(crate) mod bar;
 pub(crate) mod bluetooth;
+pub(crate) mod clipboard;
 pub(crate) mod display;
 pub(crate) mod hardware;
 pub mod home;
