@@ -1,6 +1,6 @@
 use crate::job::Call;
 use crate::list::Item;
-use crate::pages::{appearance, bar, display, icons, time, wallpaper};
+use crate::pages::{appearance, bar, display, icons, sound, time, wallpaper};
 
 pub type Options = fn() -> Vec<(String, String)>;
 
@@ -19,15 +19,16 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 6] = [
+const ROWS: [&[Own]; 7] = [
     appearance::ROWS,
     icons::ROWS,
     wallpaper::ROWS,
     bar::ROWS,
     display::ROWS,
+    sound::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 2] = [wallpaper::LISTS, display::LISTS];
+const LISTS: [&[Live]; 3] = [wallpaper::LISTS, display::LISTS, sound::LISTS];
 
 pub fn row(name: &str) -> Option<&'static Own> {
     ROWS.into_iter().flatten().find(|own| own.name == name)

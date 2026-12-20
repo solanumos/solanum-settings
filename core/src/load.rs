@@ -19,6 +19,7 @@ const OWN: &[(&str, &str)] = &[
     ("idle", include_str!("../rows/idle.toml")),
     ("notifications", include_str!("../rows/notifications.toml")),
     ("settings", include_str!("../rows/settings.toml")),
+    ("sound", include_str!("../rows/sound.toml")),
     ("wallpaper", include_str!("../rows/wallpaper.toml")),
 ];
 

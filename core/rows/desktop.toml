@@ -485,26 +485,6 @@ to = "/usr/share/solanum/desktop/options/super-alone-menu.conf"
 live = ["bindsym --no-warn --release Super_L exec solanum-launcher menu"]
 
 [[row]]
-name = "sound.push-to-talk"
-page = "sound"
-section = "Microphone"
-label = "Push to talk"
-help = "The microphone stays muted until you hold Super+Ctrl+M"
-keywords = ["microphone", "mute", "talk"]
-kind = "toggle"
-reload = ["desktop"]
-
-[[row.choice]]
-value = "yes"
-link = "sway/push-to-talk.conf"
-to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
-live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
-
-[[row.choice]]
-value = "no"
-live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
-
-[[row]]
 name = "mouse.acceleration"
 page = "mouse"
 section = "Mouse"

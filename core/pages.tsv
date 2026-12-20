@@ -4,7 +4,7 @@ wallpaper	Wallpaper	Look	The pictures, how often they change and how they fit, d
 bar	Bar, dock and menu	Look	The bar's layout, place and size, hiding it, its widgets, the clock, the dock and the menu	Bar|Widgets|Weather|Dock
 windows	Windows and workspaces	Look	Gaps, focus, new windows, snapping, hot corners, the overview and workspaces	Windows|Snapping|Focus|Switching|Workspaces|Overview|Hot corners
 display	Display	Devices	How the screens are arranged, their scale, night light and brightness	Screens|Brightness|Night light
-sound	Sound	Devices	Speakers, microphones, the chime, event sounds and push to talk
+sound	Sound	Devices	Speakers, microphones and their tests, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
 network	Network	Devices	Wi-Fi, wired connections, VPNs, the hotspot, the proxy and airplane mode
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries
 phone	Phone	Devices	Your phone, through KDE Connect
