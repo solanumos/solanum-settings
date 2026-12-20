@@ -18,6 +18,7 @@ const VIDEO: &str = "video";
 const COLOUR: &str = "colour";
 const GRADIENT: &str = "gradient";
 const ON: &str = "on-";
+const FEW: usize = 200;
 const VIDEOS: [&str; 5] = ["mp4", "webm", "mkv", "mov", "m4v"];
 
 pub const ROWS: &[Own] = &[
@@ -256,7 +257,13 @@ fn pictures() -> Result<Vec<Item>, String> {
         }
         item
     };
-    Ok(listed.iter().map(item).collect())
+    let mut items: Vec<Item> = listed.iter().take(FEW).map(item).collect();
+    if listed.len() > FEW {
+        let more = t("%s more", &[&(listed.len() - FEW)]);
+        let folder = words::home(&paths::yours("backgrounds"));
+        items.push(Item::new("more", &more).detail(&t("They're in %s", &[&folder])));
+    }
+    Ok(items)
 }
 
 fn act_on_picture(call: &Call) -> Result<(), String> {
