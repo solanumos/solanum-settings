@@ -232,6 +232,9 @@ impl Window {
     }
 
     fn listen(self: &Rc<Self>) {
+        if let Some(search) = find::first(self.frame.widget()) {
+            find::type_at_once(&search);
+        }
         if let Some(view) = find::view(self.frame.widget()) {
             let window = Rc::downgrade(self);
             view.vadjustment().connect_upper_notify(move |_| {

@@ -27,6 +27,23 @@ pub fn classed<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str)
     children(widget).find_map(|child| classed(&child, class))
 }
 
+pub fn first<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>) -> Option<T> {
+    let widget = widget.upcast_ref::<gtk::Widget>();
+    let found = widget.downcast_ref::<T>().cloned();
+    found.or_else(|| children(widget).find_map(|child| first(&child)))
+}
+
+pub fn type_at_once(search: &gtk::SearchEntry) {
+    search.connect_changed(|search| {
+        let focus = search.root().and_then(|root| root.focus());
+        let inside = focus.is_some_and(|focus| focus.is_ancestor(search));
+        if !search.text().is_empty() && !inside {
+            search.grab_focus();
+            search.set_position(-1);
+        }
+    });
+}
+
 pub fn reveal(row: &look::Row) {
     let view = row.ancestor(gtk::Viewport::static_type());
     if let Some(view) = view.and_downcast::<gtk::Viewport>() {
