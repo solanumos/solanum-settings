@@ -89,7 +89,7 @@ fn profiles(text: &str) -> Vec<Profile> {
                 profile.to = at;
                 found.push(profile);
             }
-        } else if words.last().is_some_and(|last| last == "{") {
+        } else if line.trim_end().ends_with('{') {
             depth += 1;
         }
     }
