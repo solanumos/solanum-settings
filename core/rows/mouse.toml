@@ -1,0 +1,145 @@
+[[row]]
+name = "mouse.speed"
+page = "mouse"
+section = "Mouse"
+after = "heading"
+label = "Mouse speed"
+help = "How far the pointer moves for the mouse's movement"
+keywords = ["sensitivity", "pointer", "speed"]
+kind = "slider"
+min = -1
+max = 1
+step = 0.1
+line = "input type:pointer pointer_accel %s"
+file = "sway/input.conf"
+default = "0"
+
+[[row]]
+name = "mouse.scroll-speed"
+page = "mouse"
+section = "Mouse"
+after = "mouse.acceleration"
+label = "Scrolling speed of the wheel"
+help = "How far the page moves for one notch; 1 is the usual"
+keywords = ["scroll", "speed", "wheel"]
+kind = "slider"
+min = 0.25
+max = 3
+step = 0.25
+line = "input type:pointer scroll_factor %s"
+file = "sway/input.conf"
+default = "1"
+
+[[row]]
+name = "mouse.double-click"
+page = "mouse"
+section = "Mouse"
+after = "mouse.middle-paste"
+label = "Double-click time"
+help = "The longest wait that still makes two clicks one double click, in GTK apps"
+keywords = ["double click", "slow", "time"]
+kind = "slider"
+min = 200
+max = 900
+step = 50
+unit = "ms"
+gsettings = "org.gnome.desktop.peripherals.mouse double-click"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.peripherals.gschema.xml"]
+
+[[row]]
+name = "touchpad.speed"
+page = "mouse"
+section = "Touchpad"
+after = "touchpad.on"
+label = "Touchpad speed"
+help = "How far the pointer moves for your finger's movement"
+keywords = ["sensitivity", "pointer", "speed", "trackpad"]
+kind = "slider"
+min = -1
+max = 1
+step = 0.1
+line = "input type:touchpad pointer_accel %s"
+file = "sway/input.conf"
+default = "0"
+device = "touchpad"
+
+[[row]]
+name = "touchpad.scroll-speed"
+page = "mouse"
+section = "Touchpad"
+after = "touchpad.scroll-with"
+label = "Scrolling speed"
+help = "How far the page moves for your fingers' movement"
+keywords = ["scroll", "speed", "trackpad"]
+kind = "slider"
+min = 0.1
+max = 2
+step = 0.1
+line = "input type:touchpad scroll_factor %s"
+file = "sway/input.conf"
+default = "0.4"
+device = "touchpad"
+
+[[row]]
+name = "trackpoint.speed"
+page = "mouse"
+section = "TrackPoint"
+label = "TrackPoint speed"
+help = "How far the pointer moves; as the mouse's until you change it here"
+keywords = ["sensitivity", "pointer", "nub", "pointing stick"]
+kind = "slider"
+min = -1
+max = 1
+step = 0.1
+own = true
+
+[[row]]
+name = "trackpoint.acceleration"
+page = "mouse"
+section = "TrackPoint"
+label = "TrackPoint acceleration"
+help = "The pointer goes further when you press harder; as the mouse's until you change it here"
+keywords = ["accel", "flat", "pointing stick"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "trackpoint.scroll"
+page = "mouse"
+section = "TrackPoint"
+label = "Scroll with the middle button"
+help = "Hold the middle button and move the TrackPoint to scroll"
+keywords = ["scroll", "middle click", "pointing stick"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "tablet.screen"
+page = "mouse"
+section = "Drawing tablet"
+label = "Screen the tablet draws on"
+help = "The whole tablet covers one screen, or all of them side by side"
+keywords = ["pen", "stylus", "wacom", "map"]
+kind = "choice"
+own = true
+
+[[row]]
+name = "tablet.left-handed"
+page = "mouse"
+section = "Drawing tablet"
+label = "Tablet for the left hand"
+help = "Turns the tablet round, so its buttons are on the right"
+keywords = ["pen", "stylus", "wacom", "left hand"]
+kind = "toggle"
+line = "input type:tablet_tool left_handed %s"
+file = "sway/input.conf"
+default = "no"
+device = "tablet_tool"
+
+[[row.choice]]
+value = "yes"
+put = "enabled"
+
+[[row.choice]]
+value = "no"
+put = "disabled"

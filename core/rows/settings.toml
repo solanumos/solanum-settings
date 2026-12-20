@@ -169,51 +169,6 @@ needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
 
 [[row]]
-name = "mouse.speed"
-page = "mouse"
-section = "Mouse"
-label = "Mouse speed"
-help = "How far the pointer moves for the mouse's movement"
-keywords = ["sensitivity", "pointer", "speed"]
-kind = "slider"
-min = -1
-max = 1
-step = 0.1
-line = "input type:pointer pointer_accel %s"
-file = "sway/input.conf"
-default = "0"
-
-[[row]]
-name = "touchpad.speed"
-page = "mouse"
-section = "Touchpad"
-label = "Touchpad speed"
-help = "How far the pointer moves for your finger's movement"
-keywords = ["sensitivity", "pointer", "speed", "trackpad"]
-kind = "slider"
-min = -1
-max = 1
-step = 0.1
-line = "input type:touchpad pointer_accel %s"
-file = "sway/input.conf"
-default = "0"
-
-[[row]]
-name = "touchpad.scroll-speed"
-page = "mouse"
-section = "Touchpad"
-label = "Scrolling speed"
-help = "How far the page moves for your fingers' movement"
-keywords = ["scroll", "speed", "trackpad"]
-kind = "slider"
-min = 0.1
-max = 2
-step = 0.1
-line = "input type:touchpad scroll_factor %s"
-file = "sway/input.conf"
-default = "0.4"
-
-[[row]]
 name = "accessibility.text"
 page = "accessibility"
 section = "Seeing"

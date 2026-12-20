@@ -10,7 +10,7 @@ bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	
 phone	Phone	Devices	Your phones, through KDE Connect: ring them, send them files, share the clipboard	Phones|Sharing|More
 power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layout|Typing|Keys|Every key
-mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet
+mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print
 hardware	Hardware and drivers	Devices	The kernel, graphics, cameras, docks and the details
 lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen

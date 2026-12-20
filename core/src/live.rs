@@ -3,9 +3,11 @@ use solanum_common::run::Limit;
 use solanum_common::sway::Sway;
 use solanum_common::words::t;
 
+use crate::pages::mouse;
 use crate::row::{Keep, Row};
 
 const NOBODY: &str = "No matching node";
+const POINTERS: &str = "input type:pointer ";
 
 fn lines(row: &Row, value: &str, put: &str) -> Vec<String> {
     let own = match row.keep() {
@@ -46,9 +48,12 @@ pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
 }
 
 fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
-    let lines = lines(row, value, put);
+    let mut lines = lines(row, value, put);
     if lines.is_empty() && in_sway() {
         return reload(row);
+    }
+    if lines.iter().any(|line| line.starts_with(POINTERS)) {
+        lines.extend(mouse::own_lines());
     }
     now(&lines)
 }
