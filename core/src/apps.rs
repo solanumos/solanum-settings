@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use solanum_common::{fs, paths};
+use solanum_common::fs;
+
+use crate::data;
 
 const MOST: u64 = 256 * 1024;
 
@@ -9,21 +11,6 @@ const MOST: u64 = 256 * 1024;
 pub struct App {
     pub id: String,
     pub name: String,
-}
-
-fn folders() -> Vec<PathBuf> {
-    let home = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .unwrap_or_else(|| paths::home().join(".local/share"));
-    let dirs = std::env::var_os("XDG_DATA_DIRS").filter(|dirs| !dirs.is_empty());
-    let dirs = dirs.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
-    let mut folders = vec![home];
-    folders.extend(std::env::split_paths(&dirs).filter(|path| path.is_absolute()));
-    folders
-        .iter()
-        .map(|folder| folder.join("applications"))
-        .collect()
 }
 
 fn languages() -> Vec<String> {
@@ -41,14 +28,7 @@ fn languages() -> Vec<String> {
 
 fn read(path: &Path, names: &[String]) -> Option<String> {
     let text = fs::read_text(path, MOST).ok()?;
-    let mut entry = BTreeMap::new();
-    let lines = text.lines().map(str::trim);
-    let lines = lines.skip_while(|line| *line != "[Desktop Entry]").skip(1);
-    for line in lines.take_while(|line| !line.starts_with('[')) {
-        if let Some((key, value)) = line.split_once('=') {
-            entry.entry(key.trim()).or_insert(value.trim());
-        }
-    }
+    let entry = data::section(&text, "[Desktop Entry]");
     let is = |key: &str, value: &str| entry.get(key) == Some(&value);
     if !is("Type", "Application") || is("NoDisplay", "true") || is("Hidden", "true") {
         return None;
@@ -61,7 +41,7 @@ fn read(path: &Path, names: &[String]) -> Option<String> {
 pub fn all() -> Vec<App> {
     let names = languages();
     let mut found: BTreeMap<String, Option<String>> = BTreeMap::new();
-    for folder in folders() {
+    for folder in data::folders("applications") {
         for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let file = entry.file_name();
             let id = file.to_str().and_then(|name| name.strip_suffix(".desktop"));
