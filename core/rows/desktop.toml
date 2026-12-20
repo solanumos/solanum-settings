@@ -67,6 +67,61 @@ to = "/usr/share/solanum/desktop/options/floating-at-pointer.conf"
 live = ["for_window [floating] move position mouse"]
 
 [[row]]
+name = "windows.borders"
+page = "windows"
+section = "Windows"
+label = "Borders"
+help = "How thick the line around each window is"
+keywords = ["border", "outline", "frame", "width"]
+kind = "choice"
+line = """
+default_border pixel %s
+default_floating_border pixel %s"""
+file = "sway/borders.conf"
+default = "2"
+live = ["[all] border pixel %s"]
+
+[[row.choice]]
+value = "0"
+label = "None"
+
+[[row.choice]]
+value = "1"
+label = "Thin"
+
+[[row.choice]]
+value = "2"
+label = "Normal"
+
+[[row.choice]]
+value = "3"
+label = "Thick"
+
+[[row.choice]]
+value = "5"
+label = "Thicker"
+
+[[row]]
+name = "windows.snap-top"
+page = "windows"
+section = "Snapping"
+label = "A window dropped at the top"
+help = "A floating window dropped at a side or a corner takes that half or quarter; this is what the top does"
+keywords = ["snap", "snapping", "halves", "quarters", "drag", "edge", "maximise"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "snap_top"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "fill"
+label = "Fills the screen"
+
+[[row.choice]]
+value = "half"
+label = "Takes the top half"
+
+[[row]]
 name = "windows.focus-follows-pointer"
 page = "windows"
 section = "Focus"
@@ -186,6 +241,190 @@ reload = ["desktop"]
 value = "yes"
 link = "sway/workspaces-together.conf"
 to = "/usr/share/solanum/desktop/options/workspaces-together.conf"
+
+[[row]]
+name = "windows.overview"
+page = "windows"
+section = "Overview"
+label = "The overview"
+help = "Every workspace with its windows, to go to one, find one by typing or drag one elsewhere; Super+W opens it too"
+keywords = ["overview", "expose", "mission control", "task view", "every window"]
+kind = "button"
+run = ["solanum-overview"]
+
+[[row]]
+name = "windows.corner-top-left"
+page = "windows"
+section = "Hot corners"
+label = "Top left corner"
+help = "What happens when the pointer rests in the top left corner of a screen"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_top_left"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Opens the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Shows the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Opens the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Shows every window"
+
+[[row]]
+name = "windows.corner-top-right"
+page = "windows"
+section = "Hot corners"
+label = "Top right corner"
+help = "What happens when the pointer rests in the top right corner of a screen"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_top_right"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Opens the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Shows the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Opens the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Shows every window"
+
+[[row]]
+name = "windows.corner-bottom-left"
+page = "windows"
+section = "Hot corners"
+label = "Bottom left corner"
+help = "What happens when the pointer rests in the bottom left corner of a screen"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_bottom_left"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Opens the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Shows the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Opens the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Shows every window"
+
+[[row]]
+name = "windows.corner-bottom-right"
+page = "windows"
+section = "Hot corners"
+label = "Bottom right corner"
+help = "What happens when the pointer rests in the bottom right corner of a screen"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_bottom_right"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Opens the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Shows the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Opens the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Shows every window"
+
+[[row]]
+name = "windows.corner-wait"
+page = "windows"
+section = "Hot corners"
+label = "Rest in the corner for"
+help = "How long the pointer stays in a corner before anything happens, so passing by does nothing"
+keywords = ["hot corner", "delay", "wait"]
+kind = "slider"
+min = 150
+max = 1000
+step = 50
+unit = "ms"
+conf = "desktop/edges.conf"
+key = "hot_corner_wait"
+live = ["exec systemctl --user restart solanum-edges.service"]
+when = ["windows.corner-top-left!=off", "windows.corner-top-right!=off", "windows.corner-bottom-left!=off", "windows.corner-bottom-right!=off"]
+
+[[row]]
+name = "windows.corner-full-screen"
+page = "windows"
+section = "Hot corners"
+label = "In full screen too"
+help = "The corners also work over a full screen window, such as a game or a video"
+keywords = ["hot corner", "fullscreen", "game", "video"]
+kind = "toggle"
+conf = "desktop/edges.conf"
+key = "hot_corner_fullscreen"
+live = ["exec systemctl --user restart solanum-edges.service"]
+when = ["windows.corner-top-left!=off", "windows.corner-top-right!=off", "windows.corner-bottom-left!=off", "windows.corner-bottom-right!=off"]
 
 [[row]]
 name = "keyboard.repeat"

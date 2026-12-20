@@ -5,6 +5,8 @@ use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
 
+const NOBODY: &str = "No matching node";
+
 fn lines(row: &Row, value: &str, put: &str) -> Vec<String> {
     let own = match row.keep() {
         Keep::Line { line, .. } => line,
@@ -51,10 +53,19 @@ fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
     if lines.is_empty() {
         return reload(row);
     }
+    run(&lines)
+}
+
+pub fn run(lines: &[String]) -> Result<(), String> {
     let mut sway = Sway::connect().map_err(|error| t("Sway can't be reached: %s", &[&error]))?;
-    for line in &lines {
-        sway.run(line)
-            .map_err(|error| t("Sway refused %s: %s", &[line, &error]))?;
+    for line in lines {
+        let Err(error) = sway.run(line) else {
+            continue;
+        };
+        let error = error.to_string();
+        if !(line.starts_with('[') && error.contains(NOBODY)) {
+            return Err(t("Sway refused %s: %s", &[line, &error]));
+        }
     }
     Ok(())
 }
