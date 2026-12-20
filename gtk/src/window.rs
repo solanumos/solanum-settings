@@ -53,8 +53,7 @@ impl Window {
         let window = gtk::ApplicationWindow::new(app);
         window.set_title(Some(&t("Settings", &[])));
         window.set_default_size(WIDE, HIGH);
-        let rows = settings_core::load().into_iter().filter(Row::here);
-        let model = Model::start(rows.collect(), |told| {
+        let model = Model::start(settings_core::load().here().rows, |told| {
             glib::idle_add_once(move || {
                 if let Some(window) = crate::open() {
                     window.told(told);
@@ -241,7 +240,9 @@ impl Window {
     }
 
     pub fn go(&self, page: &str, row: Option<&str>) {
-        let row = row.and_then(|word| pages::row(self.model.rows(), page, word));
+        let whole = row.map(|word| format!("{page}.{word}"));
+        let named = |name: &str| self.model.rows().iter().find(|row| row.name == name);
+        let row = row.and_then(named).or_else(|| named(whole.as_deref()?));
         self.frame.show(row.map_or(page, |row| row.page.as_str()));
         if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
             self.frame.go(&shown.widget);

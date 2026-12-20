@@ -1,24 +1,27 @@
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use settings_core::pages;
 use settings_core::row::Row;
+use settings_core::{Settings, pages};
 use solanum_common::words::t;
 
 use crate::{REFUSED, said};
 
-fn chosen<'a>(rows: &'a [Row], page: Option<&str>) -> Result<Vec<&'a Row>, ExitCode> {
-    match page {
-        Some(page) if pages::find(page).is_none() => {
-            Err(said(REFUSED, &t("There's no page %s", &[&page])))
-        }
-        Some(page) => Ok(rows.iter().filter(|row| row.page == page).collect()),
-        None => Ok(rows.iter().collect()),
+pub fn known(page: Option<&str>) -> Result<(), ExitCode> {
+    match page.filter(|page| pages::find(page).is_none()) {
+        Some(page) => Err(said(REFUSED, &t("There's no page %s", &[&page]))),
+        None => Ok(()),
     }
 }
 
-pub fn plain(rows: &[Row], page: Option<&str>) -> Result<ExitCode, ExitCode> {
-    let rows = chosen(rows, page)?;
+fn chosen<'a>(all: &'a Settings, page: Option<&str>) -> Result<Vec<&'a Row>, ExitCode> {
+    known(page)?;
+    let on = |row: &&Row| page.is_none_or(|page| row.page == page);
+    Ok(all.rows.iter().filter(on).collect())
+}
+
+pub fn plain(all: &Settings, page: Option<&str>) -> Result<ExitCode, ExitCode> {
+    let rows = chosen(all, page)?;
     let values = settings_core::values(&rows, None);
     let wide = rows.iter().map(|row| row.name.len()).max().unwrap_or(0);
     for (row, value) in rows.iter().zip(values) {
@@ -37,7 +40,7 @@ fn number(number: f64) -> Value {
 
 fn one(row: &Row, value: Option<String>) -> Value {
     let choices: Vec<Value> = row
-        .choices
+        .options()
         .iter()
         .map(|choice| json!({"value": choice.value, "label": choice.label}))
         .collect();
@@ -56,13 +59,15 @@ fn one(row: &Row, value: Option<String>) -> Value {
         "step": row.step.map(number),
         "unit": row.unit,
         "slow": row.slow,
+        "when": row.when,
+        "events": row.events,
         "from": row.from,
         "value": value,
     })
 }
 
-pub fn json(rows: &[Row], page: Option<&str>) -> Result<ExitCode, ExitCode> {
-    let rows = chosen(rows, page)?;
+pub fn json(all: &Settings, page: Option<&str>) -> Result<ExitCode, ExitCode> {
+    let rows = chosen(all, page)?;
     let values = settings_core::values(&rows, None);
     let listed: Vec<Value> = rows
         .iter()
@@ -70,7 +75,7 @@ pub fn json(rows: &[Row], page: Option<&str>) -> Result<ExitCode, ExitCode> {
         .map(|(row, value)| one(row, value))
         .collect();
     let shown: Vec<Value> = pages::all()
-        .filter(|page| rows.iter().any(|row| row.page == page.id))
+        .filter(|shown| all.shows(shown.id) && page.is_none_or(|page| page == shown.id))
         .map(|page| json!({"id": page.id, "label": page.label, "group": page.group, "help": page.help}))
         .collect();
     println!("{}", json!({"pages": shown, "rows": listed}));

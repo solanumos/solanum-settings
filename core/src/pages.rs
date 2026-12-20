@@ -1,5 +1,3 @@
-use crate::row::Row;
-
 const TABLE: &str = include_str!("../pages.tsv");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -8,6 +6,7 @@ pub struct Page {
     pub label: &'static str,
     pub group: &'static str,
     pub help: &'static str,
+    sections: &'static str,
 }
 
 pub fn all() -> impl Iterator<Item = Page> {
@@ -18,6 +17,7 @@ pub fn all() -> impl Iterator<Item = Page> {
             label: fields.next()?,
             group: fields.next()?,
             help: fields.next()?,
+            sections: fields.next().unwrap_or_default(),
         })
     })
 }
@@ -26,12 +26,10 @@ pub fn find(id: &str) -> Option<Page> {
     all().find(|page| page.id == id)
 }
 
-pub fn order(id: &str) -> usize {
-    all().position(|page| page.id == id).unwrap_or(usize::MAX)
-}
-
-pub fn row<'a>(rows: &'a [Row], page: &str, word: &str) -> Option<&'a Row> {
-    let whole = format!("{page}.{word}");
-    let named = |name: &str| rows.iter().find(|row| row.name == name);
-    named(word).or_else(|| named(&whole))
+pub fn sections(id: &str) -> Vec<&'static str> {
+    let sections = find(id).map_or("", |page| page.sections);
+    sections
+        .split('|')
+        .filter(|name| !name.is_empty())
+        .collect()
 }

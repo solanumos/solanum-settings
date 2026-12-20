@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use solanum_common::{fs, log};
+use toml::{Table, Value};
 
 use crate::check::named;
+use crate::list::List;
 use crate::pages;
 use crate::row::Row;
 
@@ -18,11 +20,16 @@ const OWN: &[(&str, &str)] = &[
     ("settings", include_str!("../rows/settings.toml")),
 ];
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct File {
-    #[serde(default)]
-    row: Vec<Row>,
+#[derive(Clone, Debug, Default)]
+pub struct Settings {
+    pub rows: Vec<Row>,
+    pub lists: Vec<List>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Part<'a> {
+    Row(&'a Row),
+    List(&'a List),
 }
 
 fn files() -> BTreeMap<String, (String, String)> {
@@ -58,49 +65,129 @@ fn files() -> BTreeMap<String, (String, String)> {
     files
 }
 
-fn sorted(rows: Vec<Row>) -> Vec<Row> {
-    let keys: Vec<(usize, usize)> = rows
-        .iter()
-        .map(|row| {
-            let same = |other: &Row| other.page == row.page && other.section == row.section;
-            (
-                pages::order(&row.page),
-                rows.iter().position(same).unwrap_or(0),
-            )
-        })
-        .collect();
-    let mut order: Vec<usize> = (0..rows.len()).collect();
-    order.sort_by_key(|&at| (keys[at], at));
-    let mut rows: Vec<Option<Row>> = rows.into_iter().map(Some).collect();
-    order.into_iter().filter_map(|at| rows[at].take()).collect()
-}
-
-pub fn load() -> Vec<Row> {
-    let mut rows: Vec<Row> = Vec::new();
-    for (name, (place, text)) in files() {
-        let file: File = match toml::from_str(&text) {
-            Ok(file) => file,
-            Err(error) => {
-                log::warn(format_args!("{place} is left out: {error}"));
-                continue;
-            }
-        };
-        for mut row in file.row {
-            row.settle();
-            if let Err(why) = row.check() {
-                log::warn(format_args!("{place}: {why}, so the row is left out"));
-                continue;
-            }
-            if rows.iter().any(|other| other.name == row.name) {
-                log::warn(format_args!(
-                    "{place}: {} is left out: another file has a row of that name",
-                    row.name
-                ));
-                continue;
-            }
-            row.from = name.clone();
-            rows.push(row);
+impl<'a> Part<'a> {
+    pub fn name(&self) -> &'a str {
+        match self {
+            Part::Row(row) => &row.name,
+            Part::List(list) => &list.name,
         }
     }
-    sorted(rows)
+
+    pub fn section(&self) -> &'a str {
+        match self {
+            Part::Row(row) => &row.section,
+            Part::List(list) => &list.section,
+        }
+    }
+}
+
+impl Settings {
+    fn taken(&self, name: &str) -> bool {
+        self.rows.iter().any(|row| row.name == name)
+            || self.lists.iter().any(|list| list.name == name)
+    }
+
+    fn row(&mut self, value: Value, from: &str) -> Result<(), String> {
+        let mut row = Row::deserialize(value).map_err(|error| error.message().to_string())?;
+        row.settle();
+        row.check()?;
+        if self.taken(&row.name) {
+            return Err(format!("{}: another row or list has that name", row.name));
+        }
+        row.from = from.to_string();
+        self.rows.push(row);
+        Ok(())
+    }
+
+    fn list(&mut self, value: Value, from: &str) -> Result<(), String> {
+        let mut list = List::deserialize(value).map_err(|error| error.message().to_string())?;
+        list.check()?;
+        if self.taken(&list.name) {
+            return Err(format!("{}: another row or list has that name", list.name));
+        }
+        list.from = from.to_string();
+        self.lists.push(list);
+        Ok(())
+    }
+
+    fn take(&mut self, from: &str, place: &str, table: Table) {
+        for (kind, value) in table {
+            let Value::Array(entries) = value else {
+                log::warn(format_args!("{place}: {kind} is left out: it isn't known"));
+                continue;
+            };
+            for entry in entries {
+                let name = entry.get("name").and_then(Value::as_str);
+                let name = name.unwrap_or("a row with no name").to_string();
+                let taken = match kind.as_str() {
+                    "row" => self.row(entry, from),
+                    "list" => self.list(entry, from),
+                    _ => Err(format!("{kind} isn't known")),
+                };
+                if let Err(why) = taken {
+                    log::warn(format_args!("{place}: {name} is left out: {why}"));
+                }
+            }
+        }
+    }
+
+    pub fn here(mut self) -> Settings {
+        self.rows.retain(Row::here);
+        self.lists.retain(List::here);
+        self
+    }
+
+    pub fn parts(&self, page: &str) -> Vec<Part<'_>> {
+        let rows = self.rows.iter().filter(|row| row.page == page);
+        let lists = self.lists.iter().filter(|list| list.page == page);
+        let parts: Vec<Part> = rows.map(Part::Row).chain(lists.map(Part::List)).collect();
+        let known = pages::sections(page);
+        let place = |part: &Part| {
+            let same = |other: &Part| other.section() == part.section();
+            let listed = known.iter().position(|name| *name == part.section());
+            (
+                listed.unwrap_or(known.len()),
+                parts.iter().position(same).unwrap_or(0),
+            )
+        };
+        let mut order: Vec<usize> = (0..parts.len()).collect();
+        order.sort_by_key(|&at| (place(&parts[at]), at));
+        order.into_iter().map(|at| parts[at]).collect()
+    }
+
+    pub fn named(&self, page: &str, word: &str) -> Option<Part<'_>> {
+        let whole = format!("{page}.{word}");
+        let rows = self.rows.iter().map(Part::Row);
+        let parts: Vec<Part> = rows.chain(self.lists.iter().map(Part::List)).collect();
+        let found = |wanted: &str| parts.iter().find(|part| part.name() == wanted).copied();
+        found(word).or_else(|| found(&whole))
+    }
+
+    pub fn shows(&self, page: &str) -> bool {
+        self.rows.iter().any(|row| row.page == page)
+            || self.lists.iter().any(|list| list.page == page)
+    }
+
+    fn sorted(self) -> Settings {
+        let all: Vec<Part> = pages::all().flat_map(|page| self.parts(page.id)).collect();
+        let mut sorted = Settings::default();
+        for part in all {
+            match part {
+                Part::Row(row) => sorted.rows.push(row.clone()),
+                Part::List(list) => sorted.lists.push(list.clone()),
+            }
+        }
+        sorted
+    }
+}
+
+pub fn load() -> Settings {
+    let mut settings = Settings::default();
+    for (name, (place, text)) in files() {
+        match text.parse::<Table>() {
+            Ok(table) => settings.take(&name, &place, table),
+            Err(error) => log::warn(format_args!("{place} is left out: {error}")),
+        }
+    }
+    settings.sorted()
 }

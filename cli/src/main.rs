@@ -3,17 +3,19 @@ use std::path::Path;
 use std::process::{Command, ExitCode};
 
 use settings_core::row::{Kind, Row};
-use settings_core::{NO, YES, pages};
+use settings_core::{NO, Settings, YES};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
+mod lists;
 mod pick;
 mod show;
+mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | pick [NAME] | open PAGE [ROW]]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW]]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
-const REFUSED: u8 = 2;
+pub const REFUSED: u8 = 2;
 
 pub fn said(code: u8, text: &str) -> ExitCode {
     eprintln!("solanum-settings: {text}");
@@ -40,22 +42,27 @@ fn set(row: &Row, value: &str) -> ExitCode {
     if let Err(why) = row.allows(value) {
         return said(REFUSED, &why);
     }
-    match settings_core::set(row, value) {
+    changed(row, Some(value))
+}
+
+fn changed(row: &Row, value: Option<&str>) -> ExitCode {
+    match talk::with(|talk| settings_core::change(row, value, talk)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => said(FAILED, &why),
     }
 }
 
 pub fn next(row: &Row, value: &str) -> Option<String> {
-    let at = row.choices.iter().position(|choice| choice.value == value);
-    match row.kind {
-        Kind::Toggle => Some(if value == YES { NO } else { YES }.to_string()),
-        Kind::Choice => {
-            let at = at.map_or(0, |at| (at + 1) % row.choices.len());
-            Some(row.choices[at].value.clone())
-        }
-        _ => None,
+    if row.kind == Kind::Toggle {
+        return Some(if value == YES { NO } else { YES }.to_string());
     }
+    let choices = match row.kind {
+        Kind::Choice => row.options(),
+        _ => return None,
+    };
+    let at = choices.iter().position(|choice| choice.value == value);
+    let at = at.map_or(0, |at| (at + 1) % choices.len());
+    choices.get(at).map(|choice| choice.value.clone())
 }
 
 fn toggle(row: &Row) -> ExitCode {
@@ -69,11 +76,9 @@ fn toggle(row: &Row) -> ExitCode {
     }
 }
 
-pub fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
-    if pages::find(page).is_none() {
-        return Err(said(REFUSED, &t("There's no page %s", &[&page])));
-    }
-    if !rows.iter().any(|row| row.page == page) {
+pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+    show::known(Some(page))?;
+    if !all.shows(page) {
         let words = "The page %s has nothing to show on this computer";
         return Err(said(REFUSED, &t(words, &[&page])));
     }
@@ -81,17 +86,17 @@ pub fn open(rows: &[Row], page: &str, row: Option<&str>) -> Result<ExitCode, Exi
         let error = Command::new(WINDOW).arg("open").arg(page).args(row).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
     }
-    show::plain(rows, Some(page))
+    show::plain(all, Some(page))
 }
 
-fn start(rows: &[Row]) -> Result<ExitCode, ExitCode> {
+fn start(all: &Settings) -> Result<ExitCode, ExitCode> {
     let display = std::env::var_os("WAYLAND_DISPLAY").is_some();
     if display && Path::new(WINDOW).exists() {
         let error = Command::new(WINDOW).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
     }
     if std::env::var_os("SWAYSOCK").is_some() {
-        return Ok(pick::all(rows));
+        return Ok(pick::all(all));
     }
     Err(said(REFUSED, USAGE))
 }
@@ -101,27 +106,31 @@ fn main() -> ExitCode {
     words::start("settings");
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let rows: Vec<Row> = settings_core::load()
-        .into_iter()
-        .filter(Row::here)
-        .collect();
-    let found = |name| find(&rows, name);
+    let all = settings_core::load().here();
+    let rows = &all.rows;
+    let found = |name| find(rows, name);
     let done = match args.as_slice() {
-        ["rows", "--json", page @ ..] if page.len() <= 1 => {
-            show::json(&rows, page.first().copied())
-        }
-        ["rows", page @ ..] if page.len() <= 1 => show::plain(&rows, page.first().copied()),
+        ["rows", "--json", page @ ..] if page.len() <= 1 => show::json(&all, page.first().copied()),
+        ["rows", page @ ..] if page.len() <= 1 => show::plain(&all, page.first().copied()),
         ["get", name] => found(name).map(get),
         ["set", name, value] => found(name).map(|row| set(row, value)),
         ["toggle", name] => found(name).map(toggle),
-        ["pick"] => Ok(pick::all(&rows)),
-        ["pick", name] => found(name).map(|row| pick::one(&rows, row)),
-        ["open", page] => open(&rows, page, None),
-        ["open", page, row] => match pages::row(&rows, page, row) {
-            Some(row) => open(&rows, page, Some(&row.name)),
-            None => found(row).map(|_| ExitCode::SUCCESS),
+        ["press", name] => found(name).map(|row| changed(row, None)),
+        ["lists", "--json", page @ ..] if page.len() <= 1 => {
+            lists::json(&all, page.first().copied())
+        }
+        ["lists", page @ ..] if page.len() <= 1 => lists::plain(&all, page.first().copied()),
+        ["act", list, item, action, text @ ..] if text.len() <= 1 => {
+            lists::act(&all, list, item, action, text.first().copied())
+        }
+        ["pick"] => Ok(pick::all(&all)),
+        ["pick", name] => found(name).map(|row| pick::one(&all, row)),
+        ["open", page] => open(&all, page, None),
+        ["open", page, word] => match all.named(page, word) {
+            Some(part) => open(&all, page, Some(part.name())),
+            None => found(word).map(|_| ExitCode::SUCCESS),
         },
-        [] => start(&rows),
+        [] => start(&all),
         _ => Err(said(REFUSED, USAGE)),
     };
     done.unwrap_or_else(|code| code)

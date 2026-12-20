@@ -2,7 +2,8 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use settings_core::row::{Kind, Row};
+use settings_core::Settings;
+use settings_core::row::{Choice, Kind, Row};
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
@@ -71,17 +72,12 @@ fn change(row: &Row, value: Option<String>) -> Result<bool, String> {
     let wanted = match row.kind {
         Kind::Toggle => value.as_deref().and_then(|value| next(row, value)),
         Kind::Choice => {
-            let lines: Vec<String> = row
-                .choices
-                .iter()
-                .map(|choice| choice.label.clone())
-                .collect();
-            let now = row
-                .choices
-                .iter()
-                .position(|choice| Some(&choice.value) == value.as_ref());
-            let picked = choose(&prompt(row), &lines, now.unwrap_or(0), None);
-            picked.map(|at| row.choices[at].value.clone())
+            let choices = row.options();
+            let lines: Vec<String> = choices.iter().map(|choice| choice.label.clone()).collect();
+            let same = |choice: &Choice| Some(&choice.value) == value.as_ref();
+            let now = choices.iter().position(same).unwrap_or(0);
+            let picked = choose(&prompt(row), &lines, now, None);
+            picked.map(|at| choices[at].value.clone())
         }
         _ => ask(&prompt(row), value.as_deref())
             .filter(|text| !text.is_empty() || row.allows(text).is_ok()),
@@ -96,6 +92,7 @@ fn change(row: &Row, value: Option<String>) -> Result<bool, String> {
 
 fn quick(row: &Row) -> bool {
     match row.kind {
+        _ if row.events => false,
         Kind::Toggle | Kind::Choice | Kind::Slider => true,
         Kind::Text | Kind::Time => !Path::new(WINDOW).exists(),
         Kind::Button | Kind::Note | Kind::Arrange => false,
@@ -109,10 +106,10 @@ fn press(row: &Row) -> ExitCode {
     }
 }
 
-pub fn one(rows: &[Row], row: &Row) -> ExitCode {
+pub fn one(all: &Settings, row: &Row) -> ExitCode {
     match row.kind {
-        Kind::Button => press(row),
-        _ if !quick(row) => open(rows, &row.page, Some(&row.name)).unwrap_or_else(|code| code),
+        Kind::Button if !row.events => press(row),
+        _ if !quick(row) => open(all, &row.page, Some(&row.name)).unwrap_or_else(|code| code),
         _ => match change(row, None) {
             Ok(_) => ExitCode::SUCCESS,
             Err(why) => crate::said(crate::FAILED, &why),
@@ -120,8 +117,9 @@ pub fn one(rows: &[Row], row: &Row) -> ExitCode {
     }
 }
 
-pub fn all(rows: &[Row]) -> ExitCode {
-    let listed: Vec<&Row> = rows.iter().filter(|row| row.kind != Kind::Note).collect();
+pub fn all(all: &Settings) -> ExitCode {
+    let rows = all.rows.iter();
+    let listed: Vec<&Row> = rows.filter(|row| row.kind != Kind::Note).collect();
     let mut at = 0;
     let mut said: Option<String> = None;
     loop {
@@ -137,7 +135,7 @@ pub fn all(rows: &[Row]) -> ExitCode {
         at = picked;
         let row = listed[picked];
         if row.kind == Kind::Button || !quick(row) {
-            return one(rows, row);
+            return one(all, row);
         }
         if let Err(why) = change(row, values[picked].clone()) {
             said = Some(why);
