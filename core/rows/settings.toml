@@ -195,6 +195,49 @@ value = "2.0"
 label = "Largest"
 
 [[row]]
+name = "accessibility.pointer-size"
+page = "accessibility"
+section = "Seeing"
+label = "Pointer size"
+help = "How big the pointer is, everywhere; Appearance has the same"
+keywords = ["cursor size", "mouse", "larger", "big"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "16"
+label = "Small"
+
+[[row.choice]]
+value = "24"
+label = "Normal"
+
+[[row.choice]]
+value = "32"
+label = "Large"
+
+[[row.choice]]
+value = "48"
+label = "Larger"
+
+[[row.choice]]
+value = "64"
+label = "Largest"
+
+[[row]]
+name = "accessibility.find"
+page = "accessibility"
+section = "Seeing"
+label = "Find the pointer"
+help = "A ring closes in on the pointer to show where it is; Super+Alt+P does it too"
+keywords = ["pointer", "cursor", "locate", "where is the mouse"]
+kind = "button"
+press = "Show"
+needs = ["/usr/bin/solanum-pointer"]
+run = ["solanum-pointer"]
+
+[[row]]
 name = "accessibility.reader"
 page = "accessibility"
 section = "Seeing"
@@ -204,6 +247,18 @@ keywords = ["orca", "blind", "speech", "voice"]
 kind = "toggle"
 program = "orca"
 start = ["orca"]
+
+[[row]]
+name = "accessibility.aloud"
+page = "accessibility"
+section = "Seeing"
+label = "Read aloud"
+help = "Reads the text you selected, or what you copied last; Super+Alt+A does it too, and stops it"
+keywords = ["read aloud", "speak", "speech", "selection", "text to speech", "voice"]
+kind = "button"
+press = "Read"
+needs = ["/usr/lib/solanum/access"]
+run = ["/usr/lib/solanum/access", "speak"]
 
 [[row]]
 name = "accessibility.keyboard"

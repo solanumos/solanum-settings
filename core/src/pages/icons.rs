@@ -38,6 +38,13 @@ pub const ROWS: &[Own] = &[
         set: |size| point(&shown()?.0, size),
         choices: None,
     },
+    Own {
+        name: "accessibility.pointer-size",
+        here: || shown().is_ok(),
+        get: || shown().map(|(_, size)| size),
+        set: |size| point(&shown()?.0, size),
+        choices: None,
+    },
 ];
 
 fn plain(name: &str) -> bool {
