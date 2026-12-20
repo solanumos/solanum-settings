@@ -11,6 +11,7 @@ pub(crate) mod mouse;
 pub(crate) mod network;
 pub(crate) mod phone;
 pub(crate) mod power;
+pub(crate) mod printers;
 pub(crate) mod proxy;
 pub(crate) mod sound;
 pub(crate) mod time;

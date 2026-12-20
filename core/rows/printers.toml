@@ -1,0 +1,63 @@
+[[list]]
+name = "printers.yours"
+page = "printers"
+section = "Your printers"
+label = "Your printers"
+help = "One that isn't found below can be added by its address"
+keywords = ["printer", "ink", "toner", "paper", "default", "cups"]
+empty = "None yet"
+every = 5
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add by address"
+whole = true
+asks = "text"
+question = "Its name on the network, such as printer.local, or its address, such as ipp://192.168.1.20/ipp/print"
+
+[[list]]
+name = "printers.found"
+page = "printers"
+section = "Near you"
+label = "Printers that aren't added"
+help = "On your network or plugged in by USB, and printing without a driver"
+keywords = ["add", "new printer", "wireless", "airprint", "ipp"]
+empty = "None found"
+own = true
+
+[[list.action]]
+name = "look"
+label = "Look again"
+whole = true
+
+[[list]]
+name = "printers.queue"
+page = "printers"
+section = "Waiting to print"
+label = "Waiting to print"
+help = "What was sent and isn't on paper yet, from everyone on this computer"
+keywords = ["queue", "jobs", "stuck", "cancel"]
+empty = "Nothing"
+every = 5
+own = true
+
+[[row]]
+name = "printers.more"
+page = "printers"
+section = "More"
+label = "Print Settings"
+help = "Printers that need a driver, sharing, and each printer's quality"
+keywords = ["driver", "cups", "system-config-printer"]
+kind = "button"
+run = ["system-config-printer"]
+
+[[row]]
+name = "printers.scan"
+page = "printers"
+section = "More"
+label = "Scan a document"
+help = "Document Scanner, for a scanner or a printer that scans"
+keywords = ["scanner", "simple scan"]
+kind = "button"
+run = ["simple-scan"]
