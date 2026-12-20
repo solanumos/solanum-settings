@@ -265,8 +265,9 @@ fn change(call: &Call, all: &[Binding], own: &Binding) -> Result<(), String> {
 
 fn add(call: &Call, all: &[Binding]) -> Result<(), String> {
     let command = call.text.trim();
-    if !one_line(command) {
-        return Err(t("What it runs is one line", &[]));
+    if !one_line(command) || command.ends_with('\\') {
+        let whole = "What it runs is one whole line, with no \\ at its end";
+        return Err(t(whole, &[]));
     }
     let question = t("What it's called, for the sheet of keys", &[]);
     let Some(name) = call.ask(Asks::Text, &question, &[command]) else {
