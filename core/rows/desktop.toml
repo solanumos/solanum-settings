@@ -460,6 +460,7 @@ to = "/usr/share/solanum/desktop/options/numlock-off.conf"
 name = "keyboard.super"
 page = "keyboard"
 section = "Keys"
+after = "keyboard.modifiers"
 label = "Super alone opens"
 help = "What a press and release of Super on its own opens"
 keywords = ["windows key", "meta", "launcher", "menu"]

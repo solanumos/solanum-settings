@@ -1,7 +1,7 @@
 use solanum_common::words::t;
 
 use crate::own::Own;
-use crate::{computer, root};
+use crate::{computer, root, xkb};
 
 const NONE: &str = "none";
 const USUAL: &str = "usual";
@@ -35,6 +35,41 @@ pub const ROWS: &[Own] = &[
         get: || variant(1),
         set: |variant| set_variant(1, variant),
         choices: Some(|| variants(1)),
+    },
+    Own {
+        name: "keyboard.switch",
+        here: || true,
+        get: || xkb::SWITCH.get(),
+        set: |keys| xkb::SWITCH.set(keys),
+        choices: None,
+    },
+    Own {
+        name: "keyboard.caps",
+        here: || true,
+        get: || xkb::CAPS_LOCK.get(),
+        set: |does| xkb::CAPS_LOCK.set(does),
+        choices: None,
+    },
+    Own {
+        name: "keyboard.compose",
+        here: || true,
+        get: || xkb::COMPOSE.get(),
+        set: |key| xkb::COMPOSE.set(key),
+        choices: None,
+    },
+    Own {
+        name: "keyboard.third",
+        here: || true,
+        get: || xkb::THIRD.get(),
+        set: |key| xkb::THIRD.set(key),
+        choices: None,
+    },
+    Own {
+        name: "keyboard.modifiers",
+        here: || true,
+        get: || xkb::MODIFIERS.get(),
+        set: |order| xkb::MODIFIERS.set(order),
+        choices: None,
     },
 ];
 
@@ -78,7 +113,8 @@ fn set_layout(at: usize, layout: &str) -> Result<(), String> {
         joined(&pairs, |pair| &pair.0),
         joined(&pairs, |pair| &pair.1),
     );
-    root::run("keyboard", &[&layouts, &variants])
+    root::run(root::KEYBOARD, &[&layouts, &variants])?;
+    xkb::settle()
 }
 
 fn variant(at: usize) -> Result<String, String> {

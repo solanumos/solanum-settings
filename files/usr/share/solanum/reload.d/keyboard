@@ -1,9 +1,10 @@
 #!/bin/sh
 unset XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS
 . /usr/share/solanum/desktop/keyboard.sh
+yours="$(grep '^input type:keyboard xkb_options ' "$HOME/.config/solanum/sway/input.conf" 2>/dev/null | tail -n 1)"
 input="input type:keyboard"
 set -- "$input xkb_variant \"\"" "$input xkb_layout \"${XKB_DEFAULT_LAYOUT:-us}\"" \
-  "$input xkb_variant \"$XKB_DEFAULT_VARIANT\"" "$input xkb_options \"$XKB_DEFAULT_OPTIONS\""
+  "$input xkb_variant \"$XKB_DEFAULT_VARIANT\"" "${yours:-$input xkb_options \"$XKB_DEFAULT_OPTIONS\"}"
 kept="${XDG_RUNTIME_DIR:?}/solanum/settings"
 mkdir -p "$kept" && printf '%s\n' "$@" >"$kept/keyboard.$$" &&
   mv "$kept/keyboard.$$" "$kept/keyboard.conf" || exit 1

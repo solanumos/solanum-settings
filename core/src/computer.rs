@@ -13,8 +13,8 @@ pub const ZONE: &str = "[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}";
 pub const LAYOUTS: &str = "[a-z0-9_-]+(,[a-z0-9_-]+){0,3}";
 pub const VARIANTS: &str = "[a-z0-9_-]*(,[a-z0-9_-]*){0,3}";
 const EMPTY: &str = "custom";
-const SWITCHES: &str = "grp:";
-const SWITCH: &str = "grp:alt_shift_toggle";
+pub const SWITCHES: &str = "grp:";
+pub const SWITCH: &str = "grp:alt_shift_toggle";
 const MOST: u64 = 4 * 1024 * 1024;
 
 pub fn zone() -> Result<String, String> {

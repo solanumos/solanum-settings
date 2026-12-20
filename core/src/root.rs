@@ -2,9 +2,10 @@ use solanum_common::events::Kind;
 use solanum_common::privilege;
 use solanum_common::words::t;
 
-use crate::{battery, computer};
+use crate::{battery, computer, xkb};
 
 pub const HELPER: &str = "settings";
+pub const KEYBOARD: &str = "keyboard";
 pub const VERBS: [&str; 4] = ["time-zone", "keyboard", "keyboard-variant", "battery-limit"];
 
 fn unknown(verb: &str) -> String {
@@ -37,7 +38,11 @@ pub fn allows(verb: &str, value: &str) -> Result<(), String> {
 
 pub fn set(verb: &str, value: &str) -> Result<(), String> {
     allows(verb, value)?;
-    run(verb, &[value])
+    run(verb, &[value])?;
+    match verb {
+        KEYBOARD => xkb::settle(),
+        _ => Ok(()),
+    }
 }
 
 pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {

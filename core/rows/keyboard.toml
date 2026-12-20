@@ -48,6 +48,40 @@ reload = ["keyboard"]
 when = ["keyboard.second!=none"]
 
 [[row]]
+name = "keyboard.switch"
+page = "keyboard"
+section = "Layout"
+label = "Switch layouts with"
+help = "The keys that go to the next layout; they stop doing anything else"
+keywords = ["toggle", "next layout", "group"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "alt-shift"
+label = "Alt+Shift"
+
+[[row.choice]]
+value = "ctrl-shift"
+label = "Ctrl+Shift"
+
+[[row.choice]]
+value = "shifts"
+label = "Both Shift keys"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row]]
 name = "keyboard.layouts"
 page = "keyboard"
 section = "Layout"
@@ -108,3 +142,123 @@ line = "input type:keyboard repeat_delay %s"
 file = "sway/input.conf"
 default = "250"
 when = ["keyboard.repeat=yes"]
+
+[[row]]
+name = "keyboard.caps"
+page = "keyboard"
+section = "Keys"
+label = "Caps Lock key"
+help = "What it does when you press it"
+keywords = ["capslock", "escape", "control", "remap"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row.choice]]
+value = "ctrl"
+label = "Ctrl"
+
+[[row.choice]]
+value = "esc"
+label = "Esc"
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row]]
+name = "keyboard.compose"
+page = "keyboard"
+section = "Keys"
+label = "Compose key"
+help = "Press it, then two keys, for one character: Compose, ' and e make é"
+keywords = ["accents", "special characters", "symbols", "umlaut"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "off"
+label = "None"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row.choice]]
+value = "menu"
+label = "Menu"
+
+[[row.choice]]
+value = "right-super"
+label = "Right Super"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row]]
+name = "keyboard.third"
+page = "keyboard"
+section = "Keys"
+label = "Alternate characters key"
+help = "The one you hold for the third character on a key, such as the euro sign"
+keywords = ["altgr", "euro", "level 3"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "layout"
+label = "The layout's own"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row.choice]]
+value = "menu"
+label = "Menu"
+
+[[row.choice]]
+value = "right-super"
+label = "Right Super"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row]]
+name = "keyboard.modifiers"
+page = "keyboard"
+section = "Keys"
+label = "Ctrl, Alt and Super"
+help = "Where they are; Solanum's own keys move with them"
+keywords = ["swap", "mac", "control", "windows key", "modifier"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "normal"
+label = "As printed"
+
+[[row.choice]]
+value = "alt-super"
+label = "Alt and Super swapped"
+
+[[row.choice]]
+value = "ctrl-alt"
+label = "Left Ctrl and left Alt swapped"
+
+[[row.choice]]
+value = "ctrl-super"
+label = "Left Ctrl and left Super swapped"
