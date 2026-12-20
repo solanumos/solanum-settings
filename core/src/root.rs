@@ -37,8 +37,12 @@ pub fn allows(verb: &str, value: &str) -> Result<(), String> {
 
 pub fn set(verb: &str, value: &str) -> Result<(), String> {
     allows(verb, value)?;
+    run(verb, &[value])
+}
+
+pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {
     let mut events = privilege::root(HELPER)
-        .verb(verb, &[value])
+        .verb(verb, args)
         .run()
         .map_err(|error| t("settings-helper didn't start: %s", &[&error]))?;
     let mut said = Vec::new();

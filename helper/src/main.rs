@@ -15,8 +15,11 @@ fn main() -> ExitCode {
             "Changing the time zone for everyone needs an administrator",
         )
         .verb("keyboard", LAYOUTS, |call| {
-            Ok(computer::write_layouts(&call.args[0])?)
+            let variants = call.args.get(1).map(String::as_str);
+            Ok(computer::write_layouts(&call.args[0], variants)?)
         })
+        .then(VARIANTS)
+        .takes(1..=2)
         .describe(
             "Change the keyboard layout",
             "Changing the keyboard layout for everyone needs an administrator",

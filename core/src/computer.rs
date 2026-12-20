@@ -12,6 +12,8 @@ pub const RULES: &str = "/usr/share/X11/xkb/rules/base.lst";
 pub const ZONE: &str = "[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}";
 pub const LAYOUTS: &str = "[a-z0-9_-]+(,[a-z0-9_-]+){0,3}";
 pub const VARIANTS: &str = "[a-z0-9_-]*(,[a-z0-9_-]*){0,3}";
+const SWITCHES: &str = "grp:";
+const SWITCH: &str = "grp:alt_shift_toggle";
 const MOST: u64 = 4 * 1024 * 1024;
 
 pub fn zone() -> Result<String, String> {
@@ -79,7 +81,7 @@ pub fn keyboard(key: &str) -> Result<String, String> {
     };
     let value = text.lines().rev().find_map(|line| {
         let value = line.trim().strip_prefix(key)?.strip_prefix('=')?;
-        Some(value.trim().trim_matches('"').to_string())
+        Some(value.trim().trim_matches(['"', '\'']).to_string())
     });
     Ok(value.unwrap_or_default())
 }
@@ -152,11 +154,28 @@ pub fn write_keyboard(values: &[(&str, &str)]) -> Result<(), String> {
     fs::install(Path::new(KEYBOARD), text.as_bytes(), 0o644).map_err(failed)
 }
 
-pub fn write_layouts(layouts: &str) -> Result<(), String> {
-    layouts_ok(layouts)?;
-    if variants_ok(&keyboard("XKBVARIANT")?, layouts).is_ok() {
-        write_keyboard(&[("XKBLAYOUT", layouts)])
-    } else {
-        write_keyboard(&[("XKBLAYOUT", layouts), ("XKBVARIANT", "")])
+fn switched(options: &str, several: bool) -> String {
+    let options = options.split(',').filter(|option| !option.is_empty());
+    let mut options: Vec<&str> = options.collect();
+    if !several {
+        options.retain(|option| *option != SWITCH);
+    } else if !options.iter().any(|option| option.starts_with(SWITCHES)) {
+        options.push(SWITCH);
     }
+    options.join(",")
+}
+
+pub fn write_layouts(layouts: &str, variants: Option<&str>) -> Result<(), String> {
+    layouts_ok(layouts)?;
+    if let Some(variants) = variants {
+        variants_ok(variants, layouts)?;
+    }
+    let before = keyboard("XKBVARIANT")?;
+    let kept = variants_ok(&before, layouts).map_or("", |()| before.as_str());
+    let options = switched(&keyboard("XKBOPTIONS")?, layouts.contains(','));
+    write_keyboard(&[
+        ("XKBLAYOUT", layouts),
+        ("XKBVARIANT", variants.unwrap_or(kept)),
+        ("XKBOPTIONS", &options),
+    ])
 }
