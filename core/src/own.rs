@@ -21,7 +21,7 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 10] = [
+const ROWS: [&[Own]; 11] = [
     appearance::ROWS,
     icons::ROWS,
     wallpaper::ROWS,
@@ -31,6 +31,7 @@ const ROWS: [&[Own]; 10] = [
     network::ROWS,
     proxy::ROWS,
     bluetooth::ROWS,
+    power::ROWS,
     time::ROWS,
 ];
 const LISTS: [&[Live]; 6] = [

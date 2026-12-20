@@ -204,3 +204,118 @@ label = "20%"
 [[row.choice]]
 value = "30"
 label = "30%"
+
+[[row]]
+name = "power.sleep"
+page = "power"
+section = "Sleep"
+label = "Sleep after"
+help = "Minutes without use, and 0 never sleeps; the same setting as in Lock screen and idle"
+keywords = ["suspend", "idle", "away"]
+kind = "slider"
+min = 0
+max = 240
+step = 5
+unit = "min"
+conf = "idle/idle.conf"
+key = "sleep"
+reload = ["idle"]
+
+[[row]]
+name = "power.battery-sleep"
+page = "power"
+section = "Sleep"
+label = "Sleep on battery after"
+help = "Minutes without use while the charger is out, when shorter times on battery are on"
+keywords = ["suspend", "idle", "away"]
+kind = "slider"
+min = 0
+max = 60
+step = 1
+unit = "min"
+conf = "idle/idle.conf"
+key = "battery-sleep"
+reload = ["idle"]
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row]]
+name = "power.sleep-now"
+page = "power"
+section = "Sleep"
+label = "Sleep now"
+help = "Everything stays open, and it wakes in a moment"
+keywords = ["suspend"]
+kind = "button"
+press = "Sleep"
+run = ["systemctl", "suspend"]
+
+[[row]]
+name = "power.hibernate"
+page = "power"
+section = "Sleep"
+label = "Hibernate now"
+help = "Everything is kept on the disk, and it uses no power"
+keywords = ["suspend to disk"]
+kind = "button"
+press = "Hibernate"
+own = true
+
+[[row]]
+name = "power.lid"
+page = "power"
+section = "Lid and power key"
+label = "Shutting the lid"
+help = "With another screen connected, only the laptop's own goes dark"
+keywords = ["close", "laptop", "suspend", "clamshell"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "sleep"
+label = "Sleeps"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+
+[[row.choice]]
+value = "nothing"
+label = "Does nothing"
+
+[[row]]
+name = "power.key"
+page = "power"
+section = "Lid and power key"
+label = "The power key"
+help = "What a short press does; holding it down always cuts the power"
+keywords = ["button", "shut down", "off"]
+kind = "choice"
+line = "bindsym --no-warn --no-repeat XF86PowerOff exec %s"
+file = "sway/power-key.conf"
+default = "menu"
+needs = ["/usr/lib/systemd/user/solanum-power-key.service"]
+
+[[row.choice]]
+value = "menu"
+label = "Opens the system menu"
+put = "solanum-launcher system"
+
+[[row.choice]]
+value = "sleep"
+label = "Sleeps"
+put = "systemctl suspend"
+
+[[row.choice]]
+value = "lock"
+label = "Locks the screen"
+put = "loginctl lock-session"
+
+[[row.choice]]
+value = "off"
+label = "Shuts down"
+put = "systemctl poweroff"
+
+[[row.choice]]
+value = "nothing"
+label = "Does nothing"
+put = "true"

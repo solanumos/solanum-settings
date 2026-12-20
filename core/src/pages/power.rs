@@ -2,24 +2,97 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
+use solanum_common::bus::Allowed;
+use solanum_common::bus::logind::{Logind, Power};
 use solanum_common::bus::upower::{Battery, Charge, History, Sample, Upower};
 use solanum_common::words::t;
+use solanum_common::{fs, paths};
 
+use crate::here::on_path;
 use crate::list::{Bar, Item};
-use crate::own::Live;
-use crate::{buses, clock, power};
+use crate::own::{Live, Own};
+use crate::{buses, clock, lines, live, power, units};
 
 const DAEMONS: [&str; 2] = ["/usr/libexec/upowerd", "/usr/lib/upower/upowerd"];
+const LID: &str = "sway/lid.conf";
+const LID_UNIT: &str = "solanum-lid.service";
+const SHUT: &str = "bindswitch --locked --no-warn --reload lid:on exec solanum-lid shut%s";
+const LOCKS: &str = " && loginctl lock-session";
 const DAY: u64 = 24 * 60 * 60;
 const COLUMNS: u64 = 96;
 const POINTS: u32 = 2000;
 const GAP: u64 = 4;
+const STATE: &str = "/sys/power/state";
+const SWAPS: &str = "/proc/swaps";
+const LIDS: &str = "/proc/acpi/button/lid";
+const MOST: u64 = 1 << 16;
+
+pub const ROWS: &[Own] = &[
+    Own {
+        name: "power.lid",
+        here: || Path::new(LIDS).exists() && on_path("solanum-lid"),
+        get: || {
+            let line = lines::value(LID, SHUT);
+            let done = line
+                .as_deref()
+                .map(|more| if more == LOCKS { "lock" } else { "nothing" });
+            Ok(done.unwrap_or("sleep").to_string())
+        },
+        set: shut,
+        choices: None,
+    },
+    Own {
+        name: "power.hibernate",
+        here: hibernates,
+        get: || Ok(String::new()),
+        set: |_| hibernate(),
+        choices: None,
+    },
+];
+
 pub const LISTS: &[Live] = &[Live {
     name: "power.batteries",
     here: || DAEMONS.iter().any(|daemon| Path::new(daemon).is_file()),
     read: batteries,
     act: |call| Err(t("A battery can't %s", &[&call.action])),
 }];
+
+fn shut(does: &str) -> Result<(), String> {
+    let plain = SHUT.replace("%s", "");
+    if does == "sleep" {
+        let path = paths::yours(LID);
+        match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                return Err(t("%s couldn't be changed: %s", &[&path.display(), &error]));
+            }
+            _ => {}
+        }
+        units::stop(LID_UNIT)?;
+        return live::now(&[plain]);
+    }
+    let more = if does == "lock" { LOCKS } else { "" };
+    lines::set(LID, SHUT, more)?;
+    units::restart(LID_UNIT)?;
+    live::now(&[SHUT.replace("%s", more)])
+}
+
+fn hibernates() -> bool {
+    let has = |file: &str| fs::read_text(Path::new(file), MOST).unwrap_or_default();
+    let on_disk = |line: &str| !line.contains("/zram") && !line.starts_with("Filename");
+    has(STATE).split_whitespace().any(|word| word == "disk") && has(SWAPS).lines().any(on_disk)
+}
+
+fn hibernate() -> Result<(), String> {
+    let why = |error: io::Error| buses::why(&error, &t("logind isn't running", &[]));
+    let logind = Logind::new(&buses::system()?);
+    if logind.can(Power::Hibernate).map_err(why)? == Allowed::No {
+        return Err(t(
+            "This computer can't hibernate: its swap is too small, or isn't set up for it",
+            &[],
+        ));
+    }
+    logind.power(Power::Hibernate).map_err(why)
+}
 
 fn long(time: Duration) -> String {
     let minutes = time.as_secs() / 60;
