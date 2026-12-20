@@ -4,8 +4,10 @@ use solanum_common::fs;
 use solanum_common::words::t;
 
 use crate::entries::{self, Entry, HEAD};
-use crate::parts::{Part, parts};
+use crate::parts::read;
 
+const PARTS: &str = "/sys/bus/pci/devices";
+const GRAPHICS: &str = "0x03";
 const MARK: &str = "X-Solanum-GPU";
 const NVIDIA: &str = "/sys/module/nvidia";
 const OFFLOAD: &str = "__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only";
@@ -14,8 +16,9 @@ const END: &str = ".desktop";
 const EXEC: &str = "Exec=";
 
 pub fn here() -> bool {
-    let cards = parts().unwrap_or_default();
-    cards.iter().filter(|part| Part::graphics(part)).count() > 1
+    let parts = std::fs::read_dir(PARTS).into_iter().flatten().flatten();
+    let kinds = parts.map(|part| read(&part.path().join("class")));
+    kinds.filter(|kind| kind.starts_with(GRAPHICS)).count() > 1
 }
 
 fn own(id: &str) -> PathBuf {
