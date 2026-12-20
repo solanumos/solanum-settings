@@ -245,3 +245,31 @@ label = "Larger"
 [[row.choice]]
 value = "64"
 label = "Largest"
+
+[[row]]
+name = "appearance.scroll-bars"
+page = "appearance"
+section = "Apps"
+label = "Scroll bars hide"
+help = "Scroll bars in GTK apps show only while you scroll"
+keywords = ["scrollbar", "overlay"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.interface overlay-scrolling"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.editors"
+page = "appearance"
+section = "Apps"
+label = "Editors follow the theme"
+help = "VS Code, VSCodium and Zed change with the theme, unless you picked another theme in them"
+keywords = ["vscode", "vscodium", "zed", "code"]
+kind = "toggle"
+conf = "themes/follow.conf"
+key = "editors"
+default = "yes"
+needs = ["/usr/bin/solanum-theme"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec solanum-theme follow"]
