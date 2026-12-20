@@ -313,16 +313,6 @@ program = "wvkbd-mobintl"
 start = ["wvkbd-mobintl", "-L", "300"]
 
 [[row]]
-name = "network.airplane"
-page = "network"
-section = "Airplane mode"
-label = "Airplane mode"
-help = "Wi-Fi, Bluetooth and mobile data off together"
-keywords = ["flight mode", "aeroplane", "radios", "rfkill", "offline"]
-kind = "toggle"
-rfkill = "all"
-
-[[row]]
 name = "power.profile"
 page = "power"
 section = "Power"

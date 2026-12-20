@@ -1,0 +1,47 @@
+[[row]]
+name = "network.airplane"
+page = "network"
+section = "Airplane mode"
+label = "Airplane mode"
+help = "Wi-Fi, Bluetooth and mobile data off together"
+keywords = ["flight mode", "aeroplane", "radios", "rfkill", "offline"]
+kind = "toggle"
+rfkill = "all"
+
+[[row]]
+name = "network.wifi"
+page = "network"
+section = "Wi-Fi"
+label = "Wi-Fi"
+help = "Networks without a cable"
+keywords = ["wireless", "wlan", "internet"]
+kind = "toggle"
+own = true
+
+[[list]]
+name = "network.networks"
+page = "network"
+section = "Wi-Fi"
+label = "Networks"
+help = "The ones in range, the strongest first"
+keywords = ["wifi", "wireless", "join", "password", "hidden", "ssid"]
+empty = "None in range"
+every = 5
+own = true
+
+[[list.action]]
+name = "hidden"
+label = "Join a hidden one"
+whole = true
+asks = "text"
+question = "The hidden network's name, letter for letter"
+
+[[list]]
+name = "network.saved"
+page = "network"
+section = "Wi-Fi"
+label = "Saved networks"
+help = "Joined by themselves when they're in range; forget one you don't use any more"
+keywords = ["known", "forget", "remembered"]
+empty = "None"
+own = true

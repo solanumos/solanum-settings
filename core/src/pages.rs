@@ -2,6 +2,7 @@ pub(crate) mod appearance;
 pub(crate) mod bar;
 pub(crate) mod display;
 pub(crate) mod icons;
+pub(crate) mod network;
 pub(crate) mod sound;
 pub(crate) mod time;
 pub(crate) mod wallpaper;
