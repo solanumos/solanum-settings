@@ -93,6 +93,7 @@ fn change(row: &Row, value: Option<String>) -> Result<bool, String> {
 fn quick(row: &Row) -> bool {
     match row.kind {
         _ if row.events => false,
+        _ if row.terminal => true,
         Kind::Toggle | Kind::Choice | Kind::Slider => true,
         Kind::Text | Kind::Time => !Path::new(WINDOW).exists(),
         Kind::Button | Kind::Note | Kind::Arrange => false,
@@ -119,7 +120,8 @@ pub fn one(all: &Settings, row: &Row) -> ExitCode {
 
 pub fn all(all: &Settings) -> ExitCode {
     let rows = all.rows.iter();
-    let listed: Vec<&Row> = rows.filter(|row| row.kind != Kind::Note).collect();
+    let offered = |row: &&Row| row.kind != Kind::Note && !row.terminal;
+    let listed: Vec<&Row> = rows.filter(offered).collect();
     let mut at = 0;
     let mut said: Option<String> = None;
     loop {

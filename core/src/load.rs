@@ -88,6 +88,10 @@ impl<'a> Part<'a> {
         }
     }
 
+    pub fn terminal(&self) -> bool {
+        matches!(self, Part::Row(row) if row.terminal)
+    }
+
     fn after(&self) -> &'a str {
         match self {
             Part::Row(row) => &row.after,

@@ -212,6 +212,9 @@ impl Row {
         if self.tip.as_ref().is_some_and(|tip| !said(tip)) {
             return Err("a tip has a label and help, one line each".to_string());
         }
+        if self.terminal && !self.valued() {
+            return Err("a row for the terminal alone has a value".to_string());
+        }
         if !self.press.is_empty() && self.kind != Kind::Button {
             return Err("only a button has a word to press".to_string());
         }

@@ -49,7 +49,7 @@ pub struct Window {
 
 fn words(parts: &[Part]) -> Vec<String> {
     let mut words = Vec::new();
-    for part in parts {
+    for part in parts.iter().filter(|part| !part.terminal()) {
         let (label, keywords) = match part {
             Part::Row(row) => (&row.label, &row.keywords),
             Part::List(list) => (&list.label, &list.keywords),
@@ -179,6 +179,9 @@ impl Window {
     fn build(self: &Rc<Self>, sheet: &look::Page) {
         let mut section = "";
         for part in self.model.settings().parts(sheet.id()) {
+            if part.terminal() {
+                continue;
+            }
             if part.section() != section {
                 section = part.section();
                 sheet.heading(&t(section, &[]));

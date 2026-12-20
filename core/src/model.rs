@@ -142,7 +142,7 @@ impl Inner {
 
     fn look(self: &Arc<Inner>, page: &str) {
         for (at, row) in self.settings.rows.iter().enumerate() {
-            if row.page == page && row.valued() {
+            if row.page == page && row.valued() && !row.terminal {
                 self.read(Read::Row(at));
             }
         }

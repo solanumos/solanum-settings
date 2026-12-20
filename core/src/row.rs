@@ -83,6 +83,8 @@ pub struct Row {
     #[serde(default)]
     pub slow: bool,
     #[serde(default)]
+    pub terminal: bool,
+    #[serde(default)]
     pub live: Vec<String>,
     #[serde(default)]
     pub reload: Vec<String>,
