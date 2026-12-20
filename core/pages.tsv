@@ -12,7 +12,7 @@ power	Power and battery	Devices	The power profile, the charge limit, sleep, the 
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layout|Typing|Keys|Every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
-hardware	Hardware and drivers	Devices	The kernel, graphics, cameras, docks and the details
+hardware	Hardware and drivers	Devices	The graphics, the cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer
 lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen
 notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule
 clipboard	Clipboard	You	How long what you copy is kept, forgetting it now, and wiping it on lock

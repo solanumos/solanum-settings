@@ -64,7 +64,7 @@ fn read(path: &str) -> String {
     text.trim().to_string()
 }
 
-fn field(text: &str, key: &str, mark: char) -> String {
+pub(super) fn field(text: &str, key: &str, mark: char) -> String {
     let found = text.lines().find_map(|line| {
         let (name, value) = line.split_once(mark)?;
         (name.trim() == key).then(|| value.trim().trim_matches('"').to_string())
@@ -84,7 +84,7 @@ fn model() -> String {
         .unwrap_or_default()
 }
 
-fn processor() -> String {
+pub(super) fn processor() -> String {
     let name = field(&read("/proc/cpuinfo"), "model name", ':');
     let name = ["(R)", "(TM)", "(tm)"]
         .iter()
@@ -92,7 +92,7 @@ fn processor() -> String {
     name.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn memory() -> String {
+pub(super) fn memory() -> String {
     let total = field(&read("/proc/meminfo"), "MemTotal", ':');
     let total = total
         .trim_end_matches("kB")

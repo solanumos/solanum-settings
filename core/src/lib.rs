@@ -28,6 +28,7 @@ pub mod night;
 mod outside;
 mod own;
 pub mod pages;
+mod parts;
 mod place;
 pub mod power;
 mod programs;
