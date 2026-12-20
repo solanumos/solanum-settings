@@ -11,6 +11,7 @@ pub mod computer;
 pub mod cups;
 mod data;
 pub mod daylight;
+pub mod debuggers;
 mod devices;
 mod dunst;
 mod entries;

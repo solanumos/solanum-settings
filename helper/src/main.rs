@@ -4,6 +4,7 @@ use settings_core::account;
 use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
+use settings_core::debuggers;
 use settings_core::firewall::{self, ON, PORTS};
 use settings_core::login;
 use settings_core::network_time;
@@ -75,6 +76,13 @@ fn main() -> ExitCode {
         .describe(
             "Change the printers",
             "Changing the printers for everyone needs an administrator",
+        )
+        .verb(debuggers::VERB, debuggers::ON, |call| {
+            Ok(debuggers::allow(&call.args[0])?)
+        })
+        .describe(
+            "Let debuggers reach any program, or not",
+            "Changing what debuggers can reach needs an administrator",
         )
         .verb(login::VERB, login::NAMES, |call| {
             Ok(login::write(&call.args[0])?)

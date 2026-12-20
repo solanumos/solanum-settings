@@ -20,3 +20,14 @@ kind = "text"
 whose = "computer"
 own = true
 needs = ["/usr/lib/solanum/trust-refresh"]
+
+[[row]]
+name = "privacy.debuggers"
+page = "privacy"
+section = "Debuggers"
+label = "Debuggers reach any program"
+help = "Lets a debugger such as gdb -p look into any program of yours; off keeps your programs out of each other's memory"
+keywords = ["ptrace", "gdb", "debug", "yama", "memory"]
+kind = "toggle"
+whose = "computer"
+own = true
