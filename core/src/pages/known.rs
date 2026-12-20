@@ -7,6 +7,7 @@ use crate::json;
 use crate::list::{Action, Item};
 
 const WIFI: &str = "solanum-wifi";
+const CABLE: &str = "cable";
 const SHARE: &str = "A phone's camera joins from this code. It holds the password, so show it only to people you'd tell";
 const UNPROVEN: &str =
     "Check its certificate? Without it, another network with this name could read your password";
@@ -59,6 +60,16 @@ fn typed(id: &str, label: &str, value: &str, help: &str) -> Item {
     Item::words(id, &t(label, &[]), value).detail(&t(help, &[]))
 }
 
+fn login(user: &str) -> Item {
+    if user.is_empty() {
+        let question = t("Your username on the cable", &[]);
+        let sign_in = Action::new("sign-in", &t("Set up", &[])).text(&question, "");
+        return Item::new("login", &t("Sign in with a username", &[])).does(sign_in);
+    }
+    let stop = Action::new("sign-out", &t("Stop", &[]));
+    Item::new("login", &t("Signs in as %s", &[&user])).does(stop)
+}
+
 fn now(facts: &Value) -> Option<Item> {
     let facts = facts.as_array()?.iter();
     let fact = |fact: &Value| {
@@ -90,6 +101,9 @@ pub fn settings(id: &str) -> Result<Vec<Item>, String> {
     items.push(typed("address", "Address", address.trim(), ADDRESS));
     items.push(typed("dns", "DNS servers", &servers, SERVERS));
     items.push(typed("search", "Search domains", &domains, inside));
+    if !wifi {
+        items.push(login(&json::text(&about["login"])));
+    }
     items.extend(now(&about["facts"]));
     Ok(items)
 }
@@ -126,8 +140,11 @@ pub fn join_hidden(call: &Call) -> Result<(), String> {
 }
 
 pub fn act(call: &Call, id: &str) -> Result<(), String> {
-    if call.action == "code" {
-        return code(call, id);
+    match call.action {
+        "code" => return code(call, id),
+        "sign-in" => return sign_in(call, CABLE),
+        "sign-out" => return steps(call, &["sign-out", "--events"]),
+        _ => {}
     }
     let value = match (call.text, call.action) {
         ("", "priority") => "0",
@@ -136,4 +153,12 @@ pub fn act(call: &Call, id: &str) -> Result<(), String> {
         (text, _) => text,
     };
     run(&["set", id, call.action, value])
+}
+
+pub fn cable() -> Result<Vec<Item>, String> {
+    settings(CABLE)
+}
+
+pub fn act_on_cable(call: &Call) -> Result<(), String> {
+    act(call, CABLE)
 }

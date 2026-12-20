@@ -55,7 +55,7 @@ pub const LISTS: &[Live] = &[
         name: "network.wired",
         here: installed,
         read: wired,
-        inside: None,
+        inside: Some(|_| known::cable()),
         act: act_on_wire,
     },
     Live {
@@ -90,12 +90,15 @@ fn disconnects() -> Action {
     Action::new("disconnect", &t("Disconnect", &[]))
 }
 
-fn kept(item: Item, name: &str) -> Item {
-    let item = match known::here() {
+fn opens(item: Item) -> Item {
+    match known::here() {
         true => item.does(Action::inside(&t("Settings", &[]))),
         false => item,
-    };
-    item.does(forgets(name))
+    }
+}
+
+fn kept(item: Item, name: &str) -> Item {
+    opens(item).does(forgets(name))
 }
 
 fn joins(network: &Network) -> (String, Action) {
@@ -236,10 +239,14 @@ fn wire(net: &Net, device: &Device) -> Item {
 fn wired() -> Result<Vec<Item>, String> {
     let net = Net::open()?;
     let devices = net.devices(Kind::Wired)?;
-    Ok(devices.iter().map(|device| wire(&net, device)).collect())
+    let item = |device: &Device| opens(wire(&net, device));
+    Ok(devices.iter().map(item).collect())
 }
 
 fn act_on_wire(call: &Call) -> Result<(), String> {
+    if !["connect", "disconnect"].contains(&call.action) {
+        return known::act_on_cable(call);
+    }
     let net = Net::asking()?;
     let devices = net.devices(Kind::Wired)?;
     let device = devices.iter().find(|device| device.name == call.item);
