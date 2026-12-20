@@ -1,0 +1,330 @@
+[[row]]
+name = "wallpaper.shows"
+page = "wallpaper"
+section = "Wallpaper"
+label = "The wallpaper is"
+help = "What's behind your windows, on every screen that has no picture of its own"
+keywords = ["background", "desktop", "picture", "colour", "gradient", "live"]
+kind = "choice"
+own = true
+
+[[row]]
+name = "wallpaper.drawn"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Drawing"
+help = "Drawn in the theme's colours, and again when the theme changes"
+keywords = ["drawn", "pattern", "style"]
+kind = "choice"
+own = true
+when = ["wallpaper.shows=drawn"]
+
+[[row.choice]]
+value = "contours"
+label = "Contours"
+
+[[row.choice]]
+value = "cubes"
+label = "Cubes"
+
+[[row.choice]]
+value = "tiles"
+label = "Tiles"
+
+[[row.choice]]
+value = "dots"
+label = "Dots"
+
+[[row.choice]]
+value = "hexagons"
+label = "Hexagons"
+
+[[row.choice]]
+value = "triangles"
+label = "Triangles"
+
+[[row.choice]]
+value = "truchet"
+label = "Truchet tiles"
+
+[[row.choice]]
+value = "dither"
+label = "Dither"
+
+[[row.choice]]
+value = "bauhaus"
+label = "Bauhaus"
+
+[[row.choice]]
+value = "burst"
+label = "Burst"
+
+[[row]]
+name = "wallpaper.draw-another"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Draw another"
+help = "A new drawing of the same kind"
+keywords = ["drawn", "random"]
+kind = "button"
+press = "Draw"
+own = true
+when = ["wallpaper.shows=drawn"]
+
+[[row]]
+name = "wallpaper.keep"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Keep this drawing"
+help = "Puts it with your pictures for this theme, so you can come back to it"
+keywords = ["drawn", "save"]
+kind = "button"
+press = "Keep"
+own = true
+when = ["wallpaper.shows=drawn"]
+
+[[row]]
+name = "wallpaper.live"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Moving drawing"
+help = "Rests while a window covers it, and while the screen is off or locked"
+keywords = ["live", "animated", "logo", "life"]
+kind = "choice"
+own = true
+when = ["wallpaper.shows=live"]
+
+[[row.choice]]
+value = "burst"
+label = "Burst"
+
+[[row.choice]]
+value = "life"
+label = "Game of Life"
+
+[[row.choice]]
+value = "contours"
+label = "Contours"
+
+[[row.choice]]
+value = "cubes"
+label = "Cubes"
+
+[[row.choice]]
+value = "tiles"
+label = "Tiles"
+
+[[row.choice]]
+value = "dots"
+label = "Dots"
+
+[[row.choice]]
+value = "hexagons"
+label = "Hexagons"
+
+[[row.choice]]
+value = "triangles"
+label = "Triangles"
+
+[[row.choice]]
+value = "truchet"
+label = "Truchet tiles"
+
+[[row.choice]]
+value = "dither"
+label = "Dither"
+
+[[row.choice]]
+value = "bauhaus"
+label = "Bauhaus"
+
+[[row]]
+name = "wallpaper.colour"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Colour"
+help = "One such as #1e1e2e, or one of the theme's by name, such as background or accent"
+keywords = ["plain", "solid", "color"]
+kind = "text"
+own = true
+when = ["wallpaper.shows=colour"]
+
+[[row]]
+name = "wallpaper.top"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Colour at the top"
+help = "One such as #1e1e2e, or one of the theme's by name, such as background"
+keywords = ["gradient", "color"]
+kind = "text"
+own = true
+when = ["wallpaper.shows=gradient"]
+
+[[row]]
+name = "wallpaper.bottom"
+page = "wallpaper"
+section = "Wallpaper"
+label = "Colour at the bottom"
+help = "One such as #1e1e2e, or one of the theme's by name, such as accent"
+keywords = ["gradient", "color"]
+kind = "text"
+own = true
+when = ["wallpaper.shows=gradient"]
+
+[[row]]
+name = "wallpaper.fit"
+page = "wallpaper"
+section = "Pictures"
+label = "How a picture fits"
+help = "Fill crops what's too much, fit shows all of it, and tile repeats it at its own size"
+keywords = ["scale", "stretch", "centre", "crop"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "fit"
+live = ["exec solanum-background show"]
+
+[[row.choice]]
+value = "fill"
+label = "Fills the screen"
+
+[[row.choice]]
+value = "fit"
+label = "Fits inside it"
+
+[[row.choice]]
+value = "stretch"
+label = "Is stretched to it"
+
+[[row.choice]]
+value = "centre"
+label = "Sits in the middle"
+
+[[row.choice]]
+value = "tile"
+label = "Is repeated"
+
+[[row]]
+name = "wallpaper.change"
+page = "wallpaper"
+section = "Changing"
+label = "Change the picture every"
+help = "Goes on to the next picture by itself"
+keywords = ["slideshow", "rotate", "minutes", "next"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "change"
+live = ["exec solanum-background show"]
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "15"
+label = "15 minutes"
+
+[[row.choice]]
+value = "30"
+label = "30 minutes"
+
+[[row.choice]]
+value = "60"
+label = "Hour"
+
+[[row.choice]]
+value = "120"
+label = "2 hours"
+
+[[row.choice]]
+value = "240"
+label = "4 hours"
+
+[[row.choice]]
+value = "1440"
+label = "Day"
+
+[[row]]
+name = "wallpaper.order"
+page = "wallpaper"
+section = "Changing"
+label = "The next picture is"
+help = "For Next, and for the change by itself"
+keywords = ["shuffle", "random", "order"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "order"
+
+[[row.choice]]
+value = "turn"
+label = "The next in line"
+
+[[row.choice]]
+value = "shuffle"
+label = "Any of them"
+
+[[row]]
+name = "wallpaper.from"
+page = "wallpaper"
+section = "Changing"
+label = "Go through"
+help = "Which pictures Next and the change by itself take"
+keywords = ["theme", "mine", "pictures"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "pictures"
+live = ["exec solanum-background show"]
+
+[[row.choice]]
+value = "theme"
+label = "The theme's"
+
+[[row.choice]]
+value = "mine"
+label = "Yours"
+
+[[row.choice]]
+value = "both"
+label = "The theme's and yours"
+
+[[row]]
+name = "wallpaper.switch"
+page = "wallpaper"
+section = "Changing"
+label = "When the theme changes"
+help = "Takes the new theme's picture, or keeps showing the one of yours that's on"
+keywords = ["theme", "keep"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "switch"
+
+[[row.choice]]
+value = "theme"
+label = "Show its picture"
+
+[[row.choice]]
+value = "keep"
+label = "Keep yours"
+
+[[row]]
+name = "wallpaper.battery"
+page = "wallpaper"
+section = "Moving"
+label = "On battery"
+help = "What a moving drawing or a video does while the charger is out"
+keywords = ["power", "laptop", "pause", "slow"]
+kind = "choice"
+conf = "wallpaper/wallpaper.conf"
+key = "battery"
+live = ["exec solanum-background show"]
+
+[[row.choice]]
+value = "rest"
+label = "Rests"
+
+[[row.choice]]
+value = "slow"
+label = "Moves slowly"
+
+[[row.choice]]
+value = "play"
+label = "Goes on"

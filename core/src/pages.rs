@@ -3,6 +3,7 @@ pub(crate) mod bar;
 pub(crate) mod display;
 pub(crate) mod icons;
 pub(crate) mod time;
+pub(crate) mod wallpaper;
 
 const TABLE: &str = include_str!("../pages.tsv");
 
