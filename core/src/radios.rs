@@ -7,6 +7,7 @@ use crate::here::RFKILL;
 
 const SWITCHES: &str = "/sys/class/rfkill";
 const ALL: u8 = 0;
+const BLUETOOTH: u8 = 2;
 const CHANGE_ALL: u8 = 3;
 
 pub fn blocked() -> Result<bool, String> {
@@ -25,7 +26,15 @@ pub fn blocked() -> Result<bool, String> {
 }
 
 pub fn block(on: bool) -> Result<(), String> {
-    let event = [0, 0, 0, 0, ALL, CHANGE_ALL, u8::from(on), 0];
+    change(ALL, on)
+}
+
+pub fn unblock_bluetooth() -> Result<(), String> {
+    change(BLUETOOTH, false)
+}
+
+fn change(kind: u8, on: bool) -> Result<(), String> {
+    let event = [0, 0, 0, 0, kind, CHANGE_ALL, u8::from(on), 0];
     OpenOptions::new()
         .write(true)
         .open(RFKILL)
