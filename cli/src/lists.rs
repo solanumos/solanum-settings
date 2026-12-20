@@ -41,6 +41,7 @@ fn item(item: &Item) -> Value {
         "value": item.value,
         "mark": item.mark.map(mark),
         "graph": levels.collect::<Vec<_>>(),
+        "picture": item.picture,
         "actions": item.actions.iter().map(action).collect::<Vec<_>>(),
     })
 }

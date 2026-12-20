@@ -5,6 +5,7 @@ mod graph;
 mod items;
 mod line;
 mod notice;
+mod preview;
 mod rows;
 mod run;
 mod sheet;

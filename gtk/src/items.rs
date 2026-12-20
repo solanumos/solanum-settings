@@ -10,6 +10,7 @@ use solanum_common::words::t;
 use crate::find::{classed, labels};
 use crate::graph::Graph;
 use crate::line::Line;
+use crate::preview::Preview;
 
 const SHORT: usize = 40;
 
@@ -19,6 +20,7 @@ struct Entry {
     item: Item,
     line: Rc<Line>,
     graph: Option<Graph>,
+    preview: Option<Preview>,
 }
 
 pub struct Listed {
@@ -91,6 +93,7 @@ impl Entry {
         self.item.label == item.label
             && names(&self.item) == names(item)
             && self.item.graph.is_empty() == item.graph.is_empty()
+            && self.item.picture.is_none() == item.picture.is_none()
     }
 
     fn show(&mut self, item: &Item) {
@@ -103,6 +106,9 @@ impl Entry {
         }
         if let Some(graph) = &self.graph {
             graph.draw(&item.graph);
+        }
+        if let (Some(preview), Some(picture)) = (&self.preview, &item.picture) {
+            preview.show(picture);
         }
         self.item = item.clone();
     }
@@ -156,10 +162,12 @@ impl Listed {
             &self.press,
         );
         let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
+        let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
         let mut entry = Entry {
             item: item.clone(),
             line: Rc::new(Line::new(widget, &item.detail)),
             graph,
+            preview,
         };
         entry.show(item);
         entry

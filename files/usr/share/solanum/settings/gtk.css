@@ -2,6 +2,10 @@ box.notice {
   padding: 8px 24px;
 }
 
+picture.preview {
+  border: 1px solid var(--soft);
+}
+
 box.sections > label.help {
   padding: 0 16px;
 }

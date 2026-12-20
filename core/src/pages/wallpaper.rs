@@ -239,7 +239,7 @@ fn pictures() -> Result<Vec<Item>, String> {
     let item = |file: &String| {
         let path = Path::new(file);
         let title = titled(path);
-        let mut item = Item::new(file, &title).detail(&whose(path));
+        let mut item = Item::new(file, &title).detail(&whose(path)).picture(path);
         if *file == shown {
             item = item.value(&t("Shown", &[]));
         }

@@ -95,7 +95,7 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
             mark: status(list.marks.get(&word).unwrap_or(&word)),
             id,
             label,
-            graph: Vec::new(),
+            ..Item::default()
         })
     });
     Ok(items.collect())

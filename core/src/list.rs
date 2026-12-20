@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use solanum_common::events::{Event, Kind};
@@ -117,6 +118,7 @@ pub struct Item {
     pub value: String,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
+    pub picture: Option<PathBuf>,
     pub actions: Vec<Action>,
 }
 
@@ -193,6 +195,11 @@ impl Item {
 
     pub fn value(mut self, value: &str) -> Item {
         self.value = value.to_string();
+        self
+    }
+
+    pub fn picture(mut self, file: &Path) -> Item {
+        self.picture = Some(file.to_path_buf());
         self
     }
 
