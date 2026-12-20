@@ -3,6 +3,7 @@ use solanum_common::words::t;
 use crate::here::on_path;
 use crate::job::Call;
 use crate::kanshi::{self, Profile};
+use crate::lights::Light;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::values::{NO, YES};
@@ -18,6 +19,20 @@ pub const ROWS: &[Own] = &[
         get: || Ok(lines::value(SCALES, SCALE).unwrap_or_else(|| "1".to_string())),
         set: set_scale,
         choices: None,
+    },
+    Own {
+        name: "display.brightness",
+        here: || Light::Screen.here(),
+        get: || Light::Screen.percent().map(|percent| percent.to_string()),
+        set: |percent| shine(Light::Screen, percent),
+        choices: None,
+    },
+    Own {
+        name: "display.keyboard-light",
+        here: || Light::Keyboard.here(),
+        get: || Light::Keyboard.percent().map(|percent| percent.to_string()),
+        set: |percent| shine(Light::Keyboard, percent),
+        choices: Some(|| Light::Keyboard.steps()),
     },
     Own {
         name: "display.night",
@@ -54,6 +69,13 @@ pub const LISTS: &[Live] = &[Live {
 
 fn lit() -> bool {
     on_path(night::PROGRAM)
+}
+
+fn shine(light: Light, percent: &str) -> Result<(), String> {
+    match percent.parse() {
+        Ok(percent) => light.set(percent),
+        Err(_) => Err(t("%s isn't a number", &[&percent])),
+    }
 }
 
 fn set_scale(scale: &str) -> Result<(), String> {

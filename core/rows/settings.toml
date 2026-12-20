@@ -64,6 +64,30 @@ label = "Keep"
 whole = true
 
 [[row]]
+name = "display.brightness"
+page = "display"
+section = "Brightness"
+label = "Brightness"
+help = "The light behind the laptop's screen"
+keywords = ["backlight", "light", "dim"]
+kind = "slider"
+min = 5
+max = 100
+step = 5
+unit = "%"
+own = true
+
+[[row]]
+name = "display.keyboard-light"
+page = "display"
+section = "Brightness"
+label = "Keyboard light"
+help = "The light under the keys"
+keywords = ["backlight", "keys", "led"]
+kind = "choice"
+own = true
+
+[[row]]
 name = "display.night"
 page = "display"
 section = "Night light"

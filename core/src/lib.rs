@@ -10,6 +10,7 @@ pub mod job;
 mod json;
 mod kanshi;
 pub mod keys;
+mod lights;
 mod lines;
 mod links;
 pub mod list;
