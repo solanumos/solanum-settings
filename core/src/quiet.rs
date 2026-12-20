@@ -1,0 +1,85 @@
+use std::path::PathBuf;
+use std::thread;
+use std::time::Duration;
+
+use solanum_common::config::Conf;
+use solanum_common::words::t;
+use solanum_common::{fs, log, paths};
+
+use crate::{clock, outside};
+
+const RULE: &str = "do-not-disturb";
+const QUIET: [&str; 3] = [RULE, "focus", "sharing"];
+const FILE: &str = "quiet.conf";
+const SOUND: &str = "/usr/share/sounds/freedesktop/stereo/message.oga";
+pub const MUTE: &str = "x-solanum-mute";
+const BAR: [&str; 3] = ["-RTMIN+9", "-x", "waybar"];
+const MINUTE: i64 = 60;
+
+fn inside(conf: &Conf) -> bool {
+    let at = |key: &str| conf.text(key).and_then(clock::minutes);
+    let (Some(from), Some(to)) = (at("from"), at("to")) else {
+        return false;
+    };
+    let now = clock::minute(&clock::local(clock::now()));
+    from != to && clock::inside(now, from, to)
+}
+
+fn held() -> PathBuf {
+    paths::state().join("settings/quiet")
+}
+
+fn hold(on: bool) -> Result<(), String> {
+    outside::set_dunst_rule(RULE, on)?;
+    if let Err(why) = outside::run("pkill", &BAR) {
+        log::info(why);
+    }
+    let path = held();
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    let done = folder.and_then(|()| match on {
+        true => fs::write(&path, b""),
+        false => std::fs::remove_file(&path),
+    });
+    done.map_err(|error| t("%s couldn't be changed: %s", &[&path.display(), &error]))
+}
+
+fn begin() -> Result<(), String> {
+    if outside::dunst_rule(RULE)? {
+        return Ok(());
+    }
+    hold(true)
+}
+
+pub fn follow() {
+    let mut last = None;
+    loop {
+        let conf = Conf::load("settings", FILE);
+        let on = conf.yes("hours").unwrap_or(false);
+        let wanted = on && inside(&conf);
+        if last != Some(wanted) && (wanted || held().exists()) {
+            let done = if wanted { begin() } else { hold(false) };
+            match done {
+                Ok(()) => last = Some(wanted),
+                Err(why) => log::warn(format_args!("quiet hours didn't change: {why}")),
+            }
+        }
+        if !on {
+            return;
+        }
+        let left = MINUTE - clock::now().rem_euclid(MINUTE);
+        thread::sleep(Duration::from_secs(left.unsigned_abs()));
+    }
+}
+
+pub fn sound() -> Result<(), String> {
+    let said = |name: &str| std::env::var(name).unwrap_or_default();
+    let urgent = said("DUNST_URGENCY").eq_ignore_ascii_case("critical");
+    let quiet = || {
+        let mut rules = QUIET.iter();
+        rules.any(|rule| outside::dunst_rule(rule).unwrap_or(false))
+    };
+    if said("DUNST_CATEGORY") == MUTE || (!urgent && quiet()) {
+        return Ok(());
+    }
+    outside::run("pw-play", &[SOUND]).map(drop)
+}

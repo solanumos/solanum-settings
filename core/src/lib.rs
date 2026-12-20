@@ -34,6 +34,7 @@ mod place;
 pub mod power;
 mod programs;
 pub mod question;
+pub mod quiet;
 mod radios;
 pub mod root;
 pub mod row;

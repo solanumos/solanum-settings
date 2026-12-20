@@ -14,7 +14,7 @@ mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a d
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
 hardware	Hardware and drivers	Devices	The graphics, the cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer
 lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen	When you're away|Lock screen|Screensaver|Login screen
-notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule
+notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule	Quiet|Quiet hours|Popups|Apps
 clipboard	Clipboard	You	How long what you copy is kept, forgetting it now, and wiping it on lock
 capture	Screenshots and recording	You	Where screenshots and recordings go, their format and sound, and text languages
 apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card

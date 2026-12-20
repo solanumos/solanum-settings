@@ -13,7 +13,7 @@ mod pick;
 mod show;
 mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -143,6 +143,11 @@ fn main() -> ExitCode {
         }
         ["night"] => Ok(ended(settings_core::night::start())),
         ["power"] => Ok(ended(settings_core::power::follow())),
+        ["quiet"] => {
+            settings_core::quiet::follow();
+            Ok(ExitCode::SUCCESS)
+        }
+        ["sound"] => Ok(ended(settings_core::quiet::sound())),
         [] => start(&all),
         _ => Err(said(REFUSED, USAGE)),
     };

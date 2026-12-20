@@ -8,3 +8,42 @@ keywords = ["dnd", "quiet", "silence", "focus"]
 kind = "toggle"
 dunst = "do-not-disturb"
 live = ["exec pkill -RTMIN+9 -x waybar"]
+
+[[row]]
+name = "notifications.hours"
+page = "notifications"
+section = "Quiet hours"
+label = "Quiet hours"
+help = "Do not disturb by itself, every day between the hours below"
+keywords = ["night", "schedule", "dnd", "sleep"]
+kind = "toggle"
+conf = "settings/quiet.conf"
+key = "hours"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+needs = ["/usr/bin/dunstctl"]
+
+[[row]]
+name = "notifications.from"
+page = "notifications"
+section = "Quiet hours"
+label = "Quiet from"
+help = "When do not disturb goes on"
+keywords = ["night", "schedule", "hour"]
+kind = "time"
+conf = "settings/quiet.conf"
+key = "from"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+when = ["notifications.hours=yes"]
+
+[[row]]
+name = "notifications.to"
+page = "notifications"
+section = "Quiet hours"
+label = "Quiet until"
+help = "When it goes off, unless you had it on yourself"
+keywords = ["morning", "schedule", "hour"]
+kind = "time"
+conf = "settings/quiet.conf"
+key = "to"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+when = ["notifications.hours=yes"]
