@@ -1,6 +1,12 @@
+use solanum_common::sway::Binding;
 use solanum_common::words::t;
 
-use crate::own::Own;
+use crate::check::one_line;
+use crate::chords::{self, Yours};
+use crate::job::Call;
+use crate::list::{Action, Item};
+use crate::own::{Live, Own};
+use crate::question::Asks;
 use crate::{computer, root, xkb};
 
 const NONE: &str = "none";
@@ -70,6 +76,23 @@ pub const ROWS: &[Own] = &[
         get: || xkb::MODIFIERS.get(),
         set: |order| xkb::MODIFIERS.set(order),
         choices: None,
+    },
+];
+
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "keyboard.yours",
+        here: chords::here,
+        read: || keys(|yours| yours == Some(Yours::Added)),
+        inside: None,
+        act: act_on_key,
+    },
+    Live {
+        name: "keyboard.keys",
+        here: chords::here,
+        read: || keys(|yours| yours != Some(Yours::Added)),
+        inside: None,
+        act: act_on_key,
     },
 ];
 
@@ -144,4 +167,125 @@ fn variants(at: usize) -> Vec<(String, String)> {
     let mut found = vec![(USUAL.to_string(), t("The usual one", &[]))];
     found.extend(computer::variants(&layout(at).unwrap_or_default()));
     found
+}
+
+fn ordered(binding: &Binding) -> (String, u32) {
+    let name = binding.name.to_lowercase();
+    let words = name.trim_end_matches(|letter: char| letter.is_ascii_digit());
+    let number = name[words.len()..].parse();
+    (words.to_string(), number.unwrap_or_default())
+}
+
+fn key(binding: &Binding, yours: Option<Yours>) -> Item {
+    let Binding { chord, command, .. } = binding;
+    let detail = match yours {
+        Some(Yours::Changed) if binding.locked => {
+            t("%s, on the lock screen too, changed by you", &[command])
+        }
+        Some(Yours::Changed) => t("%s, changed by you", &[command]),
+        _ if binding.locked => t("%s, on the lock screen too", &[command]),
+        _ => command.clone(),
+    };
+    let item = Item::new(&chords::id(binding), &binding.name);
+    let item = item.value(chord).detail(&detail);
+    let item = item.keywords(&format!("{chord} {command}"));
+    let item = item.does(Action::new("change", &t("Change", &[])));
+    match yours {
+        Some(Yours::Changed) => item.does(Action::new("undo", &t("Put it back", &[]))),
+        Some(Yours::Added) => {
+            let question = t("Remove %s from your keys?", &[&binding.name]);
+            item.does(Action::new("undo", &t("Remove", &[])).sure(&question))
+        }
+        None => item,
+    }
+}
+
+fn keys(wanted: fn(Option<Yours>) -> bool) -> Result<Vec<Item>, String> {
+    let yours = chords::yours()?;
+    let mut all = chords::all();
+    all.retain(chords::changes);
+    all.sort_by_key(ordered);
+    let all = all.iter().map(|each| (each, yours(each)));
+    let shown = all.filter(|(_, yours)| wanted(*yours));
+    Ok(shown.map(|(each, yours)| key(each, yours)).collect())
+}
+
+struct Asking<'a> {
+    all: &'a [Binding],
+    own: Option<&'a Binding>,
+    name: &'a str,
+}
+
+impl Asking<'_> {
+    fn fits(&self, typed: &str) -> Result<String, String> {
+        let chord = chords::fits(typed)?;
+        match chords::taken(self.all, self.own, &chord) {
+            Some(other) => {
+                let words = "%s already runs %s. Press other keys";
+                Err(t(words, &[&chord, &other]))
+            }
+            None => Ok(chord),
+        }
+    }
+
+    fn ask(&self, call: &Call) -> Option<String> {
+        let title = t("New keys for %s", &[&self.name]);
+        let kept = self.own.map_or("", |own| &own.chord);
+        let mut why = String::new();
+        loop {
+            let typed = call.ask(Asks::Keys, &title, &[kept, &why])?;
+            match self.fits(&typed) {
+                Ok(chord) => return Some(chord),
+                Err(refused) => why = refused,
+            }
+        }
+    }
+}
+
+fn change(call: &Call, all: &[Binding], own: &Binding) -> Result<(), String> {
+    let place = chords::place(own)?;
+    let asking = Asking {
+        all,
+        own: Some(own),
+        name: &own.name,
+    };
+    let chord = match call.text {
+        "" => asking.ask(call),
+        typed => Some(asking.fits(typed)?),
+    };
+    match chord.filter(|chord| chord != chords::base(&own.chord)) {
+        Some(chord) => chords::change(own, &place, &chord),
+        None => Ok(()),
+    }
+}
+
+fn add(call: &Call, all: &[Binding]) -> Result<(), String> {
+    let command = call.text.trim();
+    if !one_line(command) {
+        return Err(t("What it runs is one line", &[]));
+    }
+    let question = t("What it's called, for the sheet of keys", &[]);
+    let Some(name) = call.ask(Asks::Text, &question, &[command]) else {
+        return Ok(());
+    };
+    let name = Some(name.trim()).filter(|name| one_line(name));
+    let name = name.unwrap_or(command);
+    let own = None;
+    match (Asking { all, own, name }).ask(call) {
+        Some(chord) => chords::add(name, command, &chord),
+        None => Ok(()),
+    }
+}
+
+fn act_on_key(call: &Call) -> Result<(), String> {
+    let all = chords::all();
+    if call.action == "add" {
+        return add(call, &all);
+    }
+    let own = all.iter().find(|each| chords::id(each) == call.item);
+    let own = own.ok_or_else(|| t("%s isn't bound any more", &[&call.item]))?;
+    match call.action {
+        "undo" => chords::undo(&all, own),
+        _ => change(call, &all, own),
+    }
 }

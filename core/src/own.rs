@@ -39,7 +39,7 @@ const ROWS: [&[Own]; 13] = [
     keyboard::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 9] = [
+const LISTS: [&[Live]; 10] = [
     home::LISTS,
     wallpaper::LISTS,
     display::LISTS,
@@ -48,6 +48,7 @@ const LISTS: [&[Live]; 9] = [
     hotspot::LISTS,
     bluetooth::LISTS,
     phone::LISTS,
+    keyboard::LISTS,
     power::LISTS,
 ];
 

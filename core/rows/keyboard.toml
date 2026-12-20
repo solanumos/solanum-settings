@@ -263,3 +263,29 @@ label = "Left Ctrl and left Alt swapped"
 [[row.choice]]
 value = "ctrl-super"
 label = "Left Ctrl and left Super swapped"
+
+[[list]]
+name = "keyboard.yours"
+page = "keyboard"
+section = "Every key"
+label = "Your own keys"
+help = "They're in sway/keys.conf, as plain Sway lines"
+keywords = ["shortcut", "binding", "hotkey", "chord", "custom"]
+empty = "None yet"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add a key"
+whole = true
+asks = "text"
+question = "What it runs, such as firefox-esr or xdg-open ~/Music"
+
+[[list]]
+name = "keyboard.keys"
+page = "keyboard"
+section = "Every key"
+label = "Solanum's keys"
+help = "Super+K shows them on a keyboard"
+keywords = ["shortcut", "binding", "hotkey", "chord", "rebind"]
+own = true
