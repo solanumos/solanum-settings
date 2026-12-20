@@ -28,6 +28,7 @@ pub struct Choice {
     pub label: String,
     pub link: Option<String>,
     pub to: Option<String>,
+    pub put: Option<String>,
     #[serde(default)]
     pub live: Vec<String>,
 }

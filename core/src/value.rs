@@ -20,6 +20,19 @@ fn or_default(row: &Row, found: Option<String>) -> Result<String, String> {
         .ok_or_else(|| t("%s has no value yet", &[&row.name]))
 }
 
+fn put<'a>(row: &'a Row, value: &'a str) -> &'a str {
+    let chosen = row.choices.iter().find(|choice| choice.value == value);
+    chosen
+        .and_then(|choice| choice.put.as_deref())
+        .unwrap_or(value)
+}
+
+fn known(row: &Row, text: String) -> String {
+    let same = |put: &Option<String>| put.as_deref() == Some(&text);
+    let chosen = row.choices.iter().find(|choice| same(&choice.put));
+    chosen.map_or(text.clone(), |choice| choice.value.clone())
+}
+
 pub fn value(row: &Row) -> Result<String, String> {
     match row.keep() {
         Keep::Links => links::value(row),
@@ -27,7 +40,10 @@ pub fn value(row: &Row) -> Result<String, String> {
             let conf = Conf::load(package, file);
             or_default(row, conf.text(key).map(str::to_string))
         }
-        Keep::Line { file, line } => or_default(row, lines::value(file, line)),
+        Keep::Line { file, line } => {
+            let found = lines::value(file, line).map(|text| known(row, text));
+            or_default(row, found)
+        }
         Keep::Gsettings { schema, key } => outside::gsettings(schema, key),
         Keep::Command { get, .. } => outside::get(get),
         Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
@@ -51,7 +67,7 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Conf { package, file, key } => Conf::load(package, file)
             .set(key, value)
             .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
-        Keep::Line { file, line } => lines::set(file, line, value)?,
+        Keep::Line { file, line } => lines::set(file, line, put(row, value))?,
         Keep::Gsettings { schema, key } => outside::set_gsettings(schema, key, value)?,
         Keep::Command { set, .. } => outside::put(set, value)?,
         Keep::Program { name, start } => programs::set(name, start, value == YES)?,
@@ -60,7 +76,7 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Root(verb) => root::set(verb, value)?,
         _ => return Err(t("%s can't be changed", &[&row.name])),
     }
-    live::after(row, value)
+    live::after(row, value, put(row, value))
 }
 
 pub fn press(row: &Row) -> Result<(), String> {

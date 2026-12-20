@@ -22,6 +22,14 @@ pub fn inside(path: &str) -> bool {
             .all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
+fn lines_fit(row: &Row, file: &str, line: &str) -> bool {
+    let puts = row.choices.iter().filter(|choice| choice.put.is_some());
+    let puts = puts.count();
+    inside(file)
+        && line.lines().all(|each| each.matches("%s").count() == 1)
+        && (puts == 0 || puts == row.choices.len())
+}
+
 impl Row {
     pub fn keep(&self) -> Keep<'_> {
         let conf = self.conf.as_deref().and_then(|conf| conf.split_once('/'));
@@ -68,7 +76,9 @@ impl Row {
     fn ways(&self) -> usize {
         [
             self.conf.is_some() || self.key.is_some(),
-            self.line.is_some() || self.file.is_some(),
+            self.line.is_some()
+                || self.file.is_some()
+                || self.choices.iter().any(|choice| choice.put.is_some()),
             self.gsettings.is_some(),
             self.program.is_some() || !self.start.is_empty(),
             self.dunst.is_some(),
@@ -141,7 +151,7 @@ impl Row {
     fn parts(&self, keep: Keep) -> Result<(), String> {
         let fine = match keep {
             Keep::Conf { package, file, key } => named(package) && inside(file) && one_line(key),
-            Keep::Line { file, line } => inside(file) && line.matches("%s").count() == 1,
+            Keep::Line { file, line } => lines_fit(self, file, line),
             Keep::Program { name, start } => {
                 one_line(name) && !name.contains('/') && !start.is_empty()
             }

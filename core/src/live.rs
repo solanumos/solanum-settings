@@ -5,16 +5,16 @@ use solanum_common::words::t;
 
 use crate::row::{Keep, Row};
 
-fn lines(row: &Row, value: &str) -> Vec<String> {
+fn lines(row: &Row, value: &str, put: &str) -> Vec<String> {
     let own = match row.keep() {
-        Keep::Line { line, .. } => Some(line.to_string()),
-        _ => None,
+        Keep::Line { line, .. } => line,
+        _ => "",
     };
     let chosen = row.choices.iter().filter(|choice| choice.value == value);
-    own.into_iter()
-        .chain(row.live.iter().cloned())
-        .chain(chosen.flat_map(|choice| choice.live.iter().cloned()))
-        .map(|line| line.replace("%s", value))
+    own.lines()
+        .chain(row.live.iter().map(String::as_str))
+        .chain(chosen.flat_map(|choice| choice.live.iter().map(String::as_str)))
+        .map(|line| line.replace("%s", put))
         .collect()
 }
 
@@ -34,8 +34,8 @@ fn reload(row: &Row) -> Result<(), String> {
     Ok(())
 }
 
-pub fn after(row: &Row, value: &str) -> Result<(), String> {
-    apply(row, value).map_err(|why| {
+pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
+    apply(row, value, put).map_err(|why| {
         t(
             "Saved for the next login, but it didn't take effect now: %s",
             &[&why],
@@ -43,11 +43,11 @@ pub fn after(row: &Row, value: &str) -> Result<(), String> {
     })
 }
 
-fn apply(row: &Row, value: &str) -> Result<(), String> {
+fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
     if std::env::var_os("SWAYSOCK").is_none() {
         return Ok(());
     }
-    let lines = lines(row, value);
+    let lines = lines(row, value, put);
     if lines.is_empty() {
         return reload(row);
     }
