@@ -33,6 +33,7 @@ const OWN: &[(&str, &str)] = &[
     ("phone", include_str!("../rows/phone.toml")),
     ("power", include_str!("../rows/power.toml")),
     ("printers", include_str!("../rows/printers.toml")),
+    ("privacy", include_str!("../rows/privacy.toml")),
     ("screen-saver", include_str!("../rows/screen-saver.toml")),
     ("settings", include_str!("../rows/settings.toml")),
     ("sound", include_str!("../rows/sound.toml")),

@@ -1,0 +1,22 @@
+[[row]]
+name = "privacy.firewall"
+page = "privacy"
+section = "Firewall"
+label = "Firewall"
+help = "Nothing from the network gets in unless you let it; changing it needs an administrator"
+keywords = ["ufw", "ports", "incoming", "block", "protect"]
+kind = "toggle"
+whose = "computer"
+own = true
+
+[[row]]
+name = "privacy.open"
+page = "privacy"
+section = "Firewall"
+label = "Open on networks you trust"
+help = "Ports such as 445/tcp or 5000:5010/udp, with a space between; on other networks they stay shut"
+keywords = ["ports", "open", "allow", "ufw", "trusted", "home network"]
+kind = "text"
+whose = "computer"
+own = true
+needs = ["/usr/lib/solanum/trust-refresh"]

@@ -14,6 +14,7 @@ pub mod daylight;
 mod devices;
 mod dunst;
 mod entries;
+pub mod firewall;
 mod here;
 pub mod job;
 mod json;

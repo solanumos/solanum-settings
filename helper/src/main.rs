@@ -4,6 +4,7 @@ use settings_core::account;
 use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
+use settings_core::firewall::{self, ON, PORTS};
 use settings_core::login;
 use settings_core::root::HELPER;
 use settings_core::u2f::{self, KEYS};
@@ -64,6 +65,18 @@ fn main() -> ExitCode {
         .describe(
             "Change who logs in by itself",
             "Letting an account in without a password when the computer starts needs an administrator",
+        )
+        .verb(firewall::VERB, ON, |call| Ok(firewall::turn(&call.args[0])?))
+        .describe(
+            "Turn the firewall on or off",
+            "Changing the firewall for everyone needs an administrator",
+        )
+        .verb(firewall::OPEN, PORTS, |call| {
+            Ok(firewall::open(&call.args[0])?)
+        })
+        .describe(
+            "Open ports on networks you trust",
+            "Opening ports in the firewall needs an administrator",
         )
         .group("accounts")
         .verb(account::VERB, account::NAMES, |call| {

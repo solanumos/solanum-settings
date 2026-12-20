@@ -19,7 +19,7 @@ clipboard	Clipboard	You	How long what you copy is kept, and forgetting it	Histor
 capture	Screenshots and recording	You	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|More apps|By kind of file
 accounts	Accounts	You	Your name and password, your fingerprints and security keys, and switching user	You|Fingerprints|Security keys|Switch user
-privacy	Privacy and security	You	The firewall, open ports, sudo, the disk's password, and what's kept
+privacy	Privacy and security	You	The firewall, and the ports open on networks you trust	Firewall
 sharing	Sharing	You	Shared folders, media and printers, the SSH server, casting and Tailscale
 time	Date and time	You	The time zone, automatic time, 12 or 24 hours, your location and the week
 language	Language and region	You	The language, how dates and numbers are written, typing other scripts, and spelling
