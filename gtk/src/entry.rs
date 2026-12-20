@@ -7,7 +7,7 @@ use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 use std::rc::Rc;
 
-use crate::find::{classed, labels};
+use crate::find::{classed, labels, search_in_many};
 use crate::graph::Graph;
 use crate::line::Line;
 use crate::preview::Preview;
@@ -63,7 +63,11 @@ fn controlled(label: &str, control: &Control) -> look::Row {
         .collect();
     match control.kind {
         Kind::Toggle => look::Row::toggle(label, false),
-        Kind::Choice => look::Row::choice(label, &choices, ""),
+        Kind::Choice => {
+            let row = look::Row::choice(label, &choices, "");
+            search_in_many(&row, choices.len());
+            row
+        }
         _ => look::Row::text(label, ""),
     }
 }

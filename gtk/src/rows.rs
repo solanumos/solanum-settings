@@ -5,6 +5,7 @@ use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::words::t;
 
+use crate::find::search_in_many;
 use crate::line::Line;
 use crate::strip;
 
@@ -53,8 +54,10 @@ impl Shown {
             Whose::Computer => t("Everyone", &[]),
         };
         let widget = widget(row);
-        if row.kind == Kind::Arrange {
-            strip::contain(&widget);
+        match row.kind {
+            Kind::Arrange => strip::contain(&widget),
+            Kind::Choice => search_in_many(&widget, row.choices.len()),
+            _ => {}
         }
         let widget = widget.whose(&whose).keywords(&keywords).on_change(changed);
         Shown {
@@ -87,5 +90,6 @@ impl Shown {
             .map(|(value, label)| (value.as_str(), label.as_str()))
             .collect();
         self.line.widget.choices(&choices);
+        search_in_many(&self.line.widget, choices.len());
     }
 }

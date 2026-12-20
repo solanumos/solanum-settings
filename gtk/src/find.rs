@@ -4,6 +4,8 @@ use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
 
+const MANY: usize = 12;
+
 fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {
     std::iter::successors(widget.first_child(), |child| child.next_sibling())
 }
@@ -31,6 +33,19 @@ pub fn first<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>) -> Option<T> {
     let widget = widget.upcast_ref::<gtk::Widget>();
     let found = widget.downcast_ref::<T>().cloned();
     found.or_else(|| children(widget).find_map(|child| first(&child)))
+}
+
+pub fn search_in_many(row: &look::Row, count: usize) {
+    let many = count > MANY;
+    let menu = first::<gtk::DropDown>(row).filter(|menu| menu.enables_search() != many);
+    let Some(menu) = menu else {
+        return;
+    };
+    let kind = gtk::StringObject::static_type();
+    let words = gtk::PropertyExpression::new(kind, gtk::Expression::NONE, "string");
+    menu.set_expression(Some(words));
+    menu.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+    menu.set_enable_search(many);
 }
 
 pub fn type_at_once(search: &gtk::SearchEntry) {
