@@ -12,6 +12,7 @@ pub(crate) mod hotspot;
 pub(crate) mod icons;
 pub(crate) mod keyboard;
 pub(crate) mod known;
+pub(crate) mod language;
 pub(crate) mod lock;
 pub(crate) mod mouse;
 pub(crate) mod network;

@@ -6,6 +6,7 @@ use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
 use settings_core::debuggers;
 use settings_core::firewall::{self, ON, PORTS};
+use settings_core::language;
 use settings_core::login;
 use settings_core::network_time;
 use settings_core::root::HELPER;
@@ -36,6 +37,13 @@ fn main() -> ExitCode {
         .describe(
             "Change the time servers",
             "Changing the servers that set the clock needs an administrator",
+        )
+        .verb(language::VERB, language::NAMES, |call| {
+            Ok(language::choose(&call.args[0])?)
+        })
+        .describe(
+            "Change the language for everyone",
+            "Changing the language for everyone needs an administrator",
         )
         .verb("keyboard", LAYOUTS, |call| {
             let variants = call.args.get(1).map(String::as_str);

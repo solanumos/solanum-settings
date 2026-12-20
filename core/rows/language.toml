@@ -1,0 +1,10 @@
+[[row]]
+name = "language.language"
+page = "language"
+section = "Language"
+label = "Language"
+help = "The desktop's and the apps' language, and how dates and numbers are written, for everyone from the next login; changing it needs an administrator"
+keywords = ["locale", "translation", "region", "formats", "lang"]
+kind = "choice"
+whose = "computer"
+own = true

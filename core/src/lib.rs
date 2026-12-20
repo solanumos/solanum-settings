@@ -21,6 +21,7 @@ pub mod job;
 mod json;
 mod kanshi;
 pub mod keys;
+pub mod language;
 mod lights;
 mod lines;
 mod links;

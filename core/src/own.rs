@@ -2,8 +2,8 @@ use crate::job::Call;
 use crate::list::Item;
 use crate::pages::{
     accounts, appearance, apps, bar, bluetooth, capture, clipboard, display, hardware, home,
-    hotspot, icons, keyboard, lock, mouse, network, notifications, phone, power, printers, privacy,
-    proxy, sharing, sound, time, vpn, wallpaper,
+    hotspot, icons, keyboard, language, lock, mouse, network, notifications, phone, power,
+    printers, privacy, proxy, sharing, sound, time, vpn, wallpaper,
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
@@ -25,7 +25,7 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 19] = [
+const ROWS: [&[Own]; 20] = [
     accounts::ROWS,
     appearance::ROWS,
     icons::ROWS,
@@ -39,6 +39,7 @@ const ROWS: [&[Own]; 19] = [
     bluetooth::ROWS,
     power::ROWS,
     keyboard::ROWS,
+    language::ROWS,
     mouse::ROWS,
     lock::ROWS,
     notifications::ROWS,

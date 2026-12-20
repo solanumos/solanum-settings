@@ -22,7 +22,7 @@ accounts	Accounts	You	Your name and password, your fingerprints and security key
 privacy	Privacy and security	You	The firewall, the ports open on networks you trust, debuggers, and what's kept	Firewall|Debuggers|What's kept
 sharing	Sharing	You	Sharing this computer's printers on networks you trust, and the SSH server	Printers|SSH
 time	Date and time	You	The time zone, automatic time and its servers, and your location
-language	Language and region	You	The language, how dates and numbers are written, typing other scripts, and spelling
+language	Language and region	You	The language, and how dates and numbers are written	Language
 accessibility	Accessibility	You	Text and pointer size, the screen reader, reading aloud, finding the pointer, and the on-screen keyboard
 focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime
 updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history
