@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
+use crate::here::on_path;
 use crate::own::Own;
 use crate::pages::appearance::INTERFACE;
 use crate::{data, lines, live, outside};
@@ -18,21 +19,21 @@ const TELL: &str = "exec dbus-update-activation-environment --systemd XCURSOR_TH
 pub const ROWS: &[Own] = &[
     Own {
         name: "appearance.icons",
-        here: || !sets(has_icons).is_empty(),
+        here: || on_path("gsettings"),
         get: || outside::gsettings(INTERFACE, ICONS),
         set: |name| outside::set_words(INTERFACE, ICONS, name),
         choices: Some(icons),
     },
     Own {
         name: "appearance.cursor",
-        here: || !sets(has_cursors).is_empty(),
+        here: || shown().is_ok(),
         get: || shown().map(|(name, _)| name),
         set: |name| point(name, &shown()?.1),
         choices: Some(cursors),
     },
     Own {
         name: "appearance.cursor-size",
-        here: || !sets(has_cursors).is_empty(),
+        here: || shown().is_ok(),
         get: || shown().map(|(_, size)| size),
         set: |size| point(&shown()?.0, size),
         choices: None,
