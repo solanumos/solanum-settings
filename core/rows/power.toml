@@ -100,6 +100,7 @@ own = true
 name = "power.graph"
 page = "power"
 section = "Charge"
+after = "power.batteries"
 label = "The graph shows"
 help = "How far back the bars go"
 keywords = ["history", "charge"]

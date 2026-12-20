@@ -86,6 +86,31 @@ impl<'a> Part<'a> {
             Part::List(list) => &list.section,
         }
     }
+
+    fn after(&self) -> &'a str {
+        match self {
+            Part::Row(row) => &row.after,
+            Part::List(list) => &list.after,
+        }
+    }
+}
+
+fn follow(mut parts: Vec<Part<'_>>) -> Vec<Part<'_>> {
+    let all = parts.clone();
+    for part in all {
+        if part.after().is_empty() {
+            continue;
+        }
+        let at = |name: &str| parts.iter().position(|each| each.name() == name);
+        let (Some(from), Some(to)) = (at(part.name()), at(part.after())) else {
+            continue;
+        };
+        if parts[to].section() == part.section() {
+            parts.remove(from);
+            parts.insert(to + usize::from(to < from), part);
+        }
+    }
+    parts
 }
 
 impl Settings {
@@ -160,7 +185,7 @@ impl Settings {
         };
         let mut order: Vec<usize> = (0..parts.len()).collect();
         order.sort_by_key(|&at| (place(&parts[at]), at));
-        order.into_iter().map(|at| parts[at]).collect()
+        follow(order.into_iter().map(|at| parts[at]).collect())
     }
 
     pub fn named(&self, page: &str, word: &str) -> Option<Part<'_>> {

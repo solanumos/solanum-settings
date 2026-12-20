@@ -55,6 +55,8 @@ pub struct Row {
     pub page: String,
     #[serde(default)]
     pub section: String,
+    #[serde(default)]
+    pub after: String,
     pub label: String,
     pub help: String,
     #[serde(default)]
