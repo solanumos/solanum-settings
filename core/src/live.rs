@@ -22,20 +22,19 @@ fn lines(row: &Row, value: &str, put: &str) -> Vec<String> {
         .collect()
 }
 
-fn reload(row: &Row) -> Result<(), String> {
-    for name in &row.reload {
-        let path = paths::reload_d().join(name);
-        if !path.is_file() {
-            continue;
-        }
-        let output = Limit::secs(60)
-            .capture(&path.to_string_lossy(), &[] as &[&str])
-            .map_err(|error| t("reload.d/%s didn't run: %s", &[name, &error]))?;
-        if !output.ok() {
-            return Err(t("reload.d/%s failed: %s", &[name, &output.errors()]));
-        }
+pub fn reload(name: &str) -> Result<(), String> {
+    let path = paths::reload_d().join(name);
+    if !path.is_file() {
+        return Ok(());
     }
-    Ok(())
+    let output = Limit::secs(60)
+        .capture(&path.to_string_lossy(), &[] as &[&str])
+        .map_err(|error| t("reload.d/%s didn't run: %s", &[&name, &error]))?;
+    if output.ok() {
+        Ok(())
+    } else {
+        Err(t("reload.d/%s failed: %s", &[&name, &output.errors()]))
+    }
 }
 
 pub fn saved(done: Result<(), String>) -> Result<(), String> {
@@ -50,7 +49,7 @@ pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
 fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
     let mut lines = lines(row, value, put);
     if lines.is_empty() && in_sway() {
-        return reload(row);
+        return row.reload.iter().try_for_each(|name| reload(name));
     }
     if lines.iter().any(|line| line.starts_with(POINTERS)) {
         lines.extend(mouse::own_lines());
