@@ -1,12 +1,20 @@
+use solanum_common::run::Limit;
 use solanum_common::words::t;
+use solanum_common::{fs, paths};
 
 use crate::audio::{self, Device, Way};
 use crate::here::on_path;
+use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::values::{NO, YES};
-use crate::words;
+use crate::{outside, tones, words};
 
+const PLAY: &str = "pw-play";
+const RECORD: &str = "pw-record";
+const LISTEN: &str = "4";
+const MINUTE: u64 = 60;
+const TIMED_OUT: i32 = 124;
 pub const ROWS: &[Own] = &[
     Own {
         name: "sound.volume",
@@ -43,13 +51,19 @@ pub const LISTS: &[Live] = &[
         name: "sound.outputs",
         here: heard,
         read: || items(Way::Out),
-        act: |call| Way::Out.choose(call.item),
+        act: |call| match call.action {
+            "test" => play_sides(call),
+            _ => Way::Out.choose(call.item),
+        },
     },
     Live {
         name: "sound.inputs",
         here: heard,
         read: || items(Way::In),
-        act: |call| Way::In.choose(call.item),
+        act: |call| match call.action {
+            "test" => listen(call),
+            _ => Way::In.choose(call.item),
+        },
     },
 ];
 
@@ -81,4 +95,48 @@ fn item(device: &Device) -> Item {
 
 fn items(way: Way) -> Result<Vec<Item>, String> {
     Ok(way.devices()?.iter().map(item).collect())
+}
+
+fn play(file: &str) -> Result<(), String> {
+    outside::run_within(MINUTE, PLAY, &[file]).map(drop)
+}
+
+fn play_sides(call: &Call) -> Result<(), String> {
+    call.busy(&t("The left speaker, then the right", &[]));
+    let folder = paths::cache();
+    let file = folder.join("left-then-right.wav");
+    if !file.is_file() {
+        std::fs::create_dir_all(&folder)
+            .and_then(|()| fs::write(&file, &tones::left_then_right()))
+            .map_err(|error| t("%s couldn't be changed: %s", &[&file.display(), &error]))?;
+    }
+    play(&file.to_string_lossy())
+}
+
+fn record(file: &str) -> Result<(), String> {
+    let output = Limit::secs(MINUTE)
+        .capture("timeout", &["--signal=INT", LISTEN, RECORD, file])
+        .map_err(|error| t("%s didn't run: %s", &[&RECORD, &error]))?;
+    match output.code {
+        Some(0 | TIMED_OUT) => Ok(()),
+        _ => Err(outside::why(RECORD, &output)),
+    }
+}
+
+fn listen(call: &Call) -> Result<(), String> {
+    let file = paths::runtime().join(format!("microphone-{}.wav", std::process::id()));
+    let folder = file.parent().map_or(Ok(()), std::fs::create_dir_all);
+    folder.map_err(|error| t("%s couldn't be changed: %s", &[&file.display(), &error]))?;
+    let name = file.to_string_lossy();
+    call.busy(&t(
+        "Speak now: you'll hear these %s seconds again",
+        &[&LISTEN],
+    ));
+    let recorded = record(&name);
+    let played = recorded.and_then(|()| {
+        call.busy(&t("Playing it back", &[]));
+        play(&name)
+    });
+    let _ = std::fs::remove_file(&file);
+    played
 }

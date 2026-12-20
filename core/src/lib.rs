@@ -29,6 +29,7 @@ pub mod root;
 pub mod row;
 pub mod steps;
 mod themes;
+mod tones;
 mod units;
 mod value;
 mod values;

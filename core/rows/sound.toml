@@ -27,11 +27,16 @@ name = "sound.outputs"
 page = "sound"
 section = "Speakers"
 label = "Speakers and headphones"
-help = "Where sound plays"
+help = "Where sound plays; the test plays a note on the left, then on the right"
 keywords = ["output", "device", "hdmi", "bluetooth", "test"]
 empty = "None found"
 every = 3
 own = true
+
+[[list.action]]
+name = "test"
+label = "Test"
+whole = true
 
 [[row]]
 name = "sound.microphone"
@@ -62,11 +67,16 @@ name = "sound.inputs"
 page = "sound"
 section = "Microphone"
 label = "Microphones"
-help = "What apps hear"
+help = "What apps hear; the test records four seconds and plays them back, and keeps nothing"
 keywords = ["input", "device", "headset", "test", "record"]
 empty = "None found"
 every = 3
 own = true
+
+[[list.action]]
+name = "test"
+label = "Test"
+whole = true
 
 [[row]]
 name = "sound.push-to-talk"
