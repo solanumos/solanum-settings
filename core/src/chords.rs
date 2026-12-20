@@ -227,8 +227,7 @@ pub fn here() -> bool {
     config().is_file()
 }
 
-fn read_by_sway(more: &[&str]) -> Option<String> {
-    let config = config();
+fn read_by_sway(config: &Path, more: &[&str]) -> Option<String> {
     let config = config.to_string_lossy();
     let output = Limit::secs(PATIENCE)
         .most(LOG)
@@ -238,20 +237,24 @@ fn read_by_sway(more: &[&str]) -> Option<String> {
     Some(output.ok()?.errors())
 }
 
-fn refused(after: usize) -> Option<String> {
-    let mine = std::fs::canonicalize(paths::yours(FILE)).ok()?;
-    let mine = format!(" ({})", mine.display());
-    read_by_sway(&[])?.lines().find_map(|line| {
-        let (_, said) = line.split_once("Error on line ")?;
-        let (number, said) = said.strip_suffix(&mine)?.split_once(' ')?;
-        let new = number.parse().is_ok_and(|number: usize| number > after);
-        let (_, why) = said.rsplit_once("': ").filter(|_| new)?;
+fn refused(block: &str) -> Option<String> {
+    let name = format!("settings/keys.{}", std::process::id());
+    let trial = paths::runtime().join(name);
+    std::fs::create_dir_all(trial.parent()?).ok()?;
+    let text = format!("include {}\n{block}", config().display());
+    let log = fs::write(&trial, text.as_bytes());
+    let log = log.ok().and_then(|()| read_by_sway(&trial, &[]));
+    let _ = std::fs::remove_file(&trial);
+    let mine = format!(" ({})", trial.display());
+    log?.lines().find_map(|line| {
+        let (_, said) = line.strip_suffix(&mine)?.split_once("Error on line ")?;
+        let (_, why) = said.rsplit_once("': ")?;
         Some(why.to_string())
     })
 }
 
 fn written(binding: &Binding) -> Option<Written> {
-    let log = read_by_sway(&["-d"])?;
+    let log = read_by_sway(&config(), &["-d"])?;
     let mine = std::fs::canonicalize(paths::yours(FILE)).ok();
     let later = match mine {
         Some(_) => Vec::new(),
@@ -298,6 +301,9 @@ fn reload() -> Result<(), String> {
 }
 
 fn append(block: &str) -> Result<(), String> {
+    if let Some(why) = refused(block) {
+        return Err(t("Sway can't take that: %s", &[&why]));
+    }
     let before = text()?;
     let gap = if before.is_empty() || before.ends_with('\n') {
         ""
@@ -305,10 +311,6 @@ fn append(block: &str) -> Result<(), String> {
         "\n"
     };
     write(&format!("{before}{gap}{block}"))?;
-    if let Some(why) = refused(before.lines().count()) {
-        write(&before)?;
-        return Err(t("Sway can't take that: %s", &[&why]));
-    }
     reload()
 }
 
