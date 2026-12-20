@@ -121,6 +121,10 @@ pub fn sign_in(call: &Call, name: &str) -> Result<(), String> {
     steps(call, &args)
 }
 
+pub fn join_hidden(call: &Call) -> Result<(), String> {
+    steps(call, &["hidden", call.text, "--events"])
+}
+
 pub fn act(call: &Call, id: &str) -> Result<(), String> {
     if call.action == "code" {
         return code(call, id);

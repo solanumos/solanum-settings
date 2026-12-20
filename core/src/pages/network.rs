@@ -9,7 +9,6 @@ use crate::list::{Action, Item};
 use crate::network::{Net, why};
 use crate::own::{Live, Own};
 use crate::pages::known;
-use crate::question::Asks;
 use crate::values::{NO, YES};
 
 const MANAGER: &str = "/usr/sbin/NetworkManager";
@@ -188,21 +187,9 @@ fn edit() -> Result<(), String> {
         .map_err(|error| t("%s didn't start: %s", &[&EDITOR, &error]))
 }
 
-fn join_hidden(call: &Call) -> Result<(), String> {
-    let question = t(
-        "The password for %s, or nothing if it has none",
-        &[&call.text],
-    );
-    let Some(password) = call.ask(Asks::Password, &question, &[]) else {
-        return Ok(());
-    };
-    call.busy(&t("Joining", &[]));
-    Net::asking()?.join_hidden(call.text, &password)
-}
-
 fn act_on_network(call: &Call) -> Result<(), String> {
     match call.action {
-        "hidden" => return join_hidden(call),
+        "hidden" => return known::join_hidden(call),
         "sign-in" => return known::sign_in(call, call.item),
         "edit" => return edit(),
         _ => {}

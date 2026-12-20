@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use solanum_common::bus::Bus;
 use solanum_common::bus::network::{Device, Kind, Network, NetworkManager, Saved};
-use solanum_common::bus::zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use solanum_common::bus::zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue};
 use solanum_common::words::t;
 
 use crate::buses;
@@ -16,8 +16,6 @@ const PATH: &str = "/org/freedesktop/NetworkManager";
 const DEVICE: &str = "org.freedesktop.NetworkManager.Device";
 const ACTIVE: &str = "org.freedesktop.NetworkManager.Connection.Active";
 const ADDRESSES: &str = "org.freedesktop.NetworkManager.IP4Config";
-const WIFI: &str = "802-11-wireless";
-const SECURITY: &str = "802-11-wireless-security";
 const ANY: &str = "/";
 const UP: u32 = 2;
 const DOWN: u32 = 4;
@@ -25,9 +23,6 @@ const UNPLUGGED: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_millis(250);
 const BETWEEN: Duration = Duration::from_secs(20);
-const LONGEST: usize = 32;
-
-type Settings<'a> = HashMap<&'a str, HashMap<&'a str, Value<'a>>>;
 
 pub struct Net {
     bus: Bus,
@@ -173,50 +168,5 @@ impl Net {
                 &(object(active)?,),
             )
             .map_err(|error| why(&error))
-    }
-
-    pub fn join_hidden(&self, ssid: &str, password: &str) -> Result<(), String> {
-        if ssid.is_empty() || ssid.len() > LONGEST {
-            return Err(t("A network's name has 1 to %s bytes", &[&LONGEST]));
-        }
-        let device = self.adapter()?;
-        let mut settings: Settings = HashMap::new();
-        settings.insert(
-            "connection",
-            HashMap::from([("id", Value::from(ssid)), ("type", Value::from(WIFI))]),
-        );
-        settings.insert(
-            WIFI,
-            HashMap::from([
-                ("ssid", Value::from(ssid.as_bytes().to_vec())),
-                ("hidden", Value::from(true)),
-            ]),
-        );
-        if !password.is_empty() {
-            settings.insert(
-                SECURITY,
-                HashMap::from([
-                    ("key-mgmt", Value::from("wpa-psk")),
-                    ("psk", Value::from(password)),
-                ]),
-            );
-        }
-        let wanted = (settings, object(&device.path)?, object(ANY)?);
-        let made: (OwnedObjectPath, OwnedObjectPath) = self
-            .bus
-            .call(SERVICE, PATH, SERVICE, "AddAndActivateConnection", &wanted)
-            .map_err(|error| why(&error))?;
-        let (saved, active) = made;
-        self.settle(active.as_str(), ssid).map_err(|_| {
-            let gone = self.saved().unwrap_or_default();
-            let gone = gone.iter().find(|each| each.path == saved.as_str());
-            if let Some(gone) = gone {
-                let _ = self.manager.forget(gone);
-            }
-            t(
-                "%s didn't connect: check its name and its password; it wasn't saved",
-                &[&ssid],
-            )
-        })
     }
 }

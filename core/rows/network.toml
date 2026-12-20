@@ -35,6 +35,7 @@ label = "Join a hidden one"
 whole = true
 asks = "text"
 question = "The hidden network's name, letter for letter"
+needs = ["/usr/bin/solanum-wifi"]
 
 [[list]]
 name = "network.saved"
