@@ -36,6 +36,7 @@ const OWN: &[(&str, &str)] = &[
     ("privacy", include_str!("../rows/privacy.toml")),
     ("screen-saver", include_str!("../rows/screen-saver.toml")),
     ("settings", include_str!("../rows/settings.toml")),
+    ("sharing", include_str!("../rows/sharing.toml")),
     ("sound", include_str!("../rows/sound.toml")),
     ("wallpaper", include_str!("../rows/wallpaper.toml")),
 ];

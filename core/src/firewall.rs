@@ -15,7 +15,8 @@ pub const PORTS: &str =
     r"(?:[0-9]{1,5}(?::[0-9]{1,5})?/(?:tcp|udp)(?: [0-9]{1,5}(?::[0-9]{1,5})?/(?:tcp|udp)){0,31})?";
 const PROGRAM: &str = "/usr/sbin/ufw";
 const CONF: &str = "/etc/ufw/ufw.conf";
-const TRUSTED: &str = "/etc/solanum/trusted.d/open";
+const TRUSTED: &str = "/etc/solanum/trusted.d";
+const OPENED: &str = "open";
 const REFRESH: &str = "/usr/lib/solanum/trust-refresh";
 const MOST: u64 = 64 * 1024;
 const PATIENCE: u64 = 60;
@@ -61,7 +62,7 @@ pub fn turn(on: &str) -> Result<(), String> {
 }
 
 pub fn ports() -> Result<String, String> {
-    let text = read(TRUSTED)?;
+    let text = read(&format!("{TRUSTED}/{OPENED}"))?;
     Ok(text.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
@@ -86,6 +87,26 @@ pub fn ports_ok(words: &str) -> Result<(), String> {
         .try_for_each(port_ok)
 }
 
+pub fn trust(name: &str, words: &str) -> Result<(), String> {
+    let path = Path::new(TRUSTED).join(name);
+    let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&path.display(), &error]);
+    if words.is_empty() {
+        match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(failed(error)),
+            _ => {}
+        }
+    } else {
+        let text = format!("{words}\n");
+        std::fs::create_dir_all(TRUSTED)
+            .and_then(|()| fs::install(&path, text.as_bytes(), 0o644))
+            .map_err(failed)?;
+    }
+    match Path::new(REFRESH).exists() {
+        true => run(REFRESH, &[]),
+        false => Ok(()),
+    }
+}
+
 pub fn open(words: &str) -> Result<(), String> {
     ports_ok(words)?;
     if !Path::new(REFRESH).exists() {
@@ -93,20 +114,5 @@ pub fn open(words: &str) -> Result<(), String> {
         return Err(t(words, &[]));
     }
     let words: Vec<&str> = words.split_whitespace().collect();
-    let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&TRUSTED, &error]);
-    if words.is_empty() {
-        match std::fs::remove_file(TRUSTED) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(failed(error)),
-            _ => {}
-        }
-    } else {
-        let text = format!("{}\n", words.join(" "));
-        let folder = Path::new(TRUSTED)
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all);
-        folder
-            .and_then(|()| fs::install(Path::new(TRUSTED), text.as_bytes(), 0o644))
-            .map_err(failed)?;
-    }
-    run(REFRESH, &[])
+    trust(OPENED, &words.join(" "))
 }

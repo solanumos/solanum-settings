@@ -21,6 +21,7 @@ pub(crate) mod power;
 pub(crate) mod printers;
 pub(crate) mod privacy;
 pub(crate) mod proxy;
+pub(crate) mod sharing;
 pub(crate) mod sound;
 pub(crate) mod time;
 pub(crate) mod vpn;

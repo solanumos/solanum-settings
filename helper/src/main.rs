@@ -8,6 +8,7 @@ use settings_core::firewall::{self, ON, PORTS};
 use settings_core::login;
 use settings_core::network_time;
 use settings_core::root::HELPER;
+use settings_core::sharing;
 use settings_core::time_servers;
 use settings_core::u2f::{self, KEYS};
 use solanum_common::privilege::Helper;
@@ -93,6 +94,13 @@ fn main() -> ExitCode {
         .describe(
             "Open ports on networks you trust",
             "Opening ports in the firewall needs an administrator",
+        )
+        .verb(sharing::PRINTERS, sharing::ON, |call| {
+            Ok(sharing::share_printers(&call.args[0])?)
+        })
+        .describe(
+            "Share the printers, or stop",
+            "Sharing this computer's printers needs an administrator",
         )
         .group("accounts")
         .verb(account::VERB, account::NAMES, |call| {

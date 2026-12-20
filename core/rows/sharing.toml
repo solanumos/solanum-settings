@@ -1,0 +1,10 @@
+[[row]]
+name = "sharing.printers"
+page = "sharing"
+section = "Printers"
+label = "Share your printers"
+help = "Others on networks you trust can print on this computer's printers; changing it needs an administrator"
+keywords = ["printer sharing", "cups", "share", "print server", "network printer"]
+kind = "toggle"
+whose = "computer"
+own = true
