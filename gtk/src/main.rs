@@ -1,3 +1,4 @@
+mod front;
 mod notice;
 mod rows;
 mod sheet;
@@ -93,7 +94,8 @@ fn place(args: Vec<OsString>) -> Result<Place, String> {
 }
 
 fn show(app: &gtk::Application, place: &Place) {
-    let window = open().unwrap_or_else(|| {
+    let before = open();
+    let window = before.clone().unwrap_or_else(|| {
         let window = Window::open(app);
         OPEN.with(|open| open.replace(Some(window.clone())));
         window
@@ -102,6 +104,9 @@ fn show(app: &gtk::Application, place: &Place) {
         window.go(page, place.row.as_deref());
     }
     window.present();
+    if before.is_some() {
+        front::come();
+    }
 }
 
 fn main() -> glib::ExitCode {
