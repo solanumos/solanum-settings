@@ -7,7 +7,7 @@ use crate::here::on_path;
 use crate::own::Own;
 use crate::{outside, themes};
 
-const INTERFACE: &str = "org.gnome.desktop.interface";
+pub const INTERFACE: &str = "org.gnome.desktop.interface";
 const USUAL: &str = "usual";
 const SIZE: &str = "11";
 const APPS: &str = "font-name";

@@ -192,3 +192,56 @@ label = "Medium"
 [[row.choice]]
 value = "full"
 label = "Full"
+
+[[row]]
+name = "appearance.icons"
+page = "appearance"
+section = "Icons and cursor"
+label = "Icons"
+help = "The icons of GTK apps; a theme that brings its own icons puts them back when it's chosen"
+keywords = ["icon theme", "pictures"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.cursor"
+page = "appearance"
+section = "Icons and cursor"
+label = "Cursor"
+help = "The pointer's look; an open app may keep the old one until you open it again"
+keywords = ["pointer", "mouse", "arrow"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.cursor-size"
+page = "appearance"
+section = "Icons and cursor"
+label = "Cursor size"
+help = "How big the pointer is"
+keywords = ["pointer", "mouse", "larger", "big"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "16"
+label = "Small"
+
+[[row.choice]]
+value = "24"
+label = "Normal"
+
+[[row.choice]]
+value = "32"
+label = "Large"
+
+[[row.choice]]
+value = "48"
+label = "Larger"
+
+[[row.choice]]
+value = "64"
+label = "Largest"

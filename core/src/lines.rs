@@ -1,4 +1,5 @@
 use std::io;
+use std::path::Path;
 
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
@@ -15,10 +16,21 @@ fn ours(each: &str, line: &str) -> Option<String> {
     Some(value.to_string())
 }
 
-pub fn value(file: &str, lines: &str) -> Option<String> {
-    let text = fs::read_text(&paths::yours(file), MOST).ok()?;
+fn last(path: &Path, lines: &str) -> Option<String> {
+    let text = fs::read_text(path, MOST).ok()?;
     let line = lines.lines().next()?;
     text.lines().rev().find_map(|each| ours(each, line))
+}
+
+pub fn value(file: &str, lines: &str) -> Option<String> {
+    last(&paths::yours(file), lines)
+}
+
+pub fn shipped(lines: &str) -> Option<String> {
+    let entries = std::fs::read_dir(paths::sway_d()).ok()?;
+    let mut files: Vec<_> = entries.flatten().map(|entry| entry.path()).collect();
+    files.sort();
+    files.iter().rev().find_map(|path| last(path, lines))
 }
 
 pub fn set(file: &str, own: &str, value: &str) -> Result<(), String> {
