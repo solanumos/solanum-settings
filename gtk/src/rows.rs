@@ -73,4 +73,17 @@ impl Shown {
         let unread = value.as_ref().err().map_or("", String::as_str);
         self.line.unread(unread);
     }
+
+    pub fn same(&self, choices: &[Choice]) -> bool {
+        pairs(&self.row.choices) == pairs(choices)
+    }
+
+    pub fn offer(&self, choices: &[Choice]) {
+        let pairs = pairs(choices);
+        let choices: Vec<(&str, &str)> = pairs
+            .iter()
+            .map(|(value, label)| (value.as_str(), label.as_str()))
+            .collect();
+        self.line.widget.choices(&choices);
+    }
 }

@@ -6,10 +6,11 @@ use solanum_common::status::Status;
 
 pub struct Line {
     pub widget: look::Row,
-    help: String,
+    help: RefCell<String>,
     said: RefCell<String>,
     failed: RefCell<String>,
     unread: RefCell<String>,
+    mark: Cell<Option<Status>>,
     waiting: Cell<bool>,
 }
 
@@ -17,10 +18,11 @@ impl Line {
     pub fn new(widget: look::Row, help: &str) -> Line {
         let line = Line {
             widget,
-            help: help.to_string(),
+            help: RefCell::new(help.to_string()),
             said: RefCell::default(),
             failed: RefCell::default(),
             unread: RefCell::default(),
+            mark: Cell::new(None),
             waiting: Cell::new(false),
         };
         line.tell();
@@ -35,13 +37,13 @@ impl Line {
             (true, _) if !said.is_empty() => said.clone(),
             (_, true) => self.failed.borrow().clone(),
             _ if !unread.is_empty() => unread.clone(),
-            _ => self.help.clone(),
+            _ => self.help.borrow().clone(),
         };
         self.widget.clone().help(&words);
         self.widget.status(match (waiting, failed) {
             (true, _) => Some(Status::Running),
             (_, true) => Some(Status::Fail),
-            _ => None,
+            _ => self.mark.get(),
         });
     }
 
@@ -55,8 +57,22 @@ impl Line {
         self.widget.has_focus() || self.widget.focus_child().is_some()
     }
 
+    pub fn describe(&self, help: &str) {
+        self.keep(&self.help, help);
+    }
+
+    pub fn mark(&self, mark: Option<Status>) {
+        if self.mark.replace(mark) != mark {
+            self.tell();
+        }
+    }
+
     pub fn unread(&self, why: &str) {
         self.keep(&self.unread, why);
+    }
+
+    pub fn waits(&self) -> bool {
+        self.waiting.get()
     }
 
     pub fn wait(&self, words: &str) {

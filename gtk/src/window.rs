@@ -3,17 +3,23 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
+use settings_core::Part;
 use settings_core::job::Key;
 use settings_core::keys::{self, Hint};
+use settings_core::list::{Action, Item, List};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
-use settings_core::row::{Kind, Row};
+use settings_core::row::{Choice, Kind, Row};
+use solanum_common::events::{Event, Kind as Said};
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
 
+use crate::ask::ask;
+use crate::items::Listed;
+use crate::line::Line;
 use crate::notice::Notice;
 use crate::rows::Shown;
 use crate::sheet;
@@ -27,15 +33,21 @@ pub struct Window {
     frame: Frame,
     notice: Notice,
     model: Model,
-    shown: RefCell<HashMap<String, Rc<Shown>>>,
+    rows: RefCell<HashMap<String, Rc<Shown>>>,
+    lists: RefCell<HashMap<String, Rc<Listed>>>,
+    values: RefCell<HashMap<String, String>>,
     leaving: Cell<bool>,
 }
 
-fn words(rows: &[&Row]) -> Vec<String> {
+fn words(parts: &[Part]) -> Vec<String> {
     let mut words = Vec::new();
-    for row in rows {
-        words.push(t(&row.label, &[]));
-        words.extend(row.keywords.iter().cloned());
+    for part in parts {
+        let (label, keywords) = match part {
+            Part::Row(row) => (&row.label, &row.keywords),
+            Part::List(list) => (&list.label, &list.keywords),
+        };
+        words.push(t(label, &[]));
+        words.extend(keywords.iter().cloned());
     }
     words
 }
@@ -47,6 +59,15 @@ fn sidebar(widget: &gtk::Widget) -> Option<gtk::ListBox> {
     }
     std::iter::successors(widget.first_child(), |child| child.next_sibling())
         .find_map(|child| sidebar(&child))
+}
+
+fn doing(event: &Event) -> String {
+    match event.kind {
+        Said::Progress if event.total > 0 => {
+            t("%s, %s of %s", &[&event.text, &event.done, &event.total])
+        }
+        _ => event.text.clone(),
+    }
 }
 
 impl Window {
@@ -66,7 +87,9 @@ impl Window {
             frame: Frame::new(),
             notice: Notice::new(),
             model,
-            shown: RefCell::default(),
+            rows: RefCell::default(),
+            lists: RefCell::default(),
+            values: RefCell::default(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -81,10 +104,8 @@ impl Window {
 
     fn fill(self: &Rc<Self>) {
         for page in pages::all() {
-            let rows = self.model.settings().rows.iter();
-            let rows: Vec<&Row> = rows.filter(|row| row.page == page.id).collect();
-            if !rows.is_empty() {
-                self.page(&page, &rows);
+            if self.model.settings().shows(page.id) {
+                self.page(&page);
             }
         }
         if let Some(list) = sidebar(self.frame.widget().upcast_ref()) {
@@ -105,7 +126,28 @@ impl Window {
         self.frame.hints(widget, &pairs);
     }
 
-    fn page(self: &Rc<Self>, page: &Page, rows: &[&Row]) {
+    fn item_hints(&self, line: &Line, actions: &[Action]) {
+        let first = actions.first().map(|action| action.label.to_lowercase());
+        let more = t("more", &[]);
+        let [go, _, keys] = keys::hints(Kind::Button) else {
+            return;
+        };
+        let mut pairs = vec![(go.0, t(go.1, &[]))];
+        if let Some(first) = first {
+            pairs.push(("Enter", first));
+        }
+        if actions.len() > 1 {
+            pairs.push(("Space", more));
+        }
+        pairs.push((keys.0, t(keys.1, &[])));
+        let pairs: Vec<(&str, &str)> = pairs
+            .iter()
+            .map(|(keys, word)| (*keys, word.as_str()))
+            .collect();
+        self.frame.hints(&line.widget, &pairs);
+    }
+
+    fn page(self: &Rc<Self>, page: &Page) {
         let group = if page.group == page.label {
             String::new()
         } else {
@@ -115,7 +157,7 @@ impl Window {
         let sheet = self
             .frame
             .page(page.id, &t(page.label, &[]), &t(page.help, &[]));
-        let words = words(rows);
+        let words = words(&self.model.settings().parts(page.id));
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
         let window = Rc::downgrade(self);
         sheet.later(&words, move |sheet| {
@@ -127,27 +169,54 @@ impl Window {
 
     fn build(self: &Rc<Self>, sheet: &look::Page) {
         let mut section = "";
-        for row in self
-            .model
-            .settings()
-            .rows
-            .iter()
-            .filter(|row| row.page == sheet.id())
-        {
-            if row.section != section {
-                section = &row.section;
+        for part in self.model.settings().parts(sheet.id()) {
+            if part.section() != section {
+                section = part.section();
                 sheet.heading(&t(section, &[]));
             }
-            let window = Rc::downgrade(self);
-            let name = row.name.clone();
-            let shown = Shown::new(row, move |value| changed(&window, &name, value));
-            sheet.add(&shown.line.widget);
-            self.hints(&shown.line.widget, keys::hints(row.kind));
-            self.shown
-                .borrow_mut()
-                .insert(row.name.clone(), Rc::new(shown));
+            match part {
+                Part::Row(row) => {
+                    let shown = self.row(row);
+                    sheet.add(&shown.line.widget);
+                }
+                Part::List(list) => self.list(list, sheet),
+            }
         }
+        self.fit();
         self.model.look(sheet.id());
+    }
+
+    fn row(self: &Rc<Self>, row: &Row) -> Rc<Shown> {
+        let window = Rc::downgrade(self);
+        let name = row.name.clone();
+        let shown = Rc::new(Shown::new(row, move |value| changed(&window, &name, value)));
+        self.hints(&shown.line.widget, keys::hints(row.kind));
+        let name = row.name.clone();
+        self.rows.borrow_mut().insert(name, shown.clone());
+        shown
+    }
+
+    fn list(self: &Rc<Self>, list: &List, sheet: &look::Page) {
+        let window = Rc::downgrade(self);
+        let name = list.name.clone();
+        let listed = Listed::new(
+            list,
+            sheet,
+            Rc::new(move |id, more| pressed(&window, &name, id, more)),
+        );
+        self.item_hints(listed.head(), &list.whole());
+        let name = list.name.clone();
+        self.lists.borrow_mut().insert(name, Rc::new(listed));
+    }
+
+    fn fit(&self) {
+        let values = self.values.borrow();
+        for shown in self.rows.borrow().values() {
+            let fits = shown.row.fitting(|name| values.get(name).cloned());
+            if shown.line.widget.get_visible() != fits {
+                shown.line.widget.set_visible(fits);
+            }
+        }
     }
 
     fn listen(self: &Rc<Self>) {
@@ -159,14 +228,8 @@ impl Window {
             }
         });
         let window = Rc::downgrade(self);
-        self.window.connect_close_request(move |shown| {
-            let working = |window: &Rc<Window>| window.model.working();
-            let window = window.upgrade().filter(working);
-            if let Some(window) = &window {
-                window.leaving.set(true);
-                shown.set_visible(false);
-            }
-            glib::Propagation::from(window.is_some())
+        self.window.connect_close_request(move |_| {
+            glib::Propagation::from(window.upgrade().is_some_and(|window| window.stays()))
         });
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -178,62 +241,208 @@ impl Window {
         self.window.add_controller(keys);
         let window = Rc::downgrade(self);
         self.window.connect_is_active_notify(move |active| {
-            if let Some(window) = window.upgrade().filter(|_| active.is_active()) {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            if active.is_active() {
                 window.model.look(&window.frame.current());
+            } else {
+                window.model.rest();
             }
         });
     }
 
-    fn named(&self, name: &str) -> Option<Rc<Shown>> {
-        self.shown.borrow().get(name).cloned()
+    fn stays(&self) -> bool {
+        let working = self.model.working();
+        if working {
+            self.leaving.set(true);
+            self.window.set_visible(false);
+        }
+        working
     }
 
-    fn told(&self, told: Told) {
+    fn line(&self, key: &Key) -> Option<(Rc<Line>, String)> {
+        match key {
+            Key::Row(name) => {
+                let shown = self.rows.borrow().get(name).cloned()?;
+                Some((shown.line.clone(), shown.row.page.clone()))
+            }
+            Key::Item(list, id) => {
+                let listed = self.lists.borrow().get(list).cloned()?;
+                Some((listed.line(id)?, listed.list.page.clone()))
+            }
+        }
+    }
+
+    fn label(&self, key: &Key) -> String {
+        let line = self.line(key);
+        line.map_or(String::new(), |(line, _)| line.widget.label())
+    }
+
+    fn told(self: &Rc<Self>, told: Told) {
         match told {
-            Told::Value(name, value) => {
-                let key = Key::Row(name.clone());
-                let shown = self.named(&name).filter(|_| !self.model.busy(&key));
-                if let Some(shown) = shown {
-                    shown.read(&value);
+            Told::Options(name, choices) => self.offered(&name, &choices),
+            Told::Value(name, value) => self.read(&name, &value),
+            Told::Items(name, items) => {
+                let listed = self.lists.borrow().get(&name).cloned();
+                for (line, item) in listed.iter().flat_map(|listed| listed.show(&items)) {
+                    self.item_hints(&line, &item.actions);
                 }
             }
-            Told::Done(Key::Row(name), done) => {
-                let Some(shown) = self.named(&name) else {
-                    return;
-                };
-                let why = done.err().unwrap_or_default();
-                shown.line.end(&why);
-                if !why.is_empty() && !shown.line.widget.is_mapped() {
-                    self.notice.say(&shown.line.widget.label(), &why);
-                }
-                if !why.is_empty() {
-                    log::warn(format_args!("{name}: {why}"));
-                }
-                if self.leaving.get() && !self.model.working() {
-                    self.window.destroy();
-                }
+            Told::Said(key, event) => self.heard(&key, &event),
+            Told::Asked(key, event) => {
+                let (window, own) = (self.clone(), key.clone());
+                ask(&self.window, &event, move |answer| {
+                    window.model.answer(&own, answer);
+                });
             }
-            _ => {}
+            Told::Done(key, done) => self.done(&key, &done),
+        }
+    }
+
+    fn read(&self, name: &str, value: &Result<String, String>) {
+        let shown = self.rows.borrow().get(name).cloned();
+        let key = Key::Row(name.to_string());
+        let Some(shown) = shown.filter(|_| !self.model.busy(&key)) else {
+            return;
+        };
+        shown.read(value);
+        let mut values = self.values.borrow_mut();
+        let before = match value {
+            Ok(value) => values.insert(name.to_string(), value.clone()),
+            Err(_) => values.remove(name),
+        };
+        drop(values);
+        if before.as_ref() != value.as_ref().ok() {
+            self.fit();
+        }
+    }
+
+    fn offered(self: &Rc<Self>, name: &str, choices: &[Choice]) {
+        let Some(shown) = self.rows.borrow().get(name).cloned() else {
+            return;
+        };
+        if shown.row.kind != Kind::Arrange {
+            shown.offer(choices);
+            return;
+        }
+        let page = shown.line.widget.page();
+        let Some(page) = page.filter(|_| !shown.same(choices)) else {
+            return;
+        };
+        let mut row = shown.row.clone();
+        row.choices = choices.to_vec();
+        let (focused, value) = (shown.line.focused(), shown.line.widget.value());
+        let fresh = self.row(&row);
+        fresh.line.widget.set(&value);
+        page.insert_before(&fresh.line.widget, &shown.line.widget);
+        page.remove(&shown.line.widget);
+        if focused {
+            fresh.line.widget.grab_focus();
+        }
+    }
+
+    fn heard(&self, key: &Key, event: &Event) {
+        if let Some((line, _)) = self.line(key) {
+            line.wait(&doing(event));
+        }
+    }
+
+    fn done(&self, key: &Key, done: &Result<(), String>) {
+        let why = done.as_ref().err().map_or("", String::as_str);
+        let line = self.line(key);
+        if let Some((line, _)) = &line {
+            line.end(why);
+        }
+        let seen = line.is_some_and(|(line, _)| line.widget.is_mapped());
+        if !why.is_empty() {
+            log::warn(format_args!("{key:?}: {why}"));
+            if !seen {
+                self.notice.say(&self.label(key), why);
+            }
+        }
+        if self.leaving.get() && !self.model.working() {
+            self.window.destroy();
         }
     }
 
     fn calm(&self, page: &str) {
-        for shown in self.shown.borrow().values() {
-            if shown.row.page != page && !self.model.busy(&Key::Row(shown.row.name.clone())) {
+        for shown in self.rows.borrow().values() {
+            let key = Key::Row(shown.row.name.clone());
+            if shown.row.page != page && !self.model.busy(&key) {
                 shown.line.end("");
+            }
+        }
+        for listed in self.lists.borrow().values() {
+            if listed.list.page != page {
+                let name = &listed.list.name;
+                listed.calm(|id| self.model.busy(&Key::Item(name.clone(), id.to_string())));
             }
         }
     }
 
-    fn slow(self: &Rc<Self>, name: &str) {
-        let (window, name) = (Rc::downgrade(self), name.to_string());
+    fn slow(self: &Rc<Self>, key: Key) {
+        let window = Rc::downgrade(self);
         glib::timeout_add_local_once(SLOW, move || {
             let Some(window) = window.upgrade() else {
                 return;
             };
-            let shown = window.named(&name);
-            if let Some(shown) = shown.filter(|_| window.model.busy(&Key::Row(name.clone()))) {
-                shown.line.wait("");
+            let shown = window.line(&key).filter(|_| window.model.busy(&key));
+            if let Some((line, _)) = shown.filter(|(line, _)| !line.waits()) {
+                line.wait("");
+            }
+        });
+    }
+
+    fn starts(self: &Rc<Self>, key: &Key) {
+        self.notice.hide();
+        self.slow(key.clone());
+    }
+
+    fn chosen(self: &Rc<Self>, list: &str, id: &str, action: Action) {
+        if let Some((page, row)) = &action.goes {
+            self.go(page, Some(row));
+            return;
+        }
+        let Some(event) = &action.asks else {
+            self.act(list, id, &action, "");
+            return;
+        };
+        let (window, list, id) = (self.clone(), list.to_string(), id.to_string());
+        let own = action.clone();
+        ask(&self.window, event, move |answer| {
+            if let Some(answer) = answer {
+                window.act(&list, &id, &own, &answer);
+            }
+        });
+    }
+
+    fn act(self: &Rc<Self>, list: &str, id: &str, action: &Action, text: &str) {
+        let key = Key::Item(list.to_string(), id.to_string());
+        if self.model.busy(&key) {
+            return;
+        }
+        self.starts(&key);
+        self.model.act(list, id, &action.name, text);
+    }
+
+    fn pressed(self: &Rc<Self>, list: &str, item: Item, more: bool) {
+        let mut actions = item.actions.into_iter();
+        let first = actions.next();
+        if !more {
+            if let Some(action) = first {
+                self.chosen(list, &item.id, action);
+            }
+            return;
+        }
+        let actions: Vec<Action> = actions.collect();
+        let labels: Vec<String> = actions.iter().map(|action| action.label.clone()).collect();
+        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let (window, list, id) = (self.clone(), list.to_string(), item.id);
+        look::choose(&self.window, &item.label, &labels, move |at| {
+            let action = at.and_then(|at| actions.get(at).cloned());
+            if let Some(action) = action {
+                window.chosen(&list, &id, action);
             }
         });
     }
@@ -243,19 +452,20 @@ impl Window {
         self.window.present();
     }
 
-    pub fn go(&self, page: &str, row: Option<&str>) {
-        let whole = row.map(|word| format!("{page}.{word}"));
-        let named = |name: &str| {
-            self.model
-                .settings()
-                .rows
-                .iter()
-                .find(|row| row.name == name)
+    pub fn go(&self, page: &str, word: Option<&str>) {
+        let settings = self.model.settings();
+        let part = word.and_then(|word| settings.named(page, word));
+        let (key, page) = match part {
+            Some(Part::Row(row)) => (Key::Row(row.name.clone()), row.page.as_str()),
+            Some(Part::List(list)) => {
+                let key = Key::Item(list.name.clone(), String::new());
+                (key, list.page.as_str())
+            }
+            None => return self.frame.show(page),
         };
-        let row = row.and_then(named).or_else(|| named(whole.as_deref()?));
-        self.frame.show(row.map_or(page, |row| row.page.as_str()));
-        if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
-            self.frame.go(&shown.line.widget);
+        self.frame.show(page);
+        if let Some((line, _)) = self.line(&key) {
+            self.frame.go(&line.widget);
         }
     }
 }
@@ -264,14 +474,20 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     let Some(window) = window.upgrade() else {
         return;
     };
-    let Some(shown) = window.named(name) else {
+    let Some(shown) = window.rows.borrow().get(name).cloned() else {
         return;
     };
-    window.notice.hide();
-    if shown.row.kind == Kind::Button {
-        window.model.change(name, None);
-    } else {
-        window.model.change(name, Some(value));
+    window.starts(&Key::Row(name.to_string()));
+    let value = (shown.row.kind != Kind::Button).then_some(value);
+    window.model.change(name, value);
+}
+
+fn pressed(window: &Weak<Window>, list: &str, id: &str, more: bool) {
+    let Some(window) = window.upgrade() else {
+        return;
+    };
+    let listed = window.lists.borrow().get(list).cloned();
+    if let Some(item) = listed.and_then(|listed| listed.item(id)) {
+        window.pressed(list, item, more);
     }
-    window.slow(name);
 }
