@@ -3,9 +3,10 @@ name = "bar.layout"
 page = "bar"
 section = "Bar"
 label = "Bar layout"
-help = "The full bar, a minimal one, or one down the left side"
+help = "The full bar, a minimal one, or one down the left side; each brings its own widgets"
 keywords = ["waybar", "panel", "vertical"]
 kind = "choice"
+own = true
 reload = ["bar"]
 
 [[row.choice]]
@@ -15,14 +16,10 @@ label = "Full"
 [[row.choice]]
 value = "minimal"
 label = "Minimal"
-link = "bar/config.jsonc"
-to = "/usr/share/solanum/bar/minimal.jsonc"
 
 [[row.choice]]
 value = "vertical"
 label = "Down the left side"
-link = "bar/config.jsonc"
-to = "/usr/share/solanum/bar/vertical.jsonc"
 
 [[row]]
 name = "bar.edge"
@@ -118,6 +115,18 @@ reload = ["bar"]
 value = "yes"
 link = "bar/options/accessibility.jsonc"
 to = "/usr/share/solanum/bar/options/accessibility.jsonc"
+
+[[row]]
+name = "bar.widgets"
+page = "bar"
+section = "Widgets"
+label = "Widgets in order"
+help = "What the bar shows, and where"
+keywords = ["modules", "order", "left", "middle", "right", "tray", "battery"]
+kind = "arrange"
+lines = ["Start", "Middle", "End"]
+own = true
+reload = ["bar"]
 
 [[row]]
 name = "bar.dock"

@@ -1,0 +1,225 @@
+use std::io;
+use std::path::PathBuf;
+
+use serde_json::{Map, Value, json};
+use solanum_common::words::t;
+use solanum_common::{fs, paths};
+
+use crate::own::Own;
+
+const MOST: u64 = 1 << 20;
+const FILE: &str = "bar/config.jsonc";
+const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
+const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
+const NAMES: [(&str, &str); 27] = [
+    ("custom/search", "Search"),
+    ("sway/workspaces", "Workspaces"),
+    ("sway/mode", "Key mode"),
+    ("sway/scratchpad", "Hidden windows"),
+    ("sway/window", "Window title"),
+    ("wlr/taskbar", "Open windows"),
+    ("mpris", "Playing now"),
+    ("clock", "Clock"),
+    ("custom/focus", "Focus timer"),
+    ("custom/weather", "Weather"),
+    ("custom/recording", "Recording"),
+    ("privacy", "Camera and microphone"),
+    ("idle_inhibitor", "Stay awake"),
+    ("tray", "Tray"),
+    ("cpu", "Processor"),
+    ("memory", "Memory"),
+    ("temperature", "Temperature"),
+    ("network", "Network"),
+    ("custom/vpn", "VPN"),
+    ("bluetooth", "Bluetooth"),
+    ("pulseaudio", "Volume"),
+    ("backlight", "Brightness"),
+    ("power-profiles-daemon", "Power profile"),
+    ("battery", "Battery"),
+    ("sway/language", "Keyboard layout"),
+    ("custom/accessibility", "Accessibility"),
+    ("custom/notifications", "Notifications"),
+];
+
+pub const ROWS: &[Own] = &[
+    Own {
+        name: "bar.layout",
+        here: installed,
+        get: layout,
+        set: set_layout,
+        choices: None,
+    },
+    Own {
+        name: "bar.widgets",
+        here: installed,
+        get: widgets,
+        set: set_widgets,
+        choices: Some(names),
+    },
+];
+
+struct Config {
+    layout: &'static str,
+    own: Option<Value>,
+}
+
+fn preset(layout: &str) -> PathBuf {
+    paths::package("bar").join(format!("{layout}.jsonc"))
+}
+
+fn installed() -> bool {
+    preset(LAYOUTS[0]).is_file()
+}
+
+fn yours(file: &str) -> String {
+    let path = paths::yours(file);
+    t(
+        "%s is your own file, so Settings leaves it as it is",
+        &[&path.display()],
+    )
+}
+
+fn read(path: &std::path::Path) -> Option<Value> {
+    serde_json::from_str(&fs::read_text(path, MOST).ok()?).ok()
+}
+
+fn ours(value: &Value) -> Option<&'static str> {
+    let object = value.as_object()?;
+    let known = |key: &String| key == "include" || LINES.contains(&key.as_str());
+    let [include] = object.get("include")?.as_array()?.as_slice() else {
+        return None;
+    };
+    let layout = LAYOUTS
+        .into_iter()
+        .find(|layout| preset(layout).to_str() == include.as_str())?;
+    (object.len() == 1 + LINES.len() && object.keys().all(known)).then_some(layout)
+}
+
+fn config() -> Result<Config, String> {
+    let path = paths::yours(FILE);
+    let plain = |layout| Config { layout, own: None };
+    match std::fs::read_link(&path) {
+        Ok(target) => LAYOUTS
+            .into_iter()
+            .find(|layout| preset(layout) == target)
+            .map(plain)
+            .ok_or_else(|| yours(FILE)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(plain(LAYOUTS[0])),
+        Err(_) => {
+            let own = read(&path);
+            let layout = own.as_ref().and_then(ours).ok_or_else(|| yours(FILE))?;
+            Ok(Config { layout, own })
+        }
+    }
+}
+
+fn failed(path: &std::path::Path, error: io::Error) -> String {
+    t("%s couldn't be changed: %s", &[&path.display(), &error])
+}
+
+fn write(file: &str, value: &Value) -> Result<(), String> {
+    let path = paths::yours(file);
+    let mut text = format!("{value:#}");
+    text.push('\n');
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    folder
+        .and_then(|()| fs::write(&path, text.as_bytes()))
+        .map_err(|error| failed(&path, error))
+}
+
+fn remove(file: &str) -> Result<(), String> {
+    let path = paths::yours(file);
+    match std::fs::remove_file(&path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(failed(&path, error)),
+        _ => Ok(()),
+    }
+}
+
+fn layout() -> Result<String, String> {
+    config().map(|config| config.layout.to_string())
+}
+
+fn set_layout(layout: &str) -> Result<(), String> {
+    config()?;
+    if layout == LAYOUTS[0] {
+        return remove(FILE);
+    }
+    let path = paths::yours(FILE);
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    folder
+        .and_then(|()| fs::link(&preset(layout), &path))
+        .map_err(|error| failed(&path, error))
+}
+
+fn arranged(value: &Value) -> String {
+    let line = |key: &&str| -> String {
+        let names = value[*key].as_array().into_iter().flatten();
+        let names: Vec<&str> = names.filter_map(Value::as_str).collect();
+        names.join(" ")
+    };
+    LINES.iter().map(line).collect::<Vec<_>>().join("|")
+}
+
+fn shipped(layout: &str) -> Result<Value, String> {
+    let path = preset(layout);
+    read(&path).ok_or_else(|| t("%s can't be read", &[&path.display()]))
+}
+
+fn widgets() -> Result<String, String> {
+    let config = config()?;
+    let shown = match config.own {
+        Some(own) => own,
+        None => shipped(config.layout)?,
+    };
+    Ok(arranged(&shown))
+}
+
+fn set_widgets(value: &str) -> Result<(), String> {
+    let layout = config()?.layout;
+    if arranged(&shipped(layout)?) == value {
+        return set_layout(layout);
+    }
+    let mut own = Map::new();
+    own.insert("include".to_string(), json!([preset(layout)]));
+    for (key, line) in LINES.iter().zip(value.split('|')) {
+        let names: Vec<&str> = line.split_whitespace().collect();
+        own.insert(key.to_string(), json!(names));
+    }
+    let path = paths::yours(FILE);
+    if path.is_symlink() {
+        remove(FILE)?;
+    }
+    write(FILE, &Value::Object(own))
+}
+
+fn names() -> Vec<(String, String)> {
+    let modules = read(&paths::package("bar").join("modules.jsonc")).unwrap_or_default();
+    let mut found: Vec<String> = modules
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, value)| value.is_object())
+        .map(|(name, _)| name.clone())
+        .collect();
+    let shown = LAYOUTS.iter().filter_map(|layout| shipped(layout).ok());
+    let shown: Vec<String> = shown
+        .map(|value| arranged(&value))
+        .chain(widgets())
+        .collect();
+    for name in shown.iter().flat_map(|value| value.split(['|', ' '])) {
+        if !name.is_empty() && !found.iter().any(|known| known == name) {
+            found.push(name.to_string());
+        }
+    }
+    let label = |name: &str| NAMES.iter().find(|(known, _)| *known == name);
+    let mut named: Vec<(String, String)> = found
+        .into_iter()
+        .map(|name| {
+            let label = label(&name).map(|(_, label)| t(label, &[]));
+            let label = label.unwrap_or_else(|| name.clone());
+            (name, label)
+        })
+        .collect();
+    named.sort_by_key(|(_, label)| label.to_lowercase());
+    named
+}

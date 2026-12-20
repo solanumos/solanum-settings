@@ -1,3 +1,5 @@
+pub(crate) mod bar;
+
 const TABLE: &str = include_str!("../pages.tsv");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
