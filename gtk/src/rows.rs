@@ -6,6 +6,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::words::t;
 
 use crate::line::Line;
+use crate::strip;
 
 pub struct Shown {
     pub row: Row,
@@ -51,10 +52,11 @@ impl Shown {
             Whose::Yours => String::new(),
             Whose::Computer => t("Everyone", &[]),
         };
-        let widget = widget(row)
-            .whose(&whose)
-            .keywords(&keywords)
-            .on_change(changed);
+        let widget = widget(row);
+        if row.kind == Kind::Arrange {
+            strip::contain(&widget);
+        }
+        let widget = widget.whose(&whose).keywords(&keywords).on_change(changed);
         Shown {
             line: Rc::new(Line::new(widget, &t(&row.help, &[]))),
             row: row.clone(),

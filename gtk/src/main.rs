@@ -8,6 +8,7 @@ mod notice;
 mod rows;
 mod run;
 mod sheet;
+mod strip;
 mod window;
 
 use std::cell::RefCell;
