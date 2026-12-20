@@ -1,5 +1,6 @@
 mod aim;
 mod ask;
+mod dialog;
 mod entry;
 mod find;
 mod front;
