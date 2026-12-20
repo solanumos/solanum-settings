@@ -130,6 +130,13 @@ fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> i
     Ok(true)
 }
 
+fn upower_here(upower: &Upower) -> io::Result<bool> {
+    match upower.display() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        found => found.map(|battery| battery.is_some()),
+    }
+}
+
 pub fn follow() -> Result<(), String> {
     let plan = plan();
     if plan.idle() {
@@ -138,6 +145,9 @@ pub fn follow() -> Result<(), String> {
     let why = |error: io::Error| buses::why(&error, &t("UPower isn't running", &[]));
     let bus = buses::system()?;
     let (upower, profiles) = (Upower::new(&bus), Profiles::new(&bus));
+    if !upower_here(&upower).map_err(why)? {
+        return Ok(());
+    }
     let mut watch = upower.watch().map_err(why)?;
     let mut last = Last::default();
     while turn(&plan, &upower, &profiles, &mut last).map_err(why)? {
