@@ -18,6 +18,7 @@ mod programs;
 mod radios;
 pub mod root;
 pub mod row;
+pub mod steps;
 mod value;
 mod values;
 
