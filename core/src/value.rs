@@ -42,13 +42,18 @@ fn switched(row: &Row, text: &str, pairs: [(&str, &str); 2]) -> String {
     }
 }
 
-fn printed(get: &[String], field: &str) -> Result<String, String> {
+fn printed(row: &Row, get: &[String], field: &str) -> Result<String, String> {
     if field.is_empty() {
         return outside::get(get);
     }
     let printed = json::read(get)?;
     let found = json::at(&printed, field).map(json::text);
-    found.ok_or_else(|| t("%s printed no %s", &[&get[0], &field]))
+    let value = found.ok_or_else(|| t("%s printed no %s", &[&get[0], &field]))?;
+    let why = json::at(&printed, &row.why).filter(|_| !row.why.is_empty());
+    match why.map(json::text).filter(|why| !why.is_empty()) {
+        Some(why) if value == NO => Err(why),
+        _ => Ok(value),
+    }
 }
 
 fn command(row: &Row, value: &str) -> Vec<String> {
@@ -77,7 +82,7 @@ pub fn value(row: &Row) -> Result<String, String> {
         }
         Keep::Gsettings { schema, key } => outside::gsettings(schema, key)
             .map(|text| switched(row, &text, [("true", YES), ("false", NO)])),
-        Keep::Command { get, field } => printed(get, field),
+        Keep::Command { get, field } => printed(row, get, field),
         Keep::Own(own) => (own.get)(),
         Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
         Keep::Dunst(rule) => outside::dunst_rule(rule).map(yes_no),

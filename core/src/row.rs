@@ -101,6 +101,8 @@ pub struct Row {
     #[serde(default)]
     pub field: String,
     #[serde(default)]
+    pub why: String,
+    #[serde(default)]
     pub set: Vec<String>,
     pub root: Option<String>,
     #[serde(default)]

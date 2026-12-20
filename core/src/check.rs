@@ -198,6 +198,9 @@ impl Row {
         if self.events && !runs {
             return Err("only a command speaks events".to_string());
         }
+        if !self.why.is_empty() && (self.kind != Kind::Toggle || self.field.is_empty()) {
+            return Err("why goes with a toggle's field".to_string());
+        }
         let conditions = self.when.iter().map(|text| condition(text));
         if conditions.flatten().filter(|each| named(each.0)).count() != self.when.len() {
             return Err("when holds conditions such as other.row=yes".to_string());
