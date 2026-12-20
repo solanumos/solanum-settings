@@ -96,6 +96,10 @@ pub fn read(command: &[String]) -> Result<Value, String> {
 
 pub fn items(list: &List) -> Result<Vec<Item>, String> {
     let printed = read(&list.get)?;
+    let reason = field(&printed, &list.why);
+    if !reason.is_empty() {
+        return Err(reason);
+    }
     let found = at(&printed, &list.at).and_then(Value::as_array);
     let found = found.ok_or_else(|| t("%s printed no list", &[&list.get[0]]))?;
     let mut seen = HashSet::new();

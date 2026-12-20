@@ -87,6 +87,8 @@ pub struct List {
     #[serde(default)]
     pub at: String,
     #[serde(default)]
+    pub why: String,
+    #[serde(default)]
     pub item: Shape,
     #[serde(default)]
     pub marks: BTreeMap<String, String>,
@@ -358,6 +360,9 @@ impl List {
         }
         if self.own != self.get.is_empty() {
             return Err("its items come from a command in get".to_string());
+        }
+        if self.own && !self.why.is_empty() {
+            return Err("why is a path in its command's JSON".to_string());
         }
         if self.own && own::list(&self.name).is_none() {
             return Err("Settings has no code for it".to_string());
