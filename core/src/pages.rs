@@ -7,6 +7,7 @@ pub(crate) mod hotspot;
 pub(crate) mod icons;
 pub(crate) mod known;
 pub(crate) mod network;
+pub(crate) mod phone;
 pub(crate) mod power;
 pub(crate) mod proxy;
 pub(crate) mod sound;

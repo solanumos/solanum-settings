@@ -1,0 +1,47 @@
+[[list]]
+name = "phone.phones"
+page = "phone"
+section = "Phones"
+label = "Your phones"
+help = "Open KDE Connect on the phone, on the network this computer is on"
+keywords = ["android", "iphone", "pair", "ring", "find", "battery", "send files"]
+empty = "No phone yet"
+every = 2
+own = true
+
+[[row]]
+name = "phone.trust"
+page = "phone"
+section = "Phones"
+after = "phone.phones"
+label = "Trust the network you're on"
+help = "Phones reach this computer only on a network you trust; the same setting as in Network"
+keywords = ["firewall", "reach", "not found"]
+kind = "toggle"
+get = ["solanum-trust", "--json"]
+field = "trusted"
+why = "why"
+set = ["solanum-trust", "set"]
+needs = ["/usr/bin/kdeconnect-cli"]
+
+[[row]]
+name = "phone.clipboard"
+page = "phone"
+section = "Sharing"
+label = "Share the clipboard"
+help = "What you copy here can be pasted on the phone, and what you copy there, here"
+keywords = ["copy", "paste", "sync"]
+kind = "toggle"
+get = ["solanum-phone", "get", "clipboard"]
+set = ["solanum-phone", "set", "clipboard"]
+needs = ["/usr/bin/kdeconnect-cli"]
+
+[[row]]
+name = "phone.more"
+page = "phone"
+section = "More"
+label = "KDE Connect"
+help = "Its own window: the phone's files, its messages, and what each part may do"
+keywords = ["sms", "messages", "remote", "touchpad", "plugins"]
+kind = "button"
+run = ["kdeconnect-app"]

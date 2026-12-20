@@ -10,7 +10,7 @@ use solanum_common::events::Event;
 use crate::job::{Code, Key, Talk};
 use crate::list::{Item, List};
 use crate::load::Settings;
-use crate::pages::home;
+use crate::pages::{home, phone};
 use crate::question::Question;
 use crate::row::{Choice, Keep, Row, Whose};
 use crate::{act, value};
@@ -241,7 +241,10 @@ fn worker(inner: &Arc<Inner>, name: &str) -> Sender<Ask> {
         for ask in receive {
             match ask {
                 Ask::Look(page) => inner.look(&page),
-                Ask::Opened(page) => home::opened(&page),
+                Ask::Opened(page) => {
+                    home::opened(&page);
+                    phone::opened(&page);
+                }
                 Ask::Change(at, Some(value)) => inner.change(at, |row| value::set(row, &value)),
                 Ask::Change(at, None) => inner.change(at, value::press),
             }

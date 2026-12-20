@@ -7,7 +7,7 @@ display	Display	Devices	How the screens are arranged, their scale, night light a
 sound	Sound	Devices	Speakers, microphones and their tests, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
 network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|VPN|Proxy|More
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
-phone	Phone	Devices	Your phone, through KDE Connect
+phone	Phone	Devices	Your phones, through KDE Connect: ring them, send them files, share the clipboard	Phones|Sharing|More
 power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet
