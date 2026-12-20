@@ -18,7 +18,7 @@ notifications	Notifications	You	Quiet modes and hours, where popups show and for
 clipboard	Clipboard	You	How long what you copy is kept, and forgetting it	History
 capture	Screenshots and recording	You	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|More apps|By kind of file
-accounts	Accounts	You	Your name and password, your fingerprints and security keys, and switching user	You|Fingerprints|Security keys|Switch user
+accounts	Accounts	You	Your name and password, your fingerprints and security keys, saved passwords, and switching user	You|Fingerprints|Security keys|Passwords and keys|Switch user
 privacy	Privacy and security	You	The firewall, the ports open on networks you trust, and debuggers	Firewall|Debuggers
 sharing	Sharing	You	Sharing this computer's printers on networks you trust, and the SSH server	Printers|SSH
 time	Date and time	You	The time zone, automatic time and its servers, and your location

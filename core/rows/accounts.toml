@@ -86,6 +86,17 @@ question = "Remove all your security keys?"
 events = true
 
 [[row]]
+name = "accounts.keyring"
+page = "accounts"
+section = "Passwords and keys"
+label = "Passwords and keys"
+help = "The passwords apps saved in your keyring, which opens as you log in, and your SSH and GPG keys"
+keywords = ["keyring", "passwords", "saved passwords", "keys", "ssh", "gpg", "seahorse", "secrets"]
+kind = "button"
+needs = ["/usr/bin/seahorse"]
+run = ["seahorse"]
+
+[[row]]
 name = "accounts.switch"
 page = "accounts"
 section = "Switch user"
