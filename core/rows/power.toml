@@ -85,6 +85,37 @@ label = "Balanced"
 value = "performance"
 label = "Performance"
 
+[[list]]
+name = "power.batteries"
+page = "power"
+section = "Charge"
+label = "Batteries"
+help = "Each one's charge; a checked bar is while it was charging"
+keywords = ["charge", "health", "graph", "cycles", "level"]
+hide = true
+every = 30
+own = true
+
+[[row]]
+name = "power.graph"
+page = "power"
+section = "Charge"
+label = "The graph shows"
+help = "How far back the bars go"
+keywords = ["history", "charge"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "graph"
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row.choice]]
+value = "day"
+label = "The last day"
+
+[[row.choice]]
+value = "week"
+label = "The last week"
+
 [[row]]
 name = "power.limit"
 page = "power"

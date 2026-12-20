@@ -1,7 +1,7 @@
 use crate::job::Call;
 use crate::list::Item;
 use crate::pages::{
-    appearance, bar, bluetooth, display, icons, network, proxy, sound, time, wallpaper,
+    appearance, bar, bluetooth, display, icons, network, power, proxy, sound, time, wallpaper,
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
@@ -33,12 +33,13 @@ const ROWS: [&[Own]; 10] = [
     bluetooth::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 5] = [
+const LISTS: [&[Live]; 6] = [
     wallpaper::LISTS,
     display::LISTS,
     sound::LISTS,
     network::LISTS,
     bluetooth::LISTS,
+    power::LISTS,
 ];
 
 pub fn row(name: &str) -> Option<&'static Own> {

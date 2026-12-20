@@ -4,6 +4,7 @@ pub(crate) mod bluetooth;
 pub(crate) mod display;
 pub(crate) mod icons;
 pub(crate) mod network;
+pub(crate) mod power;
 pub(crate) mod proxy;
 pub(crate) mod sound;
 pub(crate) mod time;
