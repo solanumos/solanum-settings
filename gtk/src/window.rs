@@ -22,11 +22,13 @@ use crate::items::Listed;
 use crate::line::Line;
 use crate::notice::Notice;
 use crate::rows::Shown;
+use crate::run::Run;
 use crate::sheet;
 
 const WIDE: i32 = 1100;
 const HIGH: i32 = 700;
 const SLOW: Duration = Duration::from_millis(400);
+const READ: Duration = Duration::from_secs(4);
 
 pub struct Window {
     window: gtk::ApplicationWindow,
@@ -35,6 +37,7 @@ pub struct Window {
     model: Model,
     rows: RefCell<HashMap<String, Rc<Shown>>>,
     lists: RefCell<HashMap<String, Rc<Listed>>>,
+    runs: RefCell<HashMap<Key, Rc<Run>>>,
     values: RefCell<HashMap<String, String>>,
     leaving: Cell<bool>,
 }
@@ -89,6 +92,7 @@ impl Window {
             model,
             rows: RefCell::default(),
             lists: RefCell::default(),
+            runs: RefCell::default(),
             values: RefCell::default(),
             leaving: Cell::new(false),
         });
@@ -252,7 +256,30 @@ impl Window {
         });
     }
 
-    fn stays(&self) -> bool {
+    fn stays(self: &Rc<Self>) -> bool {
+        let running: Vec<Key> = self
+            .runs
+            .borrow()
+            .iter()
+            .filter(|(_, run)| run.running())
+            .map(|(key, _)| key.clone())
+            .collect();
+        if !running.is_empty() && !self.leaving.get() {
+            let window = self.clone();
+            let question = t(
+                "Close Settings? What's running stops, perhaps halfway.",
+                &[],
+            );
+            let stop = t("Stop it and close", &[]);
+            look::choose(&self.window, &question, &[&stop], move |at| {
+                if at.is_some() {
+                    window.leaving.set(true);
+                    running.iter().for_each(|key| window.model.stop(key));
+                    window.window.set_visible(false);
+                }
+            });
+            return true;
+        }
         let working = self.model.working();
         if working {
             self.leaving.set(true);
@@ -343,18 +370,30 @@ impl Window {
     }
 
     fn heard(&self, key: &Key, event: &Event) {
-        if let Some((line, _)) = self.line(key) {
+        let run = self.runs.borrow().get(key).cloned();
+        if let Some(run) = run {
+            run.hear(event);
+        } else if let Some((line, _)) = self.line(key) {
             line.wait(&doing(event));
         }
     }
 
-    fn done(&self, key: &Key, done: &Result<(), String>) {
+    fn done(self: &Rc<Self>, key: &Key, done: &Result<(), String>) {
+        let run = self.runs.borrow().get(key).cloned();
         let why = done.as_ref().err().map_or("", String::as_str);
         let line = self.line(key);
         if let Some((line, _)) = &line {
-            line.end(why);
+            line.end(if run.is_some() { "" } else { why });
         }
-        let seen = line.is_some_and(|(line, _)| line.widget.is_mapped());
+        let seen = match (&run, &line) {
+            (Some(run), _) => run.line.widget.is_mapped(),
+            (None, Some((line, _))) => line.widget.is_mapped(),
+            _ => false,
+        };
+        if let Some(run) = run {
+            run.end(done);
+            self.settled(key, done.is_ok());
+        }
         if !why.is_empty() {
             log::warn(format_args!("{key:?}: {why}"));
             if !seen {
@@ -364,6 +403,22 @@ impl Window {
         if self.leaving.get() && !self.model.working() {
             self.window.destroy();
         }
+    }
+
+    fn settled(self: &Rc<Self>, key: &Key, well: bool) {
+        let Key::Row(name) = key else {
+            return;
+        };
+        let valued = |shown: &Rc<Shown>| shown.row.kind != Kind::Button;
+        if !well || !self.rows.borrow().get(name).is_some_and(valued) {
+            return;
+        }
+        let (window, key) = (Rc::downgrade(self), key.clone());
+        glib::timeout_add_local_once(READ, move || {
+            if let Some(window) = window.upgrade() {
+                window.closed(&key);
+            }
+        });
     }
 
     fn calm(&self, page: &str) {
@@ -394,9 +449,58 @@ impl Window {
         });
     }
 
-    fn starts(self: &Rc<Self>, key: &Key) {
+    fn starts(self: &Rc<Self>, key: &Key, steps: bool) {
         self.notice.hide();
-        self.slow(key.clone());
+        if !steps {
+            self.slow(key.clone());
+            return;
+        }
+        let Some((line, page)) = self.line(key) else {
+            return;
+        };
+        if self.frame.current() != page {
+            self.frame.show(&page);
+        }
+        let Some(page) = line.widget.page() else {
+            return;
+        };
+        self.closed(key);
+        let (window, own) = (Rc::downgrade(self), key.clone());
+        let run = Rc::new(Run::new(&line.widget.label(), move || {
+            if let Some(window) = window.upgrade().filter(|window| !window.closed(&own)) {
+                window.halt(&own);
+            }
+        }));
+        let (window, own) = (Rc::downgrade(self), key.clone());
+        run.on_escape(move || window.upgrade().is_some_and(|window| window.closed(&own)));
+        page.insert_after(&run.line.widget, &line.widget);
+        self.hints(&run.line.widget, &keys::RUN);
+        run.line.widget.grab_focus();
+        self.runs.borrow_mut().insert(key.clone(), run);
+    }
+
+    fn halt(&self, key: &Key) {
+        self.model.stop(key);
+        if let Some(run) = self.runs.borrow().get(key) {
+            run.stopping();
+        }
+    }
+
+    fn closed(&self, key: &Key) -> bool {
+        let run = self.runs.borrow().get(key).cloned();
+        let Some(run) = run.filter(|run| !run.running()) else {
+            return false;
+        };
+        self.runs.borrow_mut().remove(key);
+        let (widget, focused) = (&run.line.widget, run.line.focused());
+        let line = self.line(key).filter(|_| focused);
+        if let Some((line, _)) = line {
+            line.widget.grab_focus();
+        }
+        if let Some(page) = widget.page() {
+            page.remove(widget);
+        }
+        true
     }
 
     fn chosen(self: &Rc<Self>, list: &str, id: &str, action: Action) {
@@ -422,7 +526,7 @@ impl Window {
         if self.model.busy(&key) {
             return;
         }
-        self.starts(&key);
+        self.starts(&key, action.steps);
         self.model.act(list, id, &action.name, text);
     }
 
@@ -477,7 +581,7 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     let Some(shown) = window.rows.borrow().get(name).cloned() else {
         return;
     };
-    window.starts(&Key::Row(name.to_string()));
+    window.starts(&Key::Row(name.to_string()), shown.row.events);
     let value = (shown.row.kind != Kind::Button).then_some(value);
     window.model.change(name, value);
 }

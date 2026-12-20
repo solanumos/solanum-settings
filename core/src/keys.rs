@@ -4,6 +4,7 @@ pub type Hint = (&'static str, &'static str);
 
 pub const KEYS: Hint = ("?", "keys");
 pub const PAGES: [Hint; 3] = [("Up Down", "pages"), ("Enter", "open"), KEYS];
+pub const RUN: [Hint; 3] = [("Up Down", "move"), ("Enter", "stop or close"), KEYS];
 pub const SHEET: [Hint; 10] = [
     ("Up Down", "Go to the row above or below"),
     ("Left Right", "Change a choice or a slider"),
