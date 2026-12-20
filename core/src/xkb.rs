@@ -174,11 +174,16 @@ impl Family {
         others.into_iter().find(uses)
     }
 
-    pub fn get(&self) -> Result<String, String> {
+    fn session(&self) -> Result<Session, String> {
         let now = session()?;
         if std::ptr::eq(self, &SWITCH) && !now.several {
             return Err(t("With one layout there's nothing to switch", &[]));
         }
+        Ok(now)
+    }
+
+    pub fn get(&self) -> Result<String, String> {
+        let now = self.session()?;
         if let Some(used) = self.used(&now.options) {
             return Ok(used.choice.to_string());
         }
@@ -187,7 +192,7 @@ impl Family {
     }
 
     pub fn set(&self, choice: &str) -> Result<(), String> {
-        let now = session()?;
+        let now = self.session()?;
         let wanted = self.uses.iter().find(|each| each.choice == choice);
         let key = wanted.map_or("", |each| each.key);
         if let Some(other) = self.other(&now.options, key) {

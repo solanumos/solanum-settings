@@ -56,6 +56,7 @@ help = "The keys that go to the next layout; they stop doing anything else"
 keywords = ["toggle", "next layout", "group"]
 kind = "choice"
 own = true
+when = ["keyboard.switch!="]
 
 [[row.choice]]
 value = "alt-shift"
