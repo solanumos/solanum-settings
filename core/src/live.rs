@@ -36,13 +36,13 @@ fn reload(row: &Row) -> Result<(), String> {
     Ok(())
 }
 
+pub fn saved(done: Result<(), String>) -> Result<(), String> {
+    let words = "Saved for the next login, but it didn't take effect now: %s";
+    done.map_err(|why| t(words, &[&why]))
+}
+
 pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
-    apply(row, value, put).map_err(|why| {
-        t(
-            "Saved for the next login, but it didn't take effect now: %s",
-            &[&why],
-        )
-    })
+    saved(apply(row, value, put))
 }
 
 fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {

@@ -4,6 +4,7 @@ mod audio;
 pub mod battery;
 mod buses;
 mod check;
+pub mod chords;
 mod clock;
 pub mod computer;
 mod data;
