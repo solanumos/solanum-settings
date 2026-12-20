@@ -1,6 +1,7 @@
 mod act;
 mod apps;
 mod audio;
+mod buses;
 mod check;
 mod clock;
 pub mod computer;

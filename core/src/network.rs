@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::{self, ErrorKind};
+use std::io;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -8,6 +8,8 @@ use solanum_common::bus::Bus;
 use solanum_common::bus::network::{Device, Kind, Network, NetworkManager, Saved};
 use solanum_common::bus::zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 use solanum_common::words::t;
+
+use crate::buses;
 
 const SERVICE: &str = "org.freedesktop.NetworkManager";
 const PATH: &str = "/org/freedesktop/NetworkManager";
@@ -33,14 +35,7 @@ pub struct Net {
 }
 
 pub fn why(error: &io::Error) -> String {
-    if error.kind() == ErrorKind::NotFound {
-        return t("NetworkManager isn't running", &[]);
-    }
-    let said = error.to_string();
-    match said.split_once(": ") {
-        Some((name, rest)) if name.contains('.') && !name.contains(' ') => rest.to_string(),
-        _ => said,
-    }
+    buses::why(error, &t("NetworkManager isn't running", &[]))
 }
 
 fn object(path: &str) -> Result<ObjectPath<'_>, String> {
@@ -49,8 +44,7 @@ fn object(path: &str) -> Result<ObjectPath<'_>, String> {
 
 impl Net {
     pub fn open() -> Result<Net, String> {
-        let bus =
-            Bus::system().map_err(|error| t("The system bus can't be reached: %s", &[&error]))?;
+        let bus = buses::system()?;
         Ok(Net {
             manager: NetworkManager::new(&bus),
             bus,
