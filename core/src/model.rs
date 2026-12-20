@@ -165,6 +165,11 @@ impl Model {
             .is_some_and(|turn| turn.waiting > 0)
     }
 
+    pub fn working(&self) -> bool {
+        let turns = locked(&self.inner.turns);
+        turns.values().any(|turn| turn.waiting > 0)
+    }
+
     fn change(&self, name: &str, ask: impl FnOnce(usize) -> Ask) {
         let Some(at) = self.at(name) else {
             return;

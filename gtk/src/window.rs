@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -27,6 +27,7 @@ pub struct Window {
     notice: Notice,
     model: Model,
     shown: RefCell<HashMap<String, Rc<Shown>>>,
+    leaving: Cell<bool>,
 }
 
 fn words(rows: &[&Row]) -> Vec<String> {
@@ -66,6 +67,7 @@ impl Window {
             notice: Notice::new(),
             model,
             shown: RefCell::default(),
+            leaving: Cell::new(false),
         });
         window.fill();
         window.listen();
@@ -155,6 +157,16 @@ impl Window {
                 window.model.look(page);
             }
         });
+        let window = Rc::downgrade(self);
+        self.window.connect_close_request(move |shown| {
+            let working = |window: &Rc<Window>| window.model.working();
+            let window = window.upgrade().filter(working);
+            if let Some(window) = &window {
+                window.leaving.set(true);
+                shown.set_visible(false);
+            }
+            glib::Propagation::from(window.is_some())
+        });
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         let asked = self.window.downgrade();
@@ -195,6 +207,9 @@ impl Window {
                 if !why.is_empty() {
                     log::warn(format_args!("{name}: {why}"));
                 }
+                if self.leaving.get() && !self.model.working() {
+                    self.window.destroy();
+                }
             }
         }
     }
@@ -221,6 +236,7 @@ impl Window {
     }
 
     pub fn present(&self) {
+        self.leaving.set(false);
         self.window.present();
     }
 
