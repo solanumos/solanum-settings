@@ -5,15 +5,45 @@ const KINDS: [&str; 8] = [
     "byte", "int16", "uint16", "int32", "uint32", "int64", "uint64", "double",
 ];
 
-fn run(program: &str, args: &[&str]) -> Result<Output, String> {
-    let output = Limit::secs(10)
+const PATIENCE: u64 = 10;
+
+pub fn last(text: &str) -> String {
+    let said = text.lines().rev().find(|line| !line.trim().is_empty());
+    said.unwrap_or_default().trim().to_string()
+}
+
+pub fn why(program: &str, output: &Output) -> String {
+    let name = program.rsplit('/').next().unwrap_or(program);
+    if output.timed_out {
+        return t("%s took too long", &[&name]);
+    }
+    let said = last(&output.errors());
+    let own = format!("{name}: ");
+    let said = [own.as_str(), "Error: "]
+        .iter()
+        .fold(said.as_str(), |said, start| {
+            said.strip_prefix(start).unwrap_or(said)
+        });
+    match output.code {
+        _ if !said.is_empty() => said.to_string(),
+        Some(code) => t("%s ended with code %d", &[&name, &code]),
+        None => t("%s was stopped", &[&name]),
+    }
+}
+
+pub fn run_within(seconds: u64, program: &str, args: &[&str]) -> Result<Output, String> {
+    let output = Limit::secs(seconds)
         .capture(program, args)
         .map_err(|error| t("%s didn't run: %s", &[&program, &error]))?;
     if output.ok() {
         Ok(output)
     } else {
-        Err(t("%s failed: %s", &[&program, &output.errors().trim()]))
+        Err(t("%s failed: %s", &[&program, &why(program, &output)]))
     }
+}
+
+pub fn run(program: &str, args: &[&str]) -> Result<Output, String> {
+    run_within(PATIENCE, program, args)
 }
 
 pub fn gsettings(schema: &str, key: &str) -> Result<String, String> {
