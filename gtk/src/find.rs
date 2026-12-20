@@ -1,10 +1,12 @@
 use std::cell::Cell;
+use std::time::{Duration, Instant};
 
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
 
 const MANY: usize = 12;
+const SETTLING: Duration = Duration::from_millis(600);
 
 fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {
     std::iter::successors(widget.first_child(), |child| child.next_sibling())
@@ -59,23 +61,44 @@ pub fn type_at_once(search: &gtk::SearchEntry) {
     });
 }
 
-pub fn reveal(row: &look::Row) {
+fn viewport(row: &look::Row) -> Option<gtk::Viewport> {
     let view = row.ancestor(gtk::Viewport::static_type());
-    if let Some(view) = view.and_downcast::<gtk::Viewport>() {
+    view.and_downcast::<gtk::Viewport>()
+}
+
+fn place(row: &look::Row) -> Option<(f32, f32)> {
+    let bounds = row.compute_bounds(&viewport(row)?.child()?)?;
+    (row.height() > 0).then(|| (bounds.y(), bounds.height()))
+}
+
+pub fn reveal(row: &look::Row) {
+    if let Some(view) = viewport(row) {
         view.scroll_to(row, None);
     }
 }
 
 pub fn reveal_soon(row: &look::Row) {
-    let frames = Cell::new(0);
+    let seen = Cell::new(None);
+    let until = Instant::now() + SETTLING;
     row.add_tick_callback(move |row, _| {
-        frames.set(frames.get() + 1);
-        if frames.get() < 2 {
-            return glib::ControlFlow::Continue;
+        let place = place(row);
+        if place.is_some() && seen.replace(place) != place {
+            reveal(row);
         }
-        reveal(row);
-        glib::ControlFlow::Break
+        glib::ControlFlow::from(Instant::now() < until)
     });
+}
+
+pub fn focus(row: &look::Row) {
+    let view = viewport(row);
+    let follow = |follow| {
+        view.iter()
+            .for_each(|view| view.set_scroll_to_focus(follow))
+    };
+    follow(false);
+    row.grab_focus();
+    follow(true);
+    reveal_soon(row);
 }
 
 pub fn view(frame: &impl IsA<gtk::Widget>) -> Option<gtk::ScrolledWindow> {

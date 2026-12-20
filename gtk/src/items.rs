@@ -9,7 +9,7 @@ use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
 use crate::entry::{Entry, How, Press, last, tag, widget};
-use crate::find::reveal_soon;
+use crate::find::focus;
 use crate::line::Line;
 
 pub type Made = Vec<(Rc<Line>, Item)>;
@@ -41,11 +41,6 @@ fn close_on_escape(row: &look::Row, key: Key, press: &Press) {
         glib::Propagation::from(left)
     });
     row.add_controller(keys);
-}
-
-fn focus(row: &look::Row) {
-    row.grab_focus();
-    reveal_soon(row);
 }
 
 impl Place<'_> {
