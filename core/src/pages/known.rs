@@ -8,6 +8,8 @@ use crate::list::{Action, Item};
 
 const WIFI: &str = "solanum-wifi";
 const SHARE: &str = "A phone's camera joins from this code. It holds the password, so show it only to people you'd tell";
+const UNPROVEN: &str =
+    "Check its certificate? Without it, another network with this name could read your password";
 const ADDRESS: &str = "Such as 192.168.1.50/24 192.168.1.1, or nothing for the network's own";
 const SERVERS: &str = "Such as 9.9.9.9, 1.1.1.1, or nothing for the network's own";
 const PRIVATE: &str = "Fixed and changing hide the Wi-Fi card's own address from the network";
@@ -18,6 +20,10 @@ pub fn here() -> bool {
 
 fn run(args: &[&str]) -> Result<(), String> {
     job::plain(&json::command(WIFI, args), None)
+}
+
+fn steps(call: &Call, args: &[&str]) -> Result<(), String> {
+    job::steps(&json::command(WIFI, args), call.talk)
 }
 
 fn choices(all: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -96,6 +102,23 @@ fn code(call: &Call, id: &str) -> Result<(), String> {
         rows: json::texts(&found["code"]),
     });
     Ok(())
+}
+
+pub fn sign_in(call: &Call, name: &str) -> Result<(), String> {
+    let kinds = [("peap", "PEAP"), ("ttls", "TTLS")];
+    let Some(kind) = call.pick(&t("The kind of sign-in", &[]), &kinds) else {
+        return Ok(());
+    };
+    let safety = [("checked", "Check it"), ("unchecked", "Don't check it")];
+    let Some(checked) = call.pick(&t(UNPROVEN, &[]), &safety) else {
+        return Ok(());
+    };
+    let mut args = vec!["sign-in", name, call.text, kind];
+    if checked == "unchecked" {
+        args.push(checked);
+    }
+    args.push("--events");
+    steps(call, &args)
 }
 
 pub fn act(call: &Call, id: &str) -> Result<(), String> {

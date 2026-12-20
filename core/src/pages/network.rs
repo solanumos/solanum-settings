@@ -99,6 +99,28 @@ fn kept(item: Item, name: &str) -> Item {
     item.does(forgets(name))
 }
 
+fn joins(network: &Network) -> (String, Action) {
+    let signal = t("signal %s%%", &[&network.strength]);
+    let name = &network.ssid;
+    let join = Action::new("join", &t("Join", &[]));
+    let edit = Action::new("edit", &t("Set up", &[]));
+    match network.lock {
+        Lock::Open => (t("Open, %s", &[&signal]), join),
+        Lock::Password | Lock::Wpa3 => (
+            t("Needs a password, %s", &[&signal]),
+            join.password(&t("The password for %s", &[name])),
+        ),
+        Lock::Enterprise if known::here() => {
+            let sign_in = Action::new("sign-in", &t("Sign in", &[]));
+            let question = t("Your username on %s", &[name]);
+            let words = t("Needs a username, %s", &[&signal]);
+            (words, sign_in.text(&question, ""))
+        }
+        Lock::Enterprise => (t("Needs a username, %s", &[&signal]), edit),
+        Lock::Old => (t("Easily broken (WEP), %s", &[&signal]), edit),
+    }
+}
+
 fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
     let signal = t("signal %s%%", &[&network.strength]);
     let item = Item::new(&network.ssid, &network.ssid);
@@ -115,21 +137,7 @@ fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
         let item = item.detail(&t("Saved, %s", &[&signal]));
         return kept(item.does(connects()), &network.ssid);
     }
-    let (words, join) = match network.lock {
-        Lock::Open => (
-            t("Open, %s", &[&signal]),
-            Action::new("join", &t("Join", &[])),
-        ),
-        Lock::Password | Lock::Wpa3 => (
-            t("Needs a password, %s", &[&signal]),
-            Action::new("join", &t("Join", &[]))
-                .password(&t("The password for %s", &[&network.ssid])),
-        ),
-        Lock::Enterprise | Lock::Old => (
-            t("Needs more than a password, %s", &[&signal]),
-            Action::new("edit", &t("Set up", &[])),
-        ),
-    };
+    let (words, join) = joins(network);
     item.detail(&words).does(join)
 }
 
@@ -195,6 +203,7 @@ fn join_hidden(call: &Call) -> Result<(), String> {
 fn act_on_network(call: &Call) -> Result<(), String> {
     match call.action {
         "hidden" => return join_hidden(call),
+        "sign-in" => return known::sign_in(call, call.item),
         "edit" => return edit(),
         _ => {}
     }
