@@ -5,6 +5,7 @@ use solanum_common::events::clean;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
+use crate::check::condition;
 use crate::list::{Fields, Item, List, status};
 use crate::outside::why;
 use crate::values::{NO, YES};
@@ -59,6 +60,13 @@ fn fields(item: &Value, names: &Fields) -> String {
     joined(&words)
 }
 
+fn offered(item: &Value, only: &str) -> bool {
+    match condition(only) {
+        Some((name, same, wanted)) => (field(item, name) == wanted) == same,
+        None => only.is_empty() || !matches!(field(item, only).as_str(), "" | NO),
+    }
+}
+
 pub fn read(command: &[String]) -> Result<Value, String> {
     let program = &command[0];
     let output = Limit::secs(60)
@@ -84,10 +92,8 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
         }
         let word = field(each, &list.item.mark);
         let label = fields(each, &list.item.label);
-        let actions = list.actions.iter().filter(|does| {
-            let given = field(each, &does.only);
-            !does.whole && (does.only.is_empty() || !matches!(given.as_str(), "" | NO))
-        });
+        let actions = list.actions.iter();
+        let actions = actions.filter(|does| !does.whole && offered(each, &does.only));
         Some(Item {
             actions: actions.map(|does| does.action(&label)).collect(),
             detail: fields(each, &list.item.detail),
