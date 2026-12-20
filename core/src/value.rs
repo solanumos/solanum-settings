@@ -121,20 +121,29 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
     live::after(row, value, put(row, value))
 }
 
-pub fn press(row: &Row) -> Result<(), String> {
+fn button(row: &Row) -> Result<&[String], String> {
     match row.keep() {
-        Keep::Run(command) => run::detach(&command[0], &command[1..])
-            .map_err(|error| t("%s didn't start: %s", &[&command[0], &error])),
-        Keep::Own(own) if row.kind == Kind::Button => (own.set)(""),
+        Keep::Run(command) => Ok(command),
         _ => Err(t("%s isn't a button", &[&row.name])),
     }
+}
+
+pub fn press(row: &Row) -> Result<(), String> {
+    if let Keep::Own(own) = row.keep() {
+        if row.kind == Kind::Button {
+            return (own.set)("");
+        }
+    }
+    let command = button(row)?;
+    run::detach(&command[0], &command[1..])
+        .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))
 }
 
 pub fn change(row: &Row, value: Option<&str>, talk: &Talk) -> Result<(), String> {
     match (row.events, value) {
         (false, Some(value)) => set(row, value),
         (false, None) => press(row),
-        (true, None) => job::steps(&row.run, talk),
+        (true, None) => job::steps(button(row)?, talk),
         (true, Some(value)) => {
             row.allows(value)?;
             job::steps(&command(row, value), talk)?;
