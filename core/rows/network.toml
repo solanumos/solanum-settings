@@ -69,6 +69,65 @@ every = 5
 own = true
 
 [[row]]
+name = "network.proxy"
+page = "network"
+section = "Proxy"
+label = "Proxy"
+help = "Web traffic goes through another computer; GTK apps and Firefox follow at once, the rest after the next login"
+keywords = ["web", "http", "pac"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+
+[[row.choice]]
+value = "off"
+label = "Off"
+
+[[row.choice]]
+value = "manual"
+label = "An address you give"
+
+[[row.choice]]
+value = "auto"
+label = "From a file it gives"
+
+[[row]]
+name = "network.proxy-address"
+page = "network"
+section = "Proxy"
+label = "Proxy address"
+help = "Its name and port, such as proxy.example.com:8080"
+keywords = ["host", "port"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=manual"]
+
+[[row]]
+name = "network.proxy-skip"
+page = "network"
+section = "Proxy"
+label = "No proxy for"
+help = "Names and addresses reached without it, with spaces between"
+keywords = ["ignore", "bypass", "exceptions"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=manual"]
+
+[[row]]
+name = "network.proxy-file"
+page = "network"
+section = "Proxy"
+label = "The proxy's file"
+help = "Where its own settings are, such as http://proxy.example.com/proxy.pac; only GTK apps and Firefox read it"
+keywords = ["pac", "automatic", "url"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=auto"]
+
+[[row]]
 name = "network.connections"
 page = "network"
 section = "More"
