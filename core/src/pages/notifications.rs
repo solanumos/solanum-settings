@@ -1,3 +1,4 @@
+use solanum_common::log;
 use solanum_common::words::t;
 
 use crate::apps::{self, App};
@@ -134,8 +135,8 @@ fn keep(sections: &[&str], key: &str, value: Option<&str>) -> Result<(), String>
 }
 
 fn full_screen(on: &str) -> Result<(), String> {
-    if on == NO {
-        outside::set_dunst_rule(FULL, false)?;
+    if let Err(why) = outside::set_dunst_rule(FULL, on == YES) {
+        log::warn(why);
     }
     keep(&[FULL], "enabled", (on == YES).then_some("true"))
 }
