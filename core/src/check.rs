@@ -1,3 +1,4 @@
+use crate::devices::KINDS;
 use crate::row::{Choice, Keep, Kind, Row, Tip};
 use crate::{own, pages};
 
@@ -214,6 +215,9 @@ impl Row {
         }
         if self.terminal && !self.valued() {
             return Err("a row for the terminal alone has a value".to_string());
+        }
+        if !self.device.is_empty() && !KINDS.contains(&self.device.as_str()) {
+            return Err("a device is one of Sway's kinds of input".to_string());
         }
         if !self.press.is_empty() && self.kind != Kind::Button {
             return Err("only a button has a word to press".to_string());

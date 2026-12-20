@@ -53,7 +53,7 @@ fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
     now(&lines)
 }
 
-fn in_sway() -> bool {
+pub fn in_sway() -> bool {
     std::env::var_os("SWAYSOCK").is_some()
 }
 

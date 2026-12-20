@@ -9,6 +9,7 @@ mod clock;
 pub mod computer;
 mod data;
 pub mod daylight;
+mod devices;
 mod here;
 pub mod job;
 mod json;

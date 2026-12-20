@@ -3,6 +3,7 @@ use std::path::Path;
 
 use solanum_common::paths;
 
+use crate::devices;
 use crate::list::List;
 use crate::own;
 use crate::root;
@@ -58,7 +59,8 @@ impl List {
 
 impl Row {
     pub fn here(&self) -> bool {
-        if !needed(&self.needs) {
+        let plugged = self.device.is_empty() || devices::has(&self.device).unwrap_or(true);
+        if !plugged || !needed(&self.needs) {
             return false;
         }
         match self.keep() {

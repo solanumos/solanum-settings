@@ -79,6 +79,8 @@ pub struct Row {
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
+    pub device: String,
+    #[serde(default)]
     pub when: Vec<String>,
     #[serde(default)]
     pub slow: bool,
