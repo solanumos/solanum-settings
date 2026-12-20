@@ -41,6 +41,7 @@ pub mod quiet;
 mod radios;
 pub mod root;
 pub mod row;
+mod startup;
 pub mod steps;
 mod themes;
 mod tones;

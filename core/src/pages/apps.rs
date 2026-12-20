@@ -1,10 +1,13 @@
 use solanum_common::words::t;
 
-use crate::entries;
+use crate::entries::{self, Entry};
 use crate::job::Call;
 use crate::list::Item;
 use crate::mime::{self, Table};
 use crate::own::Live;
+use crate::question::Asks;
+use crate::startup::{self, Start};
+use crate::values::YES;
 
 const FOLDERS: [&str; 1] = ["inode/directory"];
 const MAIL: [&str; 2] = ["x-scheme-handler/mailto", "message/rfc822"];
@@ -140,6 +143,13 @@ pub const LISTS: &[Live] = &[
         act: set_role,
     },
     Live {
+        name: "apps.startup",
+        here: || true,
+        read: || Ok(starts(&startup::all())),
+        inside: None,
+        act: act_on_start,
+    },
+    Live {
         name: "apps.kinds",
         here: || true,
         read: kinds,
@@ -185,4 +195,46 @@ fn kinds() -> Result<Vec<Item>, String> {
         Some(Item::choice(kind, &t(label, &[]), able, &usual.id).detail(ends))
     };
     Ok(KINDS.iter().filter_map(item).collect())
+}
+
+fn starts(starts: &[Start]) -> Vec<Item> {
+    let entries: Vec<Entry> = starts.iter().map(|start| start.entry.clone()).collect();
+    let start = |id: &str| starts.iter().find(|start| start.entry.id == id);
+    let item = |(id, label): (String, String)| {
+        let start = start(&id)?;
+        let item = Item::toggle(&id, &label, start.on);
+        Some(item.detail(start.entry.value("Comment")))
+    };
+    entries::labels(&entries)
+        .into_iter()
+        .filter_map(item)
+        .collect()
+}
+
+fn picked(call: &Call, question: &str, entries: &[Entry]) -> Option<String> {
+    let labels = entries::labels(entries);
+    let words: Vec<&str> = labels.iter().map(|(_, label)| label.as_str()).collect();
+    let answer = call.ask(Asks::Sure, question, &words)?;
+    let found = labels.iter().find(|(_, label)| *label == answer);
+    found.map(|(id, _)| id.clone())
+}
+
+fn act_on_start(call: &Call) -> Result<(), String> {
+    match call.action {
+        "add" => {
+            let question = t("Which app starts with the desktop?", &[]);
+            let app = picked(call, &question, &startup::others());
+            app.map_or(Ok(()), |id| startup::add(&id))
+        }
+        "remove" => {
+            let yours = startup::all().into_iter().filter(|start| start.yours);
+            let yours: Vec<Entry> = yours.map(|start| start.entry).collect();
+            if yours.is_empty() {
+                return Err(t("These came with packages: turn them off instead", &[]));
+            }
+            let app = picked(call, &t("Which one comes off the list?", &[]), &yours);
+            app.map_or(Ok(()), |id| startup::remove(&id))
+        }
+        _ => startup::turn(call.item, call.text == YES),
+    }
 }

@@ -15,6 +15,7 @@ const MOST: u64 = 256 * 1024;
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: String,
+    pub text: String,
     values: BTreeMap<String, String>,
 }
 
@@ -44,6 +45,7 @@ pub fn listed(folders: &[PathBuf]) -> Vec<Entry> {
         Some(Entry {
             id,
             values: values.collect(),
+            text,
         })
     };
     found.into_iter().filter_map(entry).collect()
@@ -65,6 +67,13 @@ pub fn installed() -> Vec<Entry> {
     let mut folders = vec![yours()];
     folders.extend(others());
     listed(&folders)
+}
+
+pub fn desktop(names: &str) -> bool {
+    let here = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let here = if here.is_empty() { "sway" } else { &here };
+    let mut here = here.split(':');
+    here.any(|here| names.split(';').any(|name| name.eq_ignore_ascii_case(here)))
 }
 
 impl Entry {
@@ -89,6 +98,35 @@ impl Entry {
         let tried = self.value("TryExec");
         let application = ["", "Application"].contains(&self.value("Type"));
         application && !self.value("Exec").is_empty() && (tried.is_empty() || on_path(tried))
+    }
+
+    pub fn fits(&self) -> bool {
+        let (only, never) = (self.value("OnlyShowIn"), self.value("NotShowIn"));
+        (only.is_empty() || desktop(only)) && (never.is_empty() || !desktop(never))
+    }
+
+    pub fn shown(&self) -> bool {
+        self.runs() && self.fits() && !self.is("NoDisplay") && !self.is("Hidden")
+    }
+
+    pub fn with(&self, changes: &[(&str, &str)]) -> String {
+        let mut lines: Vec<String> = Vec::new();
+        let mut inside = false;
+        for line in self.text.lines() {
+            if line.trim().starts_with('[') {
+                inside = line.trim() == HEAD;
+                lines.push(line.to_string());
+                if inside {
+                    lines.extend(changes.iter().map(|(key, value)| format!("{key}={value}")));
+                }
+                continue;
+            }
+            let key = line.split('=').next().unwrap_or_default().trim();
+            if !inside || !changes.iter().any(|(each, _)| *each == key) {
+                lines.push(line.to_string());
+            }
+        }
+        lines.join("\n") + "\n"
     }
 }
 

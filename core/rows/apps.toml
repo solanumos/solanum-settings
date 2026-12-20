@@ -8,6 +8,26 @@ keywords = ["default apps", "browser", "mail", "open with", "file manager", "pdf
 own = true
 
 [[list]]
+name = "apps.startup"
+page = "apps"
+section = "Startup apps"
+label = "Apps that start with the desktop"
+help = "A change is there from the next login"
+keywords = ["autostart", "startup", "login", "log in"]
+empty = "None"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add one"
+whole = true
+
+[[list.action]]
+name = "remove"
+label = "Take one off"
+whole = true
+
+[[list]]
 name = "apps.kinds"
 page = "apps"
 section = "By kind of file"
