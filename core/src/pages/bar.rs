@@ -21,7 +21,7 @@ const CLOCKS: [(&str, &str, u64); 4] = [
     ("time", "{:%H:%M}", 60),
     ("seconds", "{:%H:%M:%S}", 1),
 ];
-const NAMES: [(&str, &str); 27] = [
+const NAMES: [(&str, &str); 28] = [
     ("custom/search", "Search"),
     ("sway/workspaces", "Workspaces"),
     ("sway/mode", "Key mode"),
@@ -42,6 +42,7 @@ const NAMES: [(&str, &str); 27] = [
     ("network", "Network"),
     ("custom/vpn", "VPN"),
     ("bluetooth", "Bluetooth"),
+    ("custom/phone", "Phone"),
     ("pulseaudio", "Volume"),
     ("backlight", "Brightness"),
     ("power-profiles-daemon", "Power profile"),
