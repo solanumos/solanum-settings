@@ -180,3 +180,15 @@ label = "Always shown"
 [[row.choice]]
 value = "off"
 label = "Off"
+
+[[row]]
+name = "bar.pins"
+page = "bar"
+section = "Dock"
+label = "Pinned apps"
+help = "The apps the dock always shows, open or not"
+keywords = ["dock", "pin", "favourites", "apps"]
+kind = "arrange"
+lines = ["Pinned"]
+own = true
+when = ["bar.dock!=off"]

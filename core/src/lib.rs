@@ -1,4 +1,5 @@
 mod act;
+mod apps;
 mod check;
 pub mod computer;
 mod here;

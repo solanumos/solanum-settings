@@ -46,17 +46,21 @@ pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
 }
 
 fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
-    if std::env::var_os("SWAYSOCK").is_none() {
-        return Ok(());
-    }
     let lines = lines(row, value, put);
-    if lines.is_empty() {
+    if lines.is_empty() && in_sway() {
         return reload(row);
     }
-    run(&lines)
+    now(&lines)
 }
 
-pub fn run(lines: &[String]) -> Result<(), String> {
+fn in_sway() -> bool {
+    std::env::var_os("SWAYSOCK").is_some()
+}
+
+pub fn now(lines: &[String]) -> Result<(), String> {
+    if lines.is_empty() || !in_sway() {
+        return Ok(());
+    }
     let mut sway = Sway::connect().map_err(|error| t("Sway can't be reached: %s", &[&error]))?;
     for line in lines {
         let Err(error) = sway.run(line) else {

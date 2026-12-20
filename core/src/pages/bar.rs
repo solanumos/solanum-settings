@@ -2,16 +2,19 @@ use std::io;
 use std::path::PathBuf;
 
 use serde_json::{Map, Value, json};
+use solanum_common::config::Conf;
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
 use crate::own::Own;
+use crate::{apps, live};
 
 const MOST: u64 = 1 << 20;
 const FILE: &str = "bar/config.jsonc";
 const CLOCK: &str = "bar/options/clock.jsonc";
 const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
 const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
+const DOCK: &str = "exec systemctl --user restart solanum-dock.service";
 const CLOCKS: [(&str, &str, u64); 4] = [
     ("full", "{:%a %d %b  %H:%M}", 60),
     ("date", "{:%d %b  %H:%M}", 60),
@@ -70,6 +73,13 @@ pub const ROWS: &[Own] = &[
         set: set_clock,
         choices: None,
     },
+    Own {
+        name: "bar.pins",
+        here: docked,
+        get: pins,
+        set: set_pins,
+        choices: Some(pinnable),
+    },
 ];
 
 struct Config {
@@ -83,6 +93,10 @@ fn preset(layout: &str) -> PathBuf {
 
 fn installed() -> bool {
     preset(LAYOUTS[0]).is_file()
+}
+
+fn docked() -> bool {
+    paths::package("desktop").join("dock.conf").is_file()
 }
 
 fn yours(file: &str) -> String {
@@ -261,4 +275,35 @@ fn set_clock(value: &str) -> Result<(), String> {
         }
         None => remove(CLOCK),
     }
+}
+
+fn bare(id: &str) -> &str {
+    id.strip_suffix(".desktop").unwrap_or(id)
+}
+
+fn pins() -> Result<String, String> {
+    let conf = Conf::load("desktop", "dock.conf");
+    let pinned = conf.text("pinned").unwrap_or_default();
+    let ids: Vec<&str> = pinned.split_whitespace().map(bare).collect();
+    Ok(ids.join(" "))
+}
+
+fn set_pins(value: &str) -> Result<(), String> {
+    Conf::load("desktop", "dock.conf")
+        .set("pinned", value)
+        .map_err(|error| failed(&paths::yours("desktop/dock.conf"), error))?;
+    live::now(&[DOCK.to_string()])
+}
+
+fn pinnable() -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = apps::all()
+        .into_iter()
+        .map(|app| (app.id, app.name))
+        .collect();
+    for id in pins().unwrap_or_default().split_whitespace() {
+        if !found.iter().any(|(known, _)| known == id) {
+            found.push((id.to_string(), id.to_string()));
+        }
+    }
+    found
 }
