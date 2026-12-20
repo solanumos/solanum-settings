@@ -3,6 +3,8 @@ use std::path::Path;
 
 use solanum_common::paths;
 
+use crate::list::List;
+use crate::own;
 use crate::row::{Keep, Row};
 
 pub const RFKILL: &str = "/dev/rfkill";
@@ -24,9 +26,23 @@ fn first(command: &[String]) -> bool {
     command.first().is_some_and(|program| on_path(program))
 }
 
+fn needed(paths: &[String]) -> bool {
+    paths.iter().all(|path| Path::new(path).exists())
+}
+
+impl List {
+    pub fn here(&self) -> bool {
+        let found = || match self.own {
+            true => own::list(&self.name).is_some_and(|live| (live.here)()),
+            false => first(&self.get),
+        };
+        needed(&self.needs) && found()
+    }
+}
+
 impl Row {
     pub fn here(&self) -> bool {
-        if !self.needs.iter().all(|path| Path::new(path).exists()) {
+        if !needed(&self.needs) {
             return false;
         }
         match self.keep() {

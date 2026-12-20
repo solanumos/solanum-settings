@@ -1,0 +1,133 @@
+use std::time::Duration;
+
+use solanum_common::events::{Ending, Event, Events, Kind};
+use solanum_common::privilege::{DISMISSED, NOT_ALLOWED};
+use solanum_common::run::Limit;
+use solanum_common::words::t;
+
+use crate::list::{ID, TEXT};
+use crate::outside;
+
+const TICK: Duration = Duration::from_millis(100);
+const LONGEST: Duration = Duration::from_secs(3 * 60 * 60);
+const PATIENCE: u64 = 10 * 60;
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Key {
+    Row(String),
+    Item(String, String),
+}
+
+pub struct Talk<'a> {
+    pub say: &'a dyn Fn(Event),
+    pub ask: &'a dyn Fn(&Event) -> Option<String>,
+    pub stopped: &'a dyn Fn() -> bool,
+}
+
+pub struct Call<'a> {
+    pub item: &'a str,
+    pub action: &'a str,
+    pub text: &'a str,
+    pub talk: &'a Talk<'a>,
+}
+
+impl Call<'_> {
+    pub fn busy(&self, words: &str) {
+        (self.talk.say)(Event::new(Kind::Busy, words));
+    }
+}
+
+pub fn words(run: &[String], id: &str, text: &str) -> Result<Vec<String>, String> {
+    let mut ended = false;
+    let mut made = Vec::with_capacity(run.len());
+    for arg in run {
+        let given = match arg.as_str() {
+            ID => id,
+            TEXT => text,
+            plain => {
+                ended |= plain == "--";
+                made.push(plain.to_string());
+                continue;
+            }
+        };
+        if given.contains('\0') || (given.starts_with('-') && !ended) {
+            return Err(t("%s can't be given to %s", &[&given, &run[0]]));
+        }
+        made.push(given.to_string());
+    }
+    Ok(made)
+}
+
+fn ended(ending: &Ending) -> String {
+    match ending.code {
+        Some(DISMISSED | NOT_ALLOWED) => t("No administrator allowed it, so nothing changed", &[]),
+        _ => {
+            let last = outside::last(&ending.errors);
+            if last.is_empty() {
+                ending.to_string()
+            } else {
+                last
+            }
+        }
+    }
+}
+
+pub fn steps(command: &[String], talk: &Talk) -> Result<(), String> {
+    let args: Vec<&str> = command[1..].iter().map(String::as_str).collect();
+    let mut events = Events::spawn(&command[0], &args, LONGEST)
+        .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))?;
+    let (mut stopping, mut failed, mut last) = (false, None, None);
+    while !events.ended() {
+        if !stopping && (talk.stopped)() {
+            stopping = true;
+            events.stop();
+        }
+        let Some(event) = events.wait(TICK) else {
+            continue;
+        };
+        if event.kind.asks() {
+            let answer = if stopping { None } else { (talk.ask)(&event) };
+            stopping |= answer.is_none();
+            match answer {
+                Some(answer) => {
+                    let _ = events.answer(&answer);
+                }
+                None => events.stop(),
+            }
+            continue;
+        }
+        if event.kind == Kind::Fail {
+            failed = Some(event.text.clone());
+        }
+        last = Some(event.kind);
+        (talk.say)(event);
+    }
+    let ending = events.end();
+    if ending.ok() {
+        return Ok(());
+    }
+    match failed {
+        Some(why) => Err(why),
+        None if last == Some(Kind::Skip) => Ok(()),
+        None if stopping => {
+            (talk.say)(Event::new(Kind::Skip, &t("Stopped", &[])));
+            Ok(())
+        }
+        None => Err(ended(&ending)),
+    }
+}
+
+pub fn plain(command: &[String], secret: Option<&str>) -> Result<(), String> {
+    let mut limit = Limit::secs(PATIENCE);
+    if let Some(secret) = secret {
+        limit = limit.feed(format!("{secret}\n"));
+    }
+    let output = limit
+        .capture(&command[0], &command[1..])
+        .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))?;
+    if output.ok() {
+        Ok(())
+    } else {
+        Err(outside::why(&command[0], &output))
+    }
+}
