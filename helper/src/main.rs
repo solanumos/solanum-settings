@@ -110,6 +110,13 @@ fn main() -> ExitCode {
             "Share the printers, or stop",
             "Sharing this computer's printers needs an administrator",
         )
+        .verb(sharing::SSH, sharing::ON, |call| {
+            Ok(sharing::serve_ssh(&call.args[0])?)
+        })
+        .describe(
+            "Start the SSH server, or stop it",
+            "Letting others log in over the network needs an administrator",
+        )
         .group("accounts")
         .verb(account::VERB, account::NAMES, |call| {
             Ok(account::rename(&call.caller.name, &call.args[0])?)

@@ -8,8 +8,12 @@ use crate::outside;
 use crate::values::{NO, YES};
 
 pub const PRINTERS: &str = "printer-sharing";
+pub const SSH: &str = "ssh-policy";
 pub const ON: &str = "yes|no";
 const PROGRAM: &str = "/usr/sbin/cupsctl";
+const SYSTEMCTL: &str = "/usr/bin/systemctl";
+const SERVER: &str = "ssh.service";
+const UNIT: &str = "/usr/lib/systemd/system/ssh.service";
 const SHARED: &str = "_share_printers=1";
 const PORTS: &str = "631/tcp 5353/udp";
 const TRUSTED: &str = "printing";
@@ -43,4 +47,28 @@ pub fn share_printers(on: &str) -> Result<(), String> {
     };
     cupsctl(&[flag])?;
     firewall::trust(TRUSTED, ports)
+}
+
+pub fn ssh_here() -> bool {
+    Path::new(UNIT).exists()
+}
+
+fn systemctl(args: &[&str]) -> Result<String, String> {
+    let output = Limit::secs(PATIENCE)
+        .capture(SYSTEMCTL, args)
+        .map_err(|error| t("%s didn't run: %s", &[&"systemctl", &error]))?;
+    match output.ok() || args[0] == "is-enabled" {
+        true => Ok(output.text().trim().to_string()),
+        false => Err(outside::why("systemctl", &output)),
+    }
+}
+
+pub fn ssh() -> Result<String, String> {
+    let on = systemctl(&["is-enabled", SERVER])? == "enabled";
+    Ok(if on { YES } else { NO }.to_string())
+}
+
+pub fn serve_ssh(on: &str) -> Result<(), String> {
+    let verb = if on == YES { "enable" } else { "disable" };
+    systemctl(&[verb, "--now", SERVER]).map(|_| ())
 }

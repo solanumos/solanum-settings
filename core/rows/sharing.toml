@@ -8,3 +8,14 @@ keywords = ["printer sharing", "cups", "share", "print server", "network printer
 kind = "toggle"
 whose = "computer"
 own = true
+
+[[row]]
+name = "sharing.ssh"
+page = "sharing"
+section = "SSH"
+label = "SSH server"
+help = "Others can log in to this computer over the network, now and after each start; with the firewall on, open 22/tcp on networks you trust"
+keywords = ["ssh", "sshd", "openssh", "remote login", "server"]
+kind = "toggle"
+whose = "computer"
+own = true
