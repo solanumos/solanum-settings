@@ -189,4 +189,4 @@ kind = "toggle"
 whose = "computer"
 get = ["solanum-theme", "login-screen"]
 set = ["solanum-theme", "login-screen"]
-needs = ["/usr/share/sddm/themes/solanum/theme.conf"]
+needs = ["/usr/share/sddm/themes/solanum/theme.conf", "/usr/lib/solanum/themes-helper"]
