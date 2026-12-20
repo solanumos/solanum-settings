@@ -119,21 +119,6 @@ impl Net {
         <&str>::try_from(first).ok().map(str::to_string)
     }
 
-    pub fn active(&self, saved: &Saved) -> Option<String> {
-        let all: Vec<OwnedObjectPath> = self
-            .bus
-            .property(SERVICE, PATH, SERVICE, "ActiveConnections")
-            .ok()?;
-        let uuid = |path: &OwnedObjectPath| {
-            let uuid = self
-                .bus
-                .property::<String>(SERVICE, path.as_str(), ACTIVE, "Uuid");
-            uuid.is_ok_and(|uuid| uuid == saved.uuid)
-        };
-        let found = all.iter().find(|path| uuid(path))?;
-        Some(found.as_str().to_string())
-    }
-
     fn settle(&self, active: &str, label: &str) -> Result<(), String> {
         let until = Instant::now() + PATIENCE;
         loop {
@@ -156,17 +141,5 @@ impl Net {
             .call(SERVICE, PATH, SERVICE, "ActivateConnection", &wanted)
             .map_err(|error| why(&error))?;
         self.settle(active.as_str(), label)
-    }
-
-    pub fn end(&self, active: &str) -> Result<(), String> {
-        self.bus
-            .call(
-                SERVICE,
-                PATH,
-                SERVICE,
-                "DeactivateConnection",
-                &(object(active)?,),
-            )
-            .map_err(|error| why(&error))
     }
 }

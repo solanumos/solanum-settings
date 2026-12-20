@@ -10,6 +10,7 @@ pub(crate) mod power;
 pub(crate) mod proxy;
 pub(crate) mod sound;
 pub(crate) mod time;
+pub(crate) mod vpn;
 pub(crate) mod wallpaper;
 
 const TABLE: &str = include_str!("../pages.tsv");

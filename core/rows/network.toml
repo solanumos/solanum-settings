@@ -63,10 +63,50 @@ name = "network.vpns"
 page = "network"
 section = "VPN"
 label = "VPNs"
-help = "Add one with Every connection, below"
-keywords = ["wireguard", "openvpn", "tunnel"]
+help = "From a WireGuard or an OpenVPN file; a new one stays off until you connect it"
+keywords = ["wireguard", "openvpn", "tunnel", "import"]
 empty = "None"
 every = 5
+get = ["solanum-vpn", "list", "--json"]
+at = "vpns"
+item = { id = "id", label = "name", detail = "words" }
+
+[[list.action]]
+name = "add"
+label = "Add from a file"
+whole = true
+asks = "file"
+question = "The VPN's file, from WireGuard (.conf) or OpenVPN (.ovpn)"
+files = ["*.conf", "*.ovpn"]
+run = ["solanum-vpn", "add", "{text}"]
+
+[[list.action]]
+name = "connect"
+label = "Connect"
+only = "state=off"
+run = ["solanum-vpn", "connect", "{id}"]
+
+[[list.action]]
+name = "disconnect"
+label = "Disconnect"
+only = "state!=off"
+run = ["solanum-vpn", "disconnect", "{id}"]
+
+[[list.action]]
+name = "remove"
+label = "Remove"
+asks = "sure"
+question = "Remove %s?"
+run = ["solanum-vpn", "remove", "{id}"]
+
+[[row]]
+name = "network.vpn-auto"
+page = "network"
+section = "VPN"
+label = "The VPN that connects by itself"
+help = "A WireGuard one, whenever there's a network"
+keywords = ["automatic", "always on", "wireguard"]
+kind = "choice"
 own = true
 
 [[row]]
@@ -133,7 +173,7 @@ name = "network.connections"
 page = "network"
 section = "More"
 label = "Every connection"
-help = "Opens the connection editor, to add a VPN, set an address by hand or sign in to a company's network"
-keywords = ["nm-connection-editor", "static", "ip address", "dns", "enterprise"]
+help = "Opens the connection editor, for bridges, mobile broadband and what isn't here"
+keywords = ["nm-connection-editor", "mobile", "bridge", "advanced"]
 kind = "button"
 run = ["nm-connection-editor"]

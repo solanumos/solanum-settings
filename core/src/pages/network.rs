@@ -14,7 +14,6 @@ use crate::values::{NO, YES};
 const MANAGER: &str = "/usr/sbin/NetworkManager";
 const EDITOR: &str = "nm-connection-editor";
 const WIFI: &str = "802-11-wireless";
-const TUNNELS: [&str; 2] = ["vpn", "wireguard"];
 const ANY: &str = "/";
 
 pub const ROWS: &[Own] = &[Own {
@@ -57,13 +56,6 @@ pub const LISTS: &[Live] = &[
         read: wired,
         inside: Some(|_| known::cable()),
         act: act_on_wire,
-    },
-    Live {
-        name: "network.vpns",
-        here: installed,
-        read: tunnels,
-        inside: None,
-        act: act_on_tunnel,
     },
 ];
 
@@ -257,39 +249,4 @@ fn act_on_wire(call: &Call) -> Result<(), String> {
     }
     call.busy(&t("Connecting", &[]));
     net.start(ANY, &device.path, &device.name)
-}
-
-fn tunnel(net: &Net, saved: &Saved) -> Item {
-    let kind = match saved.kind.as_str() {
-        "wireguard" => "WireGuard".to_string(),
-        _ => t("VPN", &[]),
-    };
-    let item = Item::new(&saved.uuid, &saved.id).detail(&kind);
-    let item = match net.active(saved) {
-        Some(_) => item.value(&t("Connected", &[])).does(disconnects()),
-        None => item.does(connects()),
-    };
-    item.does(forgets(&saved.id))
-}
-
-fn tunnels() -> Result<Vec<Item>, String> {
-    let net = Net::open()?;
-    let mut saved = net.saved()?;
-    saved.retain(|each| TUNNELS.contains(&each.kind.as_str()));
-    Ok(saved.iter().map(|each| tunnel(&net, each)).collect())
-}
-
-fn act_on_tunnel(call: &Call) -> Result<(), String> {
-    let net = Net::asking()?;
-    if call.action == "forget" {
-        return forget(&net, call.item);
-    }
-    let saved = net.saved()?;
-    let saved = saved.iter().find(|each| each.uuid == call.item);
-    let saved = saved.ok_or_else(|| t("That one isn't saved any more", &[]))?;
-    if call.action == "connect" {
-        call.busy(&t("Connecting", &[]));
-        return net.start(&saved.path, ANY, &saved.id);
-    }
-    net.active(saved).map_or(Ok(()), |active| net.end(&active))
 }
