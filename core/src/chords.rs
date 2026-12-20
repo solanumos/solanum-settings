@@ -8,6 +8,7 @@ use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
 use crate::live;
+use crate::words::sentence;
 
 const FILE: &str = "sway/keys.conf";
 const NAME: &str = "keys.conf";
@@ -79,14 +80,6 @@ pub fn changes(binding: &Binding) -> bool {
     !pointer && !binding.command.is_empty() && binding.command != LEAVES
 }
 
-fn capital(key: &str) -> String {
-    let mut letters = key.chars();
-    let first = letters.next();
-    first.map_or(String::new(), |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
-}
-
 fn canon(kind: &str, keys: &str) -> String {
     let mut parts: Vec<&str> = keys.split('+').collect();
     let key = parts.pop().unwrap_or_default();
@@ -103,7 +96,7 @@ fn canon(kind: &str, keys: &str) -> String {
         (true, Ok(49)) => "`".to_string(),
         (true, _) => format!("code {key}"),
         _ if key.starts_with("Super_") => "Super".to_string(),
-        _ => capital(key),
+        _ => sentence(key),
     };
     let known = HELD.into_iter().filter(|word| held.contains(word));
     let other = held.iter().copied().filter(|word| !HELD.contains(word));
@@ -384,7 +377,7 @@ pub fn taken(all: &[Binding], own: Option<&Binding>, chord: &str) -> Option<Stri
 
 pub fn fits(chord: &str) -> Result<String, String> {
     let mut parts: Vec<&str> = chord.split('+').collect();
-    let key = capital(parts.pop().unwrap_or_default());
+    let key = sentence(parts.pop().unwrap_or_default());
     let there = |word: &&str| parts.iter().any(|part| part.eq_ignore_ascii_case(word));
     let held: Vec<&str> = HELD.into_iter().filter(there).collect();
     let plain = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
