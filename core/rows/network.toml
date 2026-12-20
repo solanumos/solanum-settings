@@ -58,6 +58,84 @@ empty = "No cable socket"
 every = 5
 own = true
 
+[[row]]
+name = "network.hotspot"
+page = "network"
+section = "Hotspot"
+label = "Hotspot"
+help = "Shares this computer's wired or mobile connection over Wi-Fi; it leaves its own Wi-Fi network while it's on"
+keywords = ["share", "tether", "access point", "internet sharing"]
+kind = "toggle"
+get = ["solanum-hotspot", "--json"]
+field = "on"
+why = "why"
+events = true
+
+[[row.choice]]
+value = "yes"
+run = ["solanum-hotspot", "on", "--events"]
+
+[[row.choice]]
+value = "no"
+run = ["solanum-hotspot", "off", "--events"]
+
+[[list]]
+name = "network.hotspot-join"
+page = "network"
+section = "Hotspot"
+label = "Join the hotspot"
+help = "With its name and password, or a phone's camera and its code"
+keywords = ["qr", "code", "scan", "password", "devices"]
+empty = "Off"
+every = 5
+own = true
+
+[[list.action]]
+name = "code"
+label = "Show the code"
+whole = true
+
+[[list.action]]
+name = "password"
+label = "Change the password"
+whole = true
+asks = "password"
+question = "The hotspot's new password, 8 to 63 letters, digits and signs"
+
+[[row]]
+name = "network.hotspot-name"
+page = "network"
+section = "Hotspot"
+label = "Hotspot name"
+help = "What other devices see; while it's on, a new name or band starts it again"
+keywords = ["ssid"]
+kind = "text"
+get = ["solanum-hotspot", "get", "name"]
+set = ["solanum-hotspot", "set", "name"]
+
+[[row]]
+name = "network.hotspot-band"
+page = "network"
+section = "Hotspot"
+label = "Hotspot band"
+help = "2.4 GHz reaches further and every device knows it; 5 GHz is faster"
+keywords = ["frequency", "channel"]
+kind = "choice"
+get = ["solanum-hotspot", "get", "band"]
+set = ["solanum-hotspot", "set", "band"]
+
+[[row.choice]]
+value = "auto"
+label = "Automatic"
+
+[[row.choice]]
+value = "2.4"
+label = "2.4 GHz"
+
+[[row.choice]]
+value = "5"
+label = "5 GHz"
+
 [[list]]
 name = "network.vpns"
 page = "network"

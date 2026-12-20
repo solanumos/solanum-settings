@@ -3,6 +3,7 @@ pub(crate) mod bar;
 pub(crate) mod bluetooth;
 pub(crate) mod display;
 pub mod home;
+pub(crate) mod hotspot;
 pub(crate) mod icons;
 pub(crate) mod known;
 pub(crate) mod network;
