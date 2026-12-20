@@ -189,7 +189,12 @@ impl Window {
         let window = Rc::downgrade(self);
         let name = row.name.clone();
         let shown = Rc::new(Shown::new(row, move |value| changed(&window, &name, value)));
-        self.hints(&shown.line.widget, keys::hints(row.kind));
+        if row.press.is_empty() {
+            self.hints(&shown.line.widget, keys::hints(row.kind));
+        } else {
+            let press = Action::new("press", &t(&row.press, &[]));
+            self.item_hints(&shown.line, &[press]);
+        }
         let name = row.name.clone();
         self.rows.borrow_mut().insert(name, shown.clone());
         shown
