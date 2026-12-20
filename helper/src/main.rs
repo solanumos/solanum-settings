@@ -2,6 +2,7 @@ use std::process::ExitCode;
 
 use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
+use settings_core::cups;
 use settings_core::root::HELPER;
 use solanum_common::privilege::Helper;
 
@@ -42,6 +43,17 @@ fn main() -> ExitCode {
         .describe(
             "Change the battery's charge limit",
             "Changing how far the battery charges needs an administrator",
+        )
+        .verb(cups::VERB, cups::ACTIONS, |call| {
+            let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
+            Ok(cups::change(&args)?)
+        })
+        .then(cups::NAMES)
+        .then(cups::ADDRESSES)
+        .takes(2..=3)
+        .describe(
+            "Change the printers",
+            "Changing the printers for everyone needs an administrator",
         )
         .serve()
 }

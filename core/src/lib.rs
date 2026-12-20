@@ -7,6 +7,7 @@ mod check;
 pub mod chords;
 mod clock;
 pub mod computer;
+pub mod cups;
 mod data;
 pub mod daylight;
 mod devices;
