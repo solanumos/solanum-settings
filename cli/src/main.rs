@@ -12,7 +12,7 @@ mod pick;
 mod show;
 mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -124,6 +124,8 @@ fn main() -> ExitCode {
             lists::json(&all, page.first().copied())
         }
         ["lists", page @ ..] if page.len() <= 1 => lists::plain(&all, page.first().copied()),
+        ["inside", list, item] => lists::inside(&all, list, item, false),
+        ["inside", list, item, "--json"] => lists::inside(&all, list, item, true),
         ["act", list, item, action, text @ ..] if text.len() <= 1 => {
             lists::act(&all, list, item, action, text.first().copied())
         }

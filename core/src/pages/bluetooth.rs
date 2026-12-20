@@ -78,12 +78,14 @@ pub const LISTS: &[Live] = &[
         name: "bluetooth.devices",
         here: installed,
         read: || Blue::open()?.items(true, yours),
+        inside: None,
         act: act_on_yours,
     },
     Live {
         name: "bluetooth.near",
         here: installed,
         read: || Blue::open()?.items(false, near),
+        inside: None,
         act: |call| match call.action {
             "look" => look(call),
             _ => pair(call),

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -22,6 +22,7 @@ pub enum Told {
     Options(String, Vec<Choice>),
     Value(String, Result<String, String>),
     Items(String, Result<Vec<Item>, String>),
+    Inside(String, String, Result<Vec<Item>, String>),
     Said(Key, Event),
     Asked(Key, Question),
     Done(Key, Result<(), String>),
@@ -33,10 +34,11 @@ enum Ask {
     Change(usize, Option<String>),
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum Read {
     Row(usize),
     List(usize),
+    Inside(usize, String),
 }
 
 #[derive(Default)]
@@ -62,6 +64,7 @@ struct Inner {
     settings: Settings,
     turns: Mutex<HashMap<Read, Turn>>,
     jobs: Mutex<HashMap<Key, Job>>,
+    open: Mutex<HashSet<(usize, String)>>,
     page: Page,
     tell: Box<dyn Fn(Told) + Send + Sync>,
 }
@@ -81,7 +84,7 @@ impl Inner {
     fn read(self: &Arc<Inner>, what: Read) {
         {
             let mut turns = locked(&self.turns);
-            let turn = turns.entry(what).or_default();
+            let turn = turns.entry(what.clone()).or_default();
             if turn.reading {
                 turn.again = true;
                 return;
@@ -89,7 +92,7 @@ impl Inner {
             turn.reading = true;
         }
         let inner = self.clone();
-        thread::spawn(move || while inner.read_once(what) {});
+        thread::spawn(move || while inner.read_once(&what) {});
     }
 
     fn options(&self, row: &Row) {
@@ -98,30 +101,34 @@ impl Inner {
         }
     }
 
-    fn found(&self, what: Read) -> Told {
+    fn found(&self, what: &Read) -> Told {
         match what {
             Read::Row(at) => {
-                let row = &self.settings.rows[at];
+                let row = &self.settings.rows[*at];
                 self.options(row);
                 Told::Value(row.name.clone(), value::value(row))
             }
             Read::List(at) => {
-                let list = &self.settings.lists[at];
+                let list = &self.settings.lists[*at];
                 Told::Items(list.name.clone(), act::items(list))
+            }
+            Read::Inside(at, item) => {
+                let list = &self.settings.lists[*at];
+                Told::Inside(list.name.clone(), item.clone(), act::inside(list, item))
             }
         }
     }
 
-    fn read_once(&self, what: Read) -> bool {
+    fn read_once(&self, what: &Read) -> bool {
         let before = {
             let mut turns = locked(&self.turns);
-            let turn = turns.entry(what).or_default();
+            let turn = turns.entry(what.clone()).or_default();
             turn.again = false;
             turn.changes
         };
         let told = self.found(what);
         let mut turns = locked(&self.turns);
-        let turn = turns.entry(what).or_default();
+        let turn = turns.entry(what.clone()).or_default();
         let fresh = turn.waiting == 0 && turn.changes == before;
         let again = turn.again;
         turn.reading = again;
@@ -141,6 +148,12 @@ impl Inner {
         for (at, list) in self.settings.lists.iter().enumerate() {
             if list.page == page {
                 self.read(Read::List(at));
+            }
+        }
+        let open = locked(&self.open).clone();
+        for (at, item) in open {
+            if self.settings.lists[at].page == page {
+                self.read(Read::Inside(at, item));
             }
         }
     }
@@ -241,6 +254,7 @@ impl Model {
             settings,
             turns: Mutex::default(),
             jobs: Mutex::default(),
+            open: Mutex::default(),
             page: Page::default(),
             tell: Box::new(tell),
         });
@@ -286,6 +300,25 @@ impl Model {
         lists.iter().find(|list| list.name == name)
     }
 
+    fn place(&self, name: &str, item: &str) -> Option<(usize, String)> {
+        let lists = &self.inner.settings.lists;
+        let at = lists.iter().position(|list| list.name == name)?;
+        Some((at, item.to_string()))
+    }
+
+    pub fn enter(&self, list: &str, item: &str) {
+        if let Some((at, item)) = self.place(list, item) {
+            locked(&self.inner.open).insert((at, item.clone()));
+            self.inner.read(Read::Inside(at, item));
+        }
+    }
+
+    pub fn leave(&self, list: &str, item: &str) {
+        if let Some(place) = self.place(list, item) {
+            locked(&self.inner.open).remove(&place);
+        }
+    }
+
     pub fn busy(&self, key: &Key) -> bool {
         if locked(&self.inner.jobs).contains_key(key) {
             return true;
@@ -323,14 +356,16 @@ impl Model {
         let _ = self.changes.send(Ask::Change(at, value));
     }
 
-    pub fn act(&self, list: &str, item: &str, action: &str, text: &str) {
+    pub fn act(&self, key: &Key, action: &str, text: &str) {
+        let (Key::Item(list, item) | Key::Inside(list, item, _)) = key else {
+            return;
+        };
         let Some(list) = self.list(list) else {
             return;
         };
-        let key = Key::Item(list.name.clone(), item.to_string());
         let (own, item) = (list.clone(), item.to_string());
         let (action, text) = (action.to_string(), text.to_string());
-        self.inner.run(key, &list.page, move |talk| {
+        self.inner.run(key.clone(), &list.page, move |talk| {
             act::act(&own, &item, &action, &text, talk)
         });
     }

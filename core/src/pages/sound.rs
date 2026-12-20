@@ -78,6 +78,7 @@ pub const LISTS: &[Live] = &[
         name: "sound.outputs",
         here: heard,
         read: || items(Way::Out),
+        inside: None,
         act: |call| match call.action {
             "test" => play_sides(call),
             _ => Way::Out.choose(call.item),
@@ -87,6 +88,7 @@ pub const LISTS: &[Live] = &[
         name: "sound.inputs",
         here: heard,
         read: || items(Way::In),
+        inside: None,
         act: |call| match call.action {
             "test" => listen(call),
             _ => Way::In.choose(call.item),

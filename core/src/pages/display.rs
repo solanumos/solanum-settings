@@ -61,6 +61,7 @@ pub const LISTS: &[Live] = &[Live {
     name: "display.kept",
     here: || on_path("kanshi"),
     read: arrangements,
+    inside: None,
     act: |call: &Call| match call.action {
         "keep" => kanshi::keep(),
         _ => kanshi::forget(call.item),

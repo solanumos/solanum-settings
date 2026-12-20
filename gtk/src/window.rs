@@ -6,7 +6,7 @@ use std::time::Duration;
 use settings_core::Part;
 use settings_core::job::Key;
 use settings_core::keys::{self, Hint};
-use settings_core::list::{Action, Item, List};
+use settings_core::list::{Action, Item, List, SET};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::row::{Choice, Kind, Row};
@@ -19,6 +19,7 @@ use solanum_common::words::t;
 
 use crate::aim::Aim;
 use crate::ask::ask;
+use crate::entry::How;
 use crate::find;
 use crate::items::Listed;
 use crate::line::Line;
@@ -147,6 +148,13 @@ impl Window {
         self.frame.hints(&line.widget, &pairs);
     }
 
+    fn entry_hints(&self, line: &Line, item: &Item) {
+        match &item.control {
+            Some(control) => self.hints(&line.widget, keys::hints(control.kind)),
+            None => self.item_hints(line, &item.actions),
+        }
+    }
+
     fn page(self: &Rc<Self>, page: &Page) {
         let group = if page.group == page.label {
             String::new()
@@ -203,12 +211,8 @@ impl Window {
 
     fn list(self: &Rc<Self>, list: &List, sheet: &look::Page) {
         let window = Rc::downgrade(self);
-        let name = list.name.clone();
-        let listed = Listed::new(
-            list,
-            sheet,
-            Rc::new(move |id, more| pressed(&window, &name, id, more)),
-        );
+        let press = move |key: &Key, how: How| pressed(&window, key, how);
+        let listed = Listed::new(list, sheet, Rc::new(press));
         self.item_hints(listed.head(), &list.whole());
         let name = list.name.clone();
         self.lists.borrow_mut().insert(name, Rc::new(listed));
@@ -314,9 +318,9 @@ impl Window {
                 let shown = self.rows.borrow().get(name).cloned()?;
                 Some((shown.line.clone(), shown.row.page.clone()))
             }
-            Key::Item(list, id) => {
+            Key::Item(list, _) | Key::Inside(list, ..) => {
                 let listed = self.lists.borrow().get(list).cloned()?;
-                Some((listed.line(id)?, listed.list.page.clone()))
+                Some((listed.line(key)?, listed.list.page.clone()))
             }
         }
     }
@@ -332,8 +336,17 @@ impl Window {
             Told::Value(name, value) => self.read(&name, &value),
             Told::Items(name, items) => {
                 let listed = self.lists.borrow().get(&name).cloned();
-                for (line, item) in listed.iter().flat_map(|listed| listed.show(&items)) {
-                    self.item_hints(&line, &item.actions);
+                let busy = |key: &Key| self.model.busy(key);
+                for (line, item) in listed.iter().flat_map(|listed| listed.show(&items, &busy)) {
+                    self.entry_hints(&line, &item);
+                }
+            }
+            Told::Inside(name, id, items) => {
+                let listed = self.lists.borrow().get(&name).cloned();
+                let busy = |key: &Key| self.model.busy(key);
+                let made = listed.map(|listed| listed.show_inside(&id, &items, &busy));
+                for (line, item) in made.unwrap_or_default() {
+                    self.entry_hints(&line, &item);
                 }
             }
             Told::Said(key, event) => self.heard(&key, &event),
@@ -451,8 +464,10 @@ impl Window {
         }
         for listed in self.lists.borrow().values() {
             if listed.list.page != page {
-                let name = &listed.list.name;
-                listed.calm(|id| self.model.busy(&Key::Item(name.clone(), id.to_string())));
+                listed.calm(|key| self.model.busy(key));
+                for id in listed.open() {
+                    self.turn(listed, &id, false);
+                }
             }
         }
     }
@@ -524,52 +539,91 @@ impl Window {
         true
     }
 
-    fn chosen(self: &Rc<Self>, list: &str, id: &str, action: Action) {
+    fn turn(&self, listed: &Listed, id: &str, open: bool) {
+        let name = &listed.list.name;
+        listed.turn(id, open);
+        if open {
+            self.model.enter(name, id);
+        } else {
+            self.model.leave(name, id);
+        }
+        let key = Key::Item(name.clone(), id.to_string());
+        if let (Some(line), Some(item)) = (listed.line(&key), listed.item(&key)) {
+            self.entry_hints(&line, &item);
+        }
+    }
+
+    fn chosen(self: &Rc<Self>, key: &Key, action: Action) {
         if let Some((page, row)) = &action.goes {
             self.go(page, Some(row));
             return;
         }
+        if action.inside {
+            self.inside(key, None);
+            return;
+        }
         let Some(question) = &action.asks else {
-            self.act(list, id, &action, "");
+            self.act(key, &action, "");
             return;
         };
-        let (window, list, id) = (self.clone(), list.to_string(), id.to_string());
+        let (window, key) = (self.clone(), key.clone());
         let own = action.clone();
         ask(&self.window, question, move |answer| {
             if let Some(answer) = answer {
-                window.act(&list, &id, &own, &answer);
+                window.act(&key, &own, &answer);
             }
         });
     }
 
-    fn act(self: &Rc<Self>, list: &str, id: &str, action: &Action, text: &str) {
-        let key = Key::Item(list.to_string(), id.to_string());
-        if self.model.busy(&key) {
+    fn inside(&self, key: &Key, open: Option<bool>) {
+        let Key::Item(list, id) = key else {
             return;
+        };
+        let listed = self.lists.borrow().get(list).cloned();
+        if let Some(listed) = listed {
+            let open = open.unwrap_or_else(|| !listed.open().contains(id));
+            self.turn(&listed, id, open);
         }
-        self.starts(&key, action.steps);
-        self.model.act(list, id, &action.name, text);
     }
 
-    fn pressed(self: &Rc<Self>, list: &str, item: Item, more: bool) {
-        let mut actions = item.actions.into_iter();
-        let first = actions.next();
-        if !more {
-            if let Some(action) = first {
-                self.chosen(list, &item.id, action);
-            }
+    fn act(self: &Rc<Self>, key: &Key, action: &Action, text: &str) {
+        if self.model.busy(key) {
             return;
         }
-        let actions: Vec<Action> = actions.collect();
+        self.starts(key, action.steps);
+        self.model.act(key, &action.name, text);
+    }
+
+    fn more(self: &Rc<Self>, key: &Key, item: Item) {
+        let actions: Vec<Action> = item.actions.into_iter().skip(1).collect();
         let labels: Vec<String> = actions.iter().map(|action| action.label.clone()).collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let (window, list, id) = (self.clone(), list.to_string(), item.id);
+        let (window, key) = (self.clone(), key.clone());
         look::choose(&self.window, &item.label, &labels, move |at| {
             let action = at.and_then(|at| actions.get(at).cloned());
             if let Some(action) = action {
-                window.chosen(&list, &id, action);
+                window.chosen(&key, action);
             }
         });
+    }
+
+    fn pressed(self: &Rc<Self>, key: &Key, item: Item, how: How) {
+        match how {
+            How::First => {
+                if let Some(action) = item.actions.into_iter().next() {
+                    self.chosen(key, action);
+                }
+            }
+            How::More => self.more(key, item),
+            How::Close => self.inside(key, Some(false)),
+            How::Value(value) => {
+                let name = match key {
+                    Key::Inside(_, _, name) => name,
+                    _ => SET,
+                };
+                self.act(key, &Action::new(name, &item.label), value);
+            }
+        }
     }
 
     pub fn present(&self) {
@@ -616,12 +670,15 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     window.model.change(name, value);
 }
 
-fn pressed(window: &Weak<Window>, list: &str, id: &str, more: bool) {
+fn pressed(window: &Weak<Window>, key: &Key, how: How) {
     let Some(window) = window.upgrade() else {
         return;
     };
+    let (Key::Item(list, _) | Key::Inside(list, ..)) = key else {
+        return;
+    };
     let listed = window.lists.borrow().get(list).cloned();
-    if let Some(item) = listed.and_then(|listed| listed.item(id)) {
-        window.pressed(list, item, more);
+    if let Some(item) = listed.and_then(|listed| listed.item(key)) {
+        window.pressed(key, item, how);
     }
 }

@@ -18,6 +18,10 @@ box.sections > label.help {
   padding: 0 16px;
 }
 
+list.rows > row.inside {
+  padding-left: 48px;
+}
+
 list.rows > row.run:focus-within {
   --ink: var(--fg);
   --paper: var(--bg);

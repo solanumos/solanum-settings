@@ -1,0 +1,224 @@
+use settings_core::job::Key;
+use settings_core::list::{Action, Control, Item, List};
+use settings_core::row::Kind;
+use solanum_common::look;
+use solanum_common::look::gtk::prelude::*;
+use solanum_common::look::gtk::{self, gdk, glib};
+use solanum_common::words::t;
+use std::rc::Rc;
+
+use crate::find::{classed, labels};
+use crate::graph::Graph;
+use crate::line::Line;
+use crate::preview::Preview;
+
+const SHORT: usize = 40;
+
+pub enum How<'a> {
+    First,
+    More,
+    Value(&'a str),
+    Close,
+}
+
+pub type Press = Rc<dyn Fn(&Key, How)>;
+
+pub struct Entry {
+    pub key: Key,
+    pub item: Item,
+    pub line: Rc<Line>,
+    pub open: bool,
+    pub inside: Vec<Entry>,
+    graph: Option<Graph>,
+    preview: Option<Preview>,
+}
+
+fn more(row: &look::Row, key: &Key, press: &Press) {
+    let button = gtk::Button::builder()
+        .label(t("More", &[]))
+        .focusable(false)
+        .build();
+    let (pressed, own) = (press.clone(), key.clone());
+    button.connect_clicked(move |_| pressed(&own, How::More));
+    if let Some(control) = classed::<gtk::Box>(row, "control") {
+        control.append(&button);
+    }
+    let keys = gtk::EventControllerKey::new();
+    let (pressed, own) = (press.clone(), key.clone());
+    keys.connect_key_pressed(move |_, key, _, _| {
+        let asked = key == gdk::Key::space;
+        if asked {
+            pressed(&own, How::More);
+        }
+        glib::Propagation::from(asked)
+    });
+    row.add_controller(keys);
+}
+
+fn controlled(label: &str, control: &Control) -> look::Row {
+    let choices: Vec<(&str, &str)> = control
+        .choices
+        .iter()
+        .map(|(value, label)| (value.as_str(), label.as_str()))
+        .collect();
+    match control.kind {
+        Kind::Toggle => look::Row::toggle(label, false),
+        Kind::Choice => look::Row::choice(label, &choices, ""),
+        _ => look::Row::text(label, ""),
+    }
+}
+
+pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
+    let row = match (&item.control, item.actions.first()) {
+        (Some(control), _) => controlled(&item.label, control),
+        (None, Some(action)) => look::Row::button(&item.label, &action.label),
+        (None, None) => look::Row::note(&item.label, ""),
+    };
+    if let Some(detail) = classed::<gtk::Label>(&row, "detail") {
+        detail.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+    }
+    let own = t(&list.label, &[]);
+    let words = list.keywords.iter().map(String::as_str);
+    let words: Vec<&str> = words.chain([own.as_str()]).collect();
+    let valued = item.control.is_some();
+    let (pressed, own) = (press.clone(), key.clone());
+    let row = row.keywords(&words).on_change(move |value| {
+        let how = if valued {
+            How::Value(value)
+        } else {
+            How::First
+        };
+        pressed(&own, how);
+    });
+    if item.actions.len() > 1 {
+        more(&row, key, press);
+    }
+    row
+}
+
+pub fn tag(row: &look::Row, words: &str) {
+    let long = words.chars().count() > SHORT;
+    labels(row, &|label| {
+        if label.has_css_class("word") {
+            label.set_wrap(long);
+        }
+    });
+    row.clone().whose(words);
+}
+
+pub fn last(row: &look::Row) -> look::Row {
+    let run = |row: &look::Row| {
+        let next = row.next_sibling().and_downcast::<look::Row>();
+        next.filter(|next| next.has_css_class("run"))
+    };
+    let runs = std::iter::successors(Some(row.clone()), run);
+    runs.last().unwrap_or_else(|| row.clone())
+}
+
+impl Entry {
+    pub fn new(list: &List, item: &Item, key: Key, press: &Press) -> Entry {
+        let widget = widget(list, item, &key, press);
+        let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
+        let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
+        let mut entry = Entry {
+            key,
+            item: item.clone(),
+            line: Rc::new(Line::new(widget, &item.detail)),
+            open: false,
+            inside: Vec::new(),
+            graph,
+            preview,
+        };
+        entry.show(item, false);
+        entry
+    }
+
+    pub fn fits(&self, item: &Item) -> bool {
+        let names = |item: &Item| -> Vec<String> {
+            let name = |action: &Action| action.name.clone();
+            item.actions.iter().map(name).collect()
+        };
+        self.item.label == item.label
+            && self.item.control == item.control
+            && names(&self.item) == names(item)
+            && self.item.graph.is_empty() == item.graph.is_empty()
+            && self.item.picture.is_none() == item.picture.is_none()
+    }
+
+    fn hold(&self, value: &str, busy: bool) {
+        let widget = &self.line.widget;
+        let editing = widget.focus_child().is_some();
+        if !busy && !editing && widget.value() != value {
+            widget.set(value);
+        }
+    }
+
+    pub fn show(&mut self, item: &Item, busy: bool) {
+        self.item = item.clone();
+        self.line.describe(&item.detail);
+        self.line.mark(item.mark);
+        if item.control.is_some() {
+            self.hold(&item.value, busy);
+        } else if item.actions.is_empty() {
+            self.line.widget.set(&item.value);
+        } else {
+            tag(&self.line.widget, &item.value);
+            self.word();
+        }
+        if let Some(graph) = &self.graph {
+            graph.draw(&item.graph);
+        }
+        if let (Some(preview), Some(picture)) = (&self.preview, &item.picture) {
+            preview.show(picture);
+        }
+    }
+
+    pub fn word(&self) {
+        let actions = self.dressed().actions;
+        if let Some(first) = actions.first() {
+            self.line.widget.set(&first.label);
+        }
+    }
+
+    pub fn dressed(&self) -> Item {
+        let mut item = self.item.clone();
+        for action in item.actions.iter_mut().filter(|action| action.inside) {
+            if self.open {
+                action.label = t("Close", &[]);
+            }
+        }
+        item
+    }
+
+    pub fn opens(&self) -> bool {
+        self.item.actions.iter().any(|action| action.inside)
+    }
+
+    pub fn last(&self) -> look::Row {
+        let under = self.inside.last().map(Entry::last);
+        under.unwrap_or_else(|| last(&self.line.widget))
+    }
+
+    pub fn rows(&self) -> Vec<look::Row> {
+        let end = self.last();
+        let next = |row: &look::Row| {
+            let next = row.next_sibling().and_downcast::<look::Row>();
+            next.filter(|_| *row != end)
+        };
+        std::iter::successors(Some(self.line.widget.clone()), next).collect()
+    }
+
+    pub fn remove(&self, page: &look::Page) {
+        for entry in &self.inside {
+            entry.remove(page);
+        }
+        page.remove(&self.line.widget);
+    }
+
+    pub fn find(&self, key: &Key) -> Option<&Entry> {
+        if self.key == *key {
+            return Some(self);
+        }
+        self.inside.iter().find(|entry| entry.key == *key)
+    }
+}

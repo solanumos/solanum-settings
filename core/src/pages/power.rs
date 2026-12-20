@@ -54,6 +54,7 @@ pub const LISTS: &[Live] = &[Live {
     name: "power.batteries",
     here: || DAEMONS.iter().any(|daemon| Path::new(daemon).is_file()),
     read: batteries,
+    inside: None,
     act: |call| Err(t("A battery can't %s", &[&call.action])),
 }];
 

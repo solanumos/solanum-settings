@@ -1,27 +1,18 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use settings_core::list::{Action, Item, List};
+use settings_core::job::Key;
+use settings_core::list::{Item, List};
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
-use crate::find::{classed, labels, reveal_soon};
-use crate::graph::Graph;
+use crate::entry::{Entry, How, Press, last, tag, widget};
+use crate::find::reveal_soon;
 use crate::line::Line;
-use crate::preview::Preview;
 
-const SHORT: usize = 40;
-
-pub type Press = Rc<dyn Fn(&str, bool)>;
-
-struct Entry {
-    item: Item,
-    line: Rc<Line>,
-    graph: Option<Graph>,
-    preview: Option<Preview>,
-}
+pub type Made = Vec<(Rc<Line>, Item)>;
 
 pub struct Listed {
     pub list: List,
@@ -31,94 +22,118 @@ pub struct Listed {
     press: Press,
 }
 
-fn more(row: &look::Row, id: &str, press: &Press) {
-    let button = gtk::Button::builder()
-        .label(t("More", &[]))
-        .focusable(false)
-        .build();
-    let (pressed, own) = (press.clone(), id.to_string());
-    button.connect_clicked(move |_| pressed(&own, true));
-    if let Some(control) = classed::<gtk::Box>(row, "control") {
-        control.append(&button);
-    }
+struct Place<'a> {
+    list: &'a List,
+    page: &'a look::Page,
+    press: &'a Press,
+    busy: &'a dyn Fn(&Key) -> bool,
+    under: Option<&'a str>,
+}
+
+fn close_on_escape(row: &look::Row, key: Key, press: &Press) {
     let keys = gtk::EventControllerKey::new();
-    let (pressed, own) = (press.clone(), id.to_string());
-    keys.connect_key_pressed(move |_, key, _, _| {
-        let asked = key == gdk::Key::space;
-        if asked {
-            pressed(&own, true);
+    let press = press.clone();
+    keys.connect_key_pressed(move |_, pressed, _, _| {
+        let left = pressed == gdk::Key::Escape;
+        if left {
+            press(&key, How::Close);
         }
-        glib::Propagation::from(asked)
+        glib::Propagation::from(left)
     });
     row.add_controller(keys);
 }
 
-fn widget(list: &List, id: &str, label: &str, actions: &[Action], press: &Press) -> look::Row {
-    let row = match actions.first() {
-        Some(action) => look::Row::button(label, &action.label),
-        None => look::Row::note(label, ""),
-    };
-    if let Some(detail) = classed::<gtk::Label>(&row, "detail") {
-        detail.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
-    }
-    let own = t(&list.label, &[]);
-    let words = list.keywords.iter().map(String::as_str);
-    let words: Vec<&str> = words.chain([own.as_str()]).collect();
-    let (pressed, own) = (press.clone(), id.to_string());
-    let row = row
-        .keywords(&words)
-        .on_change(move |_| pressed(&own, false));
-    if actions.len() > 1 {
-        more(&row, id, press);
-    }
-    row
+fn focus(row: &look::Row) {
+    row.grab_focus();
+    reveal_soon(row);
 }
 
-fn tag(row: &look::Row, words: &str) {
-    let long = words.chars().count() > SHORT;
-    labels(row, &|label| {
-        if label.has_css_class("word") {
-            label.set_wrap(long);
-        }
-    });
-    row.clone().whose(words);
-}
-
-impl Entry {
-    fn fits(&self, item: &Item) -> bool {
-        let names = |item: &Item| -> Vec<(String, String)> {
-            let pair = |action: &Action| (action.name.clone(), action.label.clone());
-            item.actions.iter().map(pair).collect()
+impl Place<'_> {
+    fn entry(&self, item: &Item) -> Entry {
+        let (list, id) = (self.list.name.clone(), item.id.clone());
+        let Some(under) = self.under.map(str::to_string) else {
+            return Entry::new(self.list, item, Key::Item(list, id), self.press);
         };
-        self.item.label == item.label
-            && names(&self.item) == names(item)
-            && self.item.graph.is_empty() == item.graph.is_empty()
-            && self.item.picture.is_none() == item.picture.is_none()
+        let outer = Key::Item(list.clone(), under.clone());
+        let entry = Entry::new(self.list, item, Key::Inside(list, under, id), self.press);
+        entry.line.widget.add_css_class("inside");
+        close_on_escape(&entry.line.widget, outer, self.press);
+        entry
     }
 
-    fn show(&mut self, item: &Item) {
-        self.line.describe(&item.detail);
-        self.line.mark(item.mark);
-        if item.actions.is_empty() {
-            self.line.widget.set(&item.value);
-        } else {
-            tag(&self.line.widget, &item.value);
+    fn settle(&self, entry: &Entry, above: &look::Row) {
+        let row = &entry.line.widget;
+        let moves = self.under.is_some() || self.list.every == 0;
+        if !moves || above.next_sibling().as_ref() == Some(row.upcast_ref()) {
+            return;
         }
-        if let Some(graph) = &self.graph {
-            graph.draw(&item.graph);
+        let mut above = above.clone();
+        for row in entry.rows() {
+            let focused = row.is_focus() || row.focus_child().is_some();
+            self.page.remove(&row);
+            self.page.insert_after(&row, &above);
+            if focused {
+                focus(&row);
+            }
+            above = row;
         }
-        if let (Some(preview), Some(picture)) = (&self.preview, &item.picture) {
-            preview.show(picture);
+    }
+
+    fn add(&self, item: &Item, stale: &mut [Entry], above: &look::Row) -> Entry {
+        let mut entry = self.entry(item);
+        self.page.insert_after(&entry.line.widget, above);
+        let old = stale.iter_mut().find(|old| old.item.id == item.id);
+        if let Some(old) = old.filter(|old| old.open && entry.opens()) {
+            entry.open = true;
+            entry.inside = std::mem::take(&mut old.inside);
+            entry.word();
         }
-        self.item = item.clone();
+        entry
+    }
+
+    fn arrange(&self, before: Vec<Entry>, items: &[Item], above: &look::Row) -> (Vec<Entry>, Made) {
+        let focused = before.iter().position(|entry| entry.line.focused());
+        let fits = |entry: &Entry| {
+            let item = items.iter().find(|item| item.id == entry.item.id);
+            item.is_some_and(|item| entry.fits(item))
+        };
+        let (mut entries, mut stale): (Vec<Entry>, Vec<Entry>) = before.into_iter().partition(fits);
+        let was = stale.iter().find(|entry| entry.line.focused());
+        let was = was.map(|entry| entry.item.id.clone());
+        let mut made = Vec::new();
+        let mut below = above.clone();
+        for item in items {
+            let same = |entry: &&mut Entry| entry.item.id == item.id;
+            if let Some(entry) = entries.iter_mut().find(same) {
+                entry.show(item, (self.busy)(&entry.key));
+                self.settle(entry, &below);
+                below = entry.last();
+                continue;
+            }
+            let entry = self.add(item, &mut stale, &below);
+            below = entry.last();
+            made.push((entry.line.clone(), entry.dressed()));
+            entries.push(entry);
+        }
+        entries.sort_by_key(|entry| items.iter().position(|item| item.id == entry.item.id));
+        if let (Some(at), Some(was)) = (focused, was) {
+            let next = entries.iter().find(|entry| entry.item.id == was);
+            let next = next.or_else(|| entries.get(at)).or(entries.last());
+            focus(next.map_or(above, |entry| &entry.line.widget));
+        }
+        for entry in stale {
+            entry.remove(self.page);
+        }
+        (entries, made)
     }
 }
 
 impl Listed {
     pub fn new(list: &List, page: &look::Page, press: Press) -> Listed {
-        let whole = list.whole();
-        let label = t(&list.label, &[]);
-        let head = widget(list, "", &label, &whole, &press);
+        let mut item = Item::new("", &t(&list.label, &[]));
+        item.actions = list.whole();
+        let key = Key::Item(list.name.clone(), String::new());
+        let head = widget(list, &item, &key, &press);
         page.add(&head);
         Listed {
             list: list.clone(),
@@ -133,75 +148,55 @@ impl Listed {
         &self.head
     }
 
-    pub fn line(&self, id: &str) -> Option<Rc<Line>> {
-        if id.is_empty() {
-            return Some(self.head.clone());
-        }
+    fn with<R>(&self, key: &Key, work: impl FnOnce(&Entry) -> R) -> Option<R> {
         let entries = self.entries.borrow();
-        let entry = entries.iter().find(|entry| entry.item.id == id)?;
-        Some(entry.line.clone())
+        let found = entries.iter().find_map(|entry| entry.find(key));
+        found.map(work)
     }
 
-    pub fn item(&self, id: &str) -> Option<Item> {
-        if id.is_empty() {
+    fn whole(&self, key: &Key) -> bool {
+        matches!(key, Key::Item(_, id) if id.is_empty())
+    }
+
+    pub fn line(&self, key: &Key) -> Option<Rc<Line>> {
+        if self.whole(key) {
+            return Some(self.head.clone());
+        }
+        self.with(key, |entry| entry.line.clone())
+    }
+
+    pub fn item(&self, key: &Key) -> Option<Item> {
+        if self.whole(key) {
             let mut item = Item::new("", &t(&self.list.label, &[]));
             item.actions = self.list.whole();
             return Some(item);
         }
-        let entries = self.entries.borrow();
-        let entry = entries.iter().find(|entry| entry.item.id == id)?;
-        Some(entry.item.clone())
+        self.with(key, Entry::dressed)
     }
 
-    fn entry(&self, item: &Item) -> Entry {
-        let widget = widget(
-            &self.list,
-            &item.id,
-            &item.label,
-            &item.actions,
-            &self.press,
-        );
-        let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
-        let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
-        let mut entry = Entry {
-            item: item.clone(),
-            line: Rc::new(Line::new(widget, &item.detail)),
-            graph,
-            preview,
-        };
-        entry.show(item);
-        entry
-    }
-
-    fn settle(&self, line: &Line, above: &look::Row) {
-        let row = &line.widget;
-        if above.next_sibling().as_ref() == Some(row.upcast_ref()) {
-            return;
-        }
-        let focused = line.focused();
-        self.page.remove(row);
-        self.page.insert_after(row, above);
-        if focused {
-            row.grab_focus();
-            reveal_soon(row);
+    fn place<'a>(&'a self, under: Option<&'a str>, busy: &'a dyn Fn(&Key) -> bool) -> Place<'a> {
+        Place {
+            list: &self.list,
+            page: &self.page,
+            press: &self.press,
+            busy,
+            under,
         }
     }
 
     fn say(&self, words: &str) {
-        if self
-            .head
-            .widget
-            .css_classes()
-            .iter()
-            .any(|class| class == "note")
-        {
+        if self.head.widget.has_css_class("note") {
             self.head.widget.set(words);
         } else {
             tag(&self.head.widget, words);
         }
     }
 
-    pub fn show(&self, read: &Result<Vec<Item>, String>) -> Vec<(Rc<Line>, Item)> {
+    pub fn show(
+        &self,
+        read: &Result<Vec<Item>, String>,
+        busy: &dyn Fn(&Key) -> bool,
+    ) -> Vec<(Rc<Line>, Item)> {
         let items = read.as_deref().unwrap_or_default();
         let why = read.as_ref().err().map_or("", String::as_str);
         self.head.unread(why);
@@ -212,55 +207,71 @@ impl Listed {
         } else {
             String::new()
         });
+        let above = last(&self.head.widget);
         let before = self.entries.take();
-        let focused = before.iter().position(|entry| entry.line.focused());
-        let fits = |entry: &Entry| {
-            let item = items.iter().find(|item| item.id == entry.item.id);
-            item.is_some_and(|item| entry.fits(item))
-        };
-        let (mut kept, stale): (Vec<Entry>, Vec<Entry>) = before.into_iter().partition(fits);
-        let lost = focused.filter(|_| stale.iter().any(|entry| entry.line.focused()));
-        let was = stale.iter().find(|entry| entry.line.focused());
-        let was = was.map(|entry| entry.item.id.clone());
-        let mut above = self.head.widget.clone();
-        let mut made = Vec::new();
-        for item in items {
-            let same = |entry: &&mut Entry| entry.item.id == item.id;
-            if let Some(entry) = kept.iter_mut().find(same) {
-                entry.show(item);
-                if self.list.every == 0 {
-                    self.settle(&entry.line, &above);
-                }
-                above = entry.line.widget.clone();
-                continue;
-            }
-            let entry = self.entry(item);
-            self.page.insert_after(&entry.line.widget, &above);
-            above = entry.line.widget.clone();
-            made.push((entry.line.clone(), item.clone()));
-            kept.push(entry);
-        }
-        self.entries.replace(kept);
-        if let Some(at) = lost {
-            let next = items.iter().find(|item| Some(&item.id) == was.as_ref());
-            let next = next.or_else(|| items.get(at)).or(items.last());
-            let line = next.and_then(|item| self.line(&item.id));
-            let row = &line.as_ref().unwrap_or(&self.head).widget;
-            row.grab_focus();
-            reveal_soon(row);
-        }
-        for entry in stale {
-            self.page.remove(&entry.line.widget);
-        }
+        let (entries, made) = self.place(None, busy).arrange(before, items, &above);
+        self.entries.replace(entries);
         made
     }
 
-    pub fn calm(&self, busy: impl Fn(&str) -> bool) {
-        if !busy("") {
+    pub fn show_inside(
+        &self,
+        id: &str,
+        read: &Result<Vec<Item>, String>,
+        busy: &dyn Fn(&Key) -> bool,
+    ) -> Made {
+        let mut entries = self.entries.take();
+        let mut made = Made::new();
+        let same = |entry: &&mut Entry| entry.open && entry.item.id == id;
+        if let Some(entry) = entries.iter_mut().find(same) {
+            entry
+                .line
+                .unread(read.as_ref().err().map_or("", String::as_str));
+            if let Ok(items) = read {
+                let first = entry.inside.is_empty() && entry.line.focused();
+                let above = last(&entry.line.widget);
+                let before = std::mem::take(&mut entry.inside);
+                let place = self.place(Some(id), busy);
+                (entry.inside, made) = place.arrange(before, items, &above);
+                if let Some((line, _)) = made.first().filter(|_| first) {
+                    focus(&line.widget);
+                }
+            }
+        }
+        self.entries.replace(entries);
+        made
+    }
+
+    pub fn turn(&self, id: &str, open: bool) {
+        let mut entries = self.entries.take();
+        let same = |entry: &&mut Entry| entry.open != open && entry.item.id == id;
+        if let Some(entry) = entries.iter_mut().find(same) {
+            entry.open = open;
+            entry.word();
+            entry.line.unread("");
+            let inside = std::mem::take(&mut entry.inside);
+            if inside.iter().any(|entry| entry.line.focused()) {
+                focus(&entry.line.widget);
+            }
+            for entry in inside {
+                entry.remove(&self.page);
+            }
+        }
+        self.entries.replace(entries);
+    }
+
+    pub fn open(&self) -> Vec<String> {
+        let entries = self.entries.borrow();
+        let open = entries.iter().filter(|entry| entry.open);
+        open.map(|entry| entry.item.id.clone()).collect()
+    }
+
+    pub fn calm(&self, busy: impl Fn(&Key) -> bool) {
+        if !busy(&Key::Item(self.list.name.clone(), String::new())) {
             self.head.end("");
         }
         for entry in self.entries.borrow().iter() {
-            if !busy(&entry.item.id) {
+            if !busy(&entry.key) {
                 entry.line.end("");
             }
         }

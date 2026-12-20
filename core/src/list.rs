@@ -7,10 +7,13 @@ use solanum_common::words::t;
 
 use crate::check::{named, one_line};
 use crate::question::{Asks, Question};
+use crate::row::Kind;
+use crate::values::{NO, YES};
 use crate::{own, pages};
 
 pub const ID: &str = "{id}";
 pub const TEXT: &str = "{text}";
+pub const SET: &str = "set";
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(untagged)]
@@ -104,6 +107,13 @@ pub struct Action {
     pub asks: Option<Question>,
     pub goes: Option<(String, String)>,
     pub steps: bool,
+    pub inside: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Control {
+    pub kind: Kind,
+    pub choices: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -115,6 +125,7 @@ pub struct Item {
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
     pub picture: Option<PathBuf>,
+    pub control: Option<Control>,
     pub actions: Vec<Action>,
 }
 
@@ -157,6 +168,13 @@ impl Action {
         self
     }
 
+    pub fn inside(label: &str) -> Action {
+        Action {
+            inside: true,
+            ..Action::new("inside", label)
+        }
+    }
+
     pub fn to(page: &str, row: &str, label: &str) -> Action {
         Action {
             goes: Some((page.to_string(), row.to_string())),
@@ -172,6 +190,31 @@ impl Item {
             label: label.to_string(),
             ..Item::default()
         }
+    }
+
+    fn held(id: &str, label: &str, kind: Kind, value: &str) -> Item {
+        let choices = Vec::new();
+        Item {
+            control: Some(Control { kind, choices }),
+            ..Item::new(id, label)
+        }
+        .value(value)
+    }
+
+    pub fn toggle(id: &str, label: &str, on: bool) -> Item {
+        Item::held(id, label, Kind::Toggle, if on { YES } else { NO })
+    }
+
+    pub fn words(id: &str, label: &str, value: &str) -> Item {
+        Item::held(id, label, Kind::Text, value)
+    }
+
+    pub fn choice(id: &str, label: &str, choices: Vec<(String, String)>, value: &str) -> Item {
+        let mut item = Item::held(id, label, Kind::Choice, value);
+        if let Some(control) = &mut item.control {
+            control.choices = choices;
+        }
+        item
     }
 
     pub fn detail(mut self, detail: &str) -> Item {
@@ -192,6 +235,16 @@ impl Item {
     pub fn does(mut self, action: Action) -> Item {
         self.actions.push(action);
         self
+    }
+}
+
+impl Control {
+    pub fn allows(&self, value: &str) -> bool {
+        match self.kind {
+            Kind::Toggle => [YES, NO].contains(&value),
+            Kind::Choice => self.choices.iter().any(|(each, _)| each == value),
+            _ => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
+        }
     }
 }
 
@@ -223,8 +276,8 @@ impl Does {
             name: self.name.clone(),
             asks: self.asks.map(|asks| asks.question(&question, &items)),
             label: words,
-            goes: None,
             steps: self.events,
+            ..Action::default()
         }
     }
 

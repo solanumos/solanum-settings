@@ -40,18 +40,21 @@ pub const LISTS: &[Live] = &[
         name: "home.computer",
         here: || true,
         read: || Ok(facts()),
+        inside: None,
         act: |_| Ok(()),
     },
     Live {
         name: "home.tips",
         here: || true,
         read: || Ok(tips(&load().here())),
+        inside: None,
         act: |_| Ok(()),
     },
     Live {
         name: "home.pages",
         here: || true,
         read: || Ok(most_opened(&load().here())),
+        inside: None,
         act: |_| Ok(()),
     },
 ];

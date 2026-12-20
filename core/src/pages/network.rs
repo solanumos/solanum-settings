@@ -38,24 +38,28 @@ pub const LISTS: &[Live] = &[
         name: "network.networks",
         here: installed,
         read: networks,
+        inside: None,
         act: act_on_network,
     },
     Live {
         name: "network.saved",
         here: installed,
         read: saved,
+        inside: None,
         act: |call| forget(&Net::asking()?, call.item),
     },
     Live {
         name: "network.wired",
         here: installed,
         read: wired,
+        inside: None,
         act: act_on_wire,
     },
     Live {
         name: "network.vpns",
         here: installed,
         read: tunnels,
+        inside: None,
         act: act_on_tunnel,
     },
 ];

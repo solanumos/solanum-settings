@@ -12,6 +12,13 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
     }
 }
 
+pub fn inside(list: &List, item: &str) -> Result<Vec<Item>, String> {
+    let live = own::list(&list.name).filter(|_| list.own);
+    let read = live.and_then(|live| live.inside);
+    let nothing = || t("%s has no settings of its own there", &[&list.name]);
+    read.ok_or_else(nothing)?(item)
+}
+
 pub fn act(list: &List, item: &str, action: &str, text: &str, talk: &Talk) -> Result<(), String> {
     if let Some(live) = own::list(&list.name).filter(|_| list.own) {
         return (live.act)(&Call {

@@ -40,8 +40,8 @@ mod value;
 mod values;
 mod words;
 
-pub use act::{act, items};
-pub use check::{inside, named, one_line};
+pub use act::{act, inside, items};
+pub use check::{named, one_line};
 pub use here::{RFKILL, on_path};
 pub use load::{FOLDER, Part, Settings, load};
 pub use value::{change, press, set, value, values};

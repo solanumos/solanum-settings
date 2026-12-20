@@ -17,6 +17,7 @@ const PATIENCE: u64 = 10 * 60;
 pub enum Key {
     Row(String),
     Item(String, String),
+    Inside(String, String, String),
 }
 
 pub struct Talk<'a> {

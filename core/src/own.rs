@@ -5,6 +5,7 @@ use crate::pages::{
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
+pub type Inside = fn(&str) -> Result<Vec<Item>, String>;
 
 pub struct Own {
     pub name: &'static str,
@@ -18,6 +19,7 @@ pub struct Live {
     pub name: &'static str,
     pub here: fn() -> bool,
     pub read: fn() -> Result<Vec<Item>, String>,
+    pub inside: Option<Inside>,
     pub act: fn(&Call) -> Result<(), String>,
 }
 

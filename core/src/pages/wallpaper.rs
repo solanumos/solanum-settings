@@ -89,18 +89,21 @@ pub const LISTS: &[Live] = &[
         name: "wallpaper.pictures",
         here: installed,
         read: pictures,
+        inside: None,
         act: act_on_picture,
     },
     Live {
         name: "wallpaper.screens",
         here: installed,
         read: || screens().map(|all| all.iter().filter_map(Screen::item).collect()),
+        inside: None,
         act: |call| run(&["screen", call.item, "same"]),
     },
     Live {
         name: "wallpaper.videos",
         here: installed,
         read: videos,
+        inside: None,
         act: play,
     },
 ];
