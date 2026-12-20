@@ -1,5 +1,6 @@
 use std::process::ExitCode;
 
+use settings_core::account;
 use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
@@ -65,6 +66,13 @@ fn main() -> ExitCode {
             "Letting an account in without a password when the computer starts needs an administrator",
         )
         .group("accounts")
+        .verb(account::VERB, account::NAMES, |call| {
+            Ok(account::rename(&call.caller.name, &call.args[0])?)
+        })
+        .describe(
+            "Change your name",
+            "Changing the name on your account needs an administrator",
+        )
         .verb(u2f::ADD, KEYS, |call| {
             Ok(u2f::add(&call.caller.name, &call.args[0])?)
         })
