@@ -5,6 +5,7 @@ use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
 use settings_core::login;
 use settings_core::root::HELPER;
+use settings_core::u2f::{self, KEYS};
 use solanum_common::privilege::Helper;
 
 fn main() -> ExitCode {
@@ -62,6 +63,20 @@ fn main() -> ExitCode {
         .describe(
             "Change who logs in by itself",
             "Letting an account in without a password when the computer starts needs an administrator",
+        )
+        .group("accounts")
+        .verb(u2f::ADD, KEYS, |call| {
+            Ok(u2f::add(&call.caller.name, &call.args[0])?)
+        })
+        .dashes()
+        .describe(
+            "Add a security key",
+            "Adding a security key to your account needs an administrator",
+        )
+        .verb(u2f::REMOVE, "", |call| Ok(u2f::remove(&call.caller.name)?))
+        .describe(
+            "Remove your security keys",
+            "Removing the security keys of your account needs an administrator",
         )
         .serve()
 }
