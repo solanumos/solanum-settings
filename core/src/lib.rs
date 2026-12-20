@@ -8,6 +8,7 @@ pub mod daylight;
 mod here;
 pub mod job;
 mod json;
+mod kanshi;
 pub mod keys;
 mod lines;
 mod links;

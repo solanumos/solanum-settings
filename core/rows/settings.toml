@@ -3,7 +3,7 @@ name = "display.arrange"
 page = "display"
 section = "Screens"
 label = "Arrange screens"
-help = "Opens wdisplays to place, turn and size each screen"
+help = "Opens wdisplays to place, turn and size each screen; keep what you set below, or it's gone at the next login"
 keywords = ["monitors", "resolution", "position", "rotate"]
 kind = "button"
 run = ["wdisplays"]
@@ -16,9 +16,7 @@ label = "Scale"
 help = "How large everything is drawn, on every screen"
 keywords = ["zoom", "hidpi", "size", "dpi"]
 kind = "choice"
-line = "output * scale %s"
-file = "sway/output.conf"
-default = "1"
+own = true
 
 [[row.choice]]
 value = "1"
@@ -39,6 +37,20 @@ label = "175%"
 [[row.choice]]
 value = "2"
 label = "200%"
+
+[[list]]
+name = "display.kept"
+page = "display"
+section = "Screens"
+label = "Keep this arrangement"
+help = "These screens come back the way they are now, at login and when you plug them in"
+keywords = ["kanshi", "profile", "save", "layout", "monitors", "dock"]
+own = true
+
+[[list.action]]
+name = "keep"
+label = "Keep"
+whole = true
 
 [[row]]
 name = "display.night"

@@ -1,9 +1,24 @@
+use solanum_common::words::t;
+
 use crate::here::on_path;
-use crate::night;
-use crate::own::Own;
+use crate::job::Call;
+use crate::kanshi::{self, Profile};
+use crate::list::{Action, Item};
+use crate::own::{Live, Own};
 use crate::values::{NO, YES};
+use crate::{lines, live, night};
+
+const SCALES: &str = "sway/output.conf";
+const SCALE: &str = "output * scale %s";
 
 pub const ROWS: &[Own] = &[
+    Own {
+        name: "display.scale",
+        here: || true,
+        get: || Ok(lines::value(SCALES, SCALE).unwrap_or_else(|| "1".to_string())),
+        set: set_scale,
+        choices: None,
+    },
     Own {
         name: "display.night",
         here: lit,
@@ -27,6 +42,55 @@ pub const ROWS: &[Own] = &[
     },
 ];
 
+pub const LISTS: &[Live] = &[Live {
+    name: "display.kept",
+    here: || on_path("kanshi"),
+    read: arrangements,
+    act: |call: &Call| match call.action {
+        "keep" => kanshi::keep(),
+        _ => kanshi::forget(call.item),
+    },
+}];
+
 fn lit() -> bool {
     on_path(night::PROGRAM)
+}
+
+fn set_scale(scale: &str) -> Result<(), String> {
+    lines::set(SCALES, SCALE, scale)?;
+    live::now(&[SCALE.replace("%s", scale)])?;
+    let now = kanshi::now().unwrap_or_default();
+    let kept = kanshi::kept()?.iter().any(|profile| profile.id() == now);
+    if kept { kanshi::keep() } else { Ok(()) }
+}
+
+fn short(screen: &str) -> String {
+    let words: Vec<&str> = screen.split_whitespace().collect();
+    match words.as_slice() {
+        [name @ .., _] if name.len() >= 2 => name.join(" "),
+        _ => screen.to_string(),
+    }
+}
+
+fn arrangement(profile: &Profile, now: &str) -> Item {
+    let screens: Vec<String> = profile.screens.iter().map(|name| short(name)).collect();
+    let label = screens.join(", ");
+    let question = t("Forget how %s are arranged?", &[&label]);
+    let forget = Action::new("forget", &t("Forget", &[])).sure(&question);
+    let item = Item::new(&profile.id(), &label).detail(&profile.sizes.join(", "));
+    let item = item.does(forget);
+    if profile.id() == now {
+        item.value(&t("These screens", &[]))
+    } else {
+        item
+    }
+}
+
+fn arrangements() -> Result<Vec<Item>, String> {
+    let now = kanshi::now().unwrap_or_default();
+    let kept = kanshi::kept()?;
+    Ok(kept
+        .iter()
+        .map(|profile| arrangement(profile, &now))
+        .collect())
 }
