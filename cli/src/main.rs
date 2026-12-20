@@ -12,7 +12,7 @@ mod pick;
 mod show;
 mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -45,11 +45,15 @@ fn set(row: &Row, value: &str) -> ExitCode {
     changed(row, Some(value))
 }
 
-fn changed(row: &Row, value: Option<&str>) -> ExitCode {
-    match talk::with(|talk| settings_core::change(row, value, talk)) {
+fn ended(done: Result<(), String>) -> ExitCode {
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => said(FAILED, &why),
     }
+}
+
+fn changed(row: &Row, value: Option<&str>) -> ExitCode {
+    ended(talk::with(|talk| settings_core::change(row, value, talk)))
 }
 
 pub fn next(row: &Row, value: &str) -> Option<String> {
@@ -134,10 +138,8 @@ fn main() -> ExitCode {
             settings_core::daylight::follow();
             Ok(ExitCode::SUCCESS)
         }
-        ["night"] => Ok(match settings_core::night::start() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(why) => said(FAILED, &why),
-        }),
+        ["night"] => Ok(ended(settings_core::night::start())),
+        ["power"] => Ok(ended(settings_core::power::follow())),
         [] => start(&all),
         _ => Err(said(REFUSED, USAGE)),
     };

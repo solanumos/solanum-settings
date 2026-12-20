@@ -110,6 +110,19 @@ value = "no"
 live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
 
 [[row]]
+name = "sound.charger"
+page = "sound"
+section = "Sounds"
+label = "A sound for the charger"
+help = "One when it's plugged in, and another when it's pulled out"
+keywords = ["event", "power", "plug", "battery"]
+kind = "toggle"
+conf = "settings/power.conf"
+key = "sound"
+needs = ["/sys/class/power_supply/BAT*", "/usr/share/sounds/freedesktop/stereo/power-plug.oga"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row]]
 name = "sound.apps"
 page = "sound"
 section = "Apps"

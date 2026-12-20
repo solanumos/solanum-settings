@@ -26,6 +26,7 @@ mod outside;
 mod own;
 pub mod pages;
 mod place;
+pub mod power;
 mod programs;
 mod radios;
 pub mod root;

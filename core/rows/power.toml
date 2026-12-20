@@ -23,6 +23,69 @@ value = "performance"
 label = "Performance"
 
 [[row]]
+name = "power.follow"
+page = "power"
+section = "Power"
+label = "Change it with the charger"
+help = "One profile on the charger and another on battery"
+keywords = ["automatic", "plug", "battery", "power saver"]
+kind = "toggle"
+conf = "settings/power.conf"
+key = "follow"
+needs = ["/usr/bin/powerprofilesctl", "/usr/libexec/upowerd"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row]]
+name = "power.on-charger"
+page = "power"
+section = "Power"
+label = "On the charger"
+help = "The power profile while it's plugged in"
+keywords = ["profile", "plugged in"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "charger"
+live = ["exec systemctl --user restart solanum-power.service"]
+when = ["power.follow=yes"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "power.on-battery"
+page = "power"
+section = "Power"
+label = "On battery"
+help = "The power profile while it isn't"
+keywords = ["profile", "unplugged"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "battery"
+live = ["exec systemctl --user restart solanum-power.service"]
+when = ["power.follow=yes"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
 name = "power.limit"
 page = "power"
 section = "Battery"
@@ -36,3 +99,77 @@ step = 5
 unit = "%"
 whose = "computer"
 root = "battery-limit"
+
+[[row]]
+name = "power.saver-at"
+page = "power"
+section = "Battery"
+label = "Power saver below"
+help = "Changes to power saver when the battery gets there, and back on the charger"
+keywords = ["low", "automatic"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "saver-at"
+needs = ["/usr/bin/powerprofilesctl", "/sys/class/power_supply/BAT*"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "10"
+label = "10%"
+
+[[row.choice]]
+value = "20"
+label = "20%"
+
+[[row.choice]]
+value = "30"
+label = "30%"
+
+[[row.choice]]
+value = "40"
+label = "40%"
+
+[[row.choice]]
+value = "50"
+label = "50%"
+
+[[row]]
+name = "power.warn-at"
+page = "power"
+section = "Battery"
+label = "Warn below"
+help = "A notification, while there's still time to save your work"
+keywords = ["low battery", "notification"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "warn-at"
+needs = ["/sys/class/power_supply/BAT*"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "5"
+label = "5%"
+
+[[row.choice]]
+value = "10"
+label = "10%"
+
+[[row.choice]]
+value = "15"
+label = "15%"
+
+[[row.choice]]
+value = "20"
+label = "20%"
+
+[[row.choice]]
+value = "30"
+label = "30%"
