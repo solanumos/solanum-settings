@@ -71,6 +71,21 @@ field = "trusted"
 why = "why"
 set = ["solanum-trust", "set"]
 
+[[list]]
+name = "network.check"
+page = "network"
+section = "The connection"
+label = "Check the connection"
+help = "The adapter, the router, the internet and names, one after the other"
+keywords = ["diagnose", "troubleshoot", "offline", "no internet", "dns"]
+own = true
+
+[[list.action]]
+name = "check"
+label = "Check"
+whole = true
+events = true
+
 [[row]]
 name = "network.hotspot"
 page = "network"

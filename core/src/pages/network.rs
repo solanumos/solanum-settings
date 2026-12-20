@@ -57,6 +57,13 @@ pub const LISTS: &[Live] = &[
         inside: Some(|_| known::cable()),
         act: act_on_wire,
     },
+    Live {
+        name: "network.check",
+        here: known::here,
+        read: || Ok(Vec::new()),
+        inside: None,
+        act: known::check,
+    },
 ];
 
 fn installed() -> bool {

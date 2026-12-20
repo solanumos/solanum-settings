@@ -1,13 +1,17 @@
 use serde_json::Value;
+use solanum_common::events::{Event, Kind};
+use solanum_common::run::Limit;
 use solanum_common::words::t;
 
 use crate::here::on_path;
 use crate::job::{self, Call, Code};
 use crate::json;
 use crate::list::{Action, Item};
+use crate::outside;
 
 const WIFI: &str = "solanum-wifi";
 const CABLE: &str = "cable";
+const MINUTE: u64 = 60;
 const SHARE: &str = "A phone's camera joins from this code. It holds the password, so show it only to people you'd tell";
 const UNPROVEN: &str =
     "Check its certificate? Without it, another network with this name could read your password";
@@ -161,4 +165,41 @@ pub fn cable() -> Result<Vec<Item>, String> {
 
 pub fn act_on_cable(call: &Call) -> Result<(), String> {
     act(call, CABLE)
+}
+
+fn found(call: &Call, one: &Value) -> bool {
+    let (text, fix) = (json::text(&one["text"]), json::text(&one["fix"]));
+    let words = match fix.as_str() {
+        "" => text,
+        fix => format!("{text}. {fix}"),
+    };
+    let kind = match one["status"].as_str() {
+        Some("pass") => Kind::Ok,
+        Some("warn") => Kind::Warn,
+        Some("fail") => Kind::Fail,
+        _ => Kind::Skip,
+    };
+    (call.talk.say)(Event::new(kind, &words));
+    matches!(kind, Kind::Warn | Kind::Fail)
+}
+
+pub fn check(call: &Call) -> Result<(), String> {
+    call.busy(&t("Checking", &[]));
+    let output = Limit::secs(MINUTE)
+        .capture(WIFI, &["check", "--json"])
+        .map_err(|error| t("%s didn't run: %s", &[&WIFI, &error]))?;
+    let told: Value =
+        serde_json::from_slice(&output.stdout).map_err(|_| outside::why(WIFI, &output))?;
+    let all = told["findings"].as_array().into_iter().flatten();
+    let mut wrong = 0;
+    for one in all {
+        wrong += usize::from(found(call, one));
+    }
+    let (kind, words) = match wrong {
+        0 => (Kind::Done, t("The connection works", &[])),
+        1 => (Kind::Warn, t("1 thing to look at", &[])),
+        many => (Kind::Warn, t("%s things to look at", &[&many])),
+    };
+    (call.talk.say)(Event::new(kind, &words));
+    Ok(())
 }
