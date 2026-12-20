@@ -19,6 +19,7 @@ use solanum_common::words::t;
 
 use crate::aim::Aim;
 use crate::ask::ask;
+use crate::code;
 use crate::entry::How;
 use crate::find;
 use crate::items::Listed;
@@ -356,6 +357,7 @@ impl Window {
                     window.model.answer(&own, answer);
                 });
             }
+            Told::Shown(code) => code::open(&self.window, code),
             Told::Done(key, done) => self.done(&key, &done),
         }
     }

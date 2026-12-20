@@ -20,8 +20,16 @@ pub enum Key {
     Inside(String, String, String),
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Code {
+    pub title: String,
+    pub words: Vec<(String, String)>,
+    pub rows: Vec<String>,
+}
+
 pub struct Talk<'a> {
     pub say: &'a dyn Fn(Event),
+    pub show: &'a dyn Fn(Code),
     pub ask: &'a dyn Fn(&Question) -> Option<String>,
     pub stopped: &'a dyn Fn() -> bool,
 }
@@ -40,6 +48,14 @@ impl Call<'_> {
 
     pub fn ask(&self, asks: Asks, text: &str, items: &[&str]) -> Option<String> {
         (self.talk.ask)(&asks.question(text, items))
+    }
+
+    pub fn pick<'v>(&self, text: &str, choices: &[(&'v str, &str)]) -> Option<&'v str> {
+        let words: Vec<String> = choices.iter().map(|(_, word)| t(word, &[])).collect();
+        let items: Vec<&str> = words.iter().map(String::as_str).collect();
+        let answer = self.ask(Asks::Sure, text, &items)?;
+        let at = words.iter().position(|word| *word == answer)?;
+        Some(choices[at].0)
     }
 }
 

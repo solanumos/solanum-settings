@@ -7,6 +7,7 @@ use settings_core::{NO, Settings, YES};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
+mod code;
 mod lists;
 mod pick;
 mod show;

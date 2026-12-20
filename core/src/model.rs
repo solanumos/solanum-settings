@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use solanum_common::events::Event;
 
-use crate::job::{Key, Talk};
+use crate::job::{Code, Key, Talk};
 use crate::list::{Item, List};
 use crate::load::Settings;
 use crate::pages::home;
@@ -25,6 +25,7 @@ pub enum Told {
     Inside(String, String, Result<Vec<Item>, String>),
     Said(Key, Event),
     Asked(Key, Question),
+    Shown(Code),
     Done(Key, Result<(), String>),
 }
 
@@ -194,6 +195,7 @@ impl Inner {
         thread::spawn(move || {
             let done = work(&Talk {
                 say: &|event| (inner.tell)(Told::Said(key.clone(), event)),
+                show: &|code| (inner.tell)(Told::Shown(code)),
                 ask: &|question| {
                     (inner.tell)(Told::Asked(key.clone(), question.clone()));
                     given.recv().ok().flatten()

@@ -5,6 +5,8 @@ use settings_core::question::{Asks, Question};
 use solanum_common::events::{Event, Kind};
 use solanum_common::words::t;
 
+use crate::code;
+
 fn say(event: Event) {
     match event.kind {
         Kind::Warn => eprintln!("{}", event.text),
@@ -34,6 +36,7 @@ pub fn ask(question: &Question) -> Option<String> {
 pub fn with<R>(work: impl FnOnce(&Talk) -> R) -> R {
     work(&Talk {
         say: &say,
+        show: &code::show,
         ask: &ask,
         stopped: &|| false,
     })
