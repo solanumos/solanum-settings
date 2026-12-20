@@ -37,7 +37,8 @@ impl Steps {
             Kind::Warn => self.step(Status::Warn, Status::Warn, text),
             Kind::Fail => self.step(Status::Fail, Status::Fail, text),
             Kind::Skip => self.step(Status::NotRun, Status::NotRun, text),
-            Kind::Done => self.finish(Status::Pass),
+            Kind::Done if text.is_empty() => self.finish(Status::Pass),
+            Kind::Done => self.step(Status::Pass, Status::Pass, text),
             Kind::Rule => self.steps.push((None, text.to_string())),
             Kind::Result => {
                 let word = event.items.last().map_or("", String::as_str);
