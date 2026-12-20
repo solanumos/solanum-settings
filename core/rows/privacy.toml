@@ -31,3 +31,14 @@ keywords = ["ptrace", "gdb", "debug", "yama", "memory"]
 kind = "toggle"
 whose = "computer"
 own = true
+
+[[row]]
+name = "privacy.recent"
+page = "privacy"
+section = "What's kept"
+label = "Remember the files you open"
+help = "Apps list the files you opened lately; off, they keep no such list"
+keywords = ["recent files", "history", "recently used", "privacy"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.privacy remember-recent-files"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.privacy.gschema.xml"]
