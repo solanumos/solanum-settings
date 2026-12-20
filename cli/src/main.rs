@@ -106,11 +106,32 @@ fn start(all: &Settings) -> Result<ExitCode, ExitCode> {
     Err(said(REFUSED, USAGE))
 }
 
+fn service(args: &[&str]) -> Option<ExitCode> {
+    let done = match args {
+        ["daylight"] => {
+            settings_core::daylight::follow();
+            Ok(())
+        }
+        ["night"] => settings_core::night::start(),
+        ["power"] => settings_core::power::follow(),
+        ["quiet"] => {
+            settings_core::quiet::follow();
+            Ok(())
+        }
+        ["sound"] => settings_core::quiet::sound(),
+        _ => return None,
+    };
+    Some(ended(done))
+}
+
 fn main() -> ExitCode {
     log::start("solanum-settings");
     words::start("settings");
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let Some(code) = service(&args) {
+        return code;
+    }
     let all = settings_core::load().here();
     let rows = &all.rows;
     let found = |name| find(rows, name);
@@ -137,17 +158,6 @@ fn main() -> ExitCode {
             Some(part) => open(&all, page, Some(part.name())),
             None => found(word).map(|_| ExitCode::SUCCESS),
         },
-        ["daylight"] => {
-            settings_core::daylight::follow();
-            Ok(ExitCode::SUCCESS)
-        }
-        ["night"] => Ok(ended(settings_core::night::start())),
-        ["power"] => Ok(ended(settings_core::power::follow())),
-        ["quiet"] => {
-            settings_core::quiet::follow();
-            Ok(ExitCode::SUCCESS)
-        }
-        ["sound"] => Ok(ended(settings_core::quiet::sound())),
         [] => start(&all),
         _ => Err(said(REFUSED, USAGE)),
     };

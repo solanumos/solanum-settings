@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use solanum_common::run::{Limit, Output};
 use solanum_common::words::t;
 
@@ -114,18 +116,21 @@ pub fn get(command: &[String]) -> Result<String, String> {
     Ok(text.lines().next().unwrap_or_default().trim().to_string())
 }
 
-pub fn dunst_rule(rule: &str) -> Result<bool, String> {
+pub fn dunst_rules() -> Result<HashMap<String, bool>, String> {
     let output = run("dunstctl", &["rules", "--json"])?;
     let rules: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|error| t("dunstctl's rules couldn't be read: %s", &[&error]))?;
-    let found = rules["data"][0]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|each| each["name"]["data"] == rule);
-    found
-        .and_then(|each| each["enabled"]["data"].as_bool())
-        .ok_or_else(|| t("dunst has no rule %s", &[&rule]))
+    let rules = rules["data"][0].as_array().into_iter().flatten();
+    let pair = |rule: &serde_json::Value| {
+        let name = rule["name"]["data"].as_str()?;
+        Some((name.to_string(), rule["enabled"]["data"].as_bool()?))
+    };
+    Ok(rules.filter_map(pair).collect())
+}
+
+pub fn dunst_rule(rule: &str) -> Result<bool, String> {
+    let on = dunst_rules()?.get(rule).copied();
+    on.ok_or_else(|| t("dunst has no rule %s", &[&rule]))
 }
 
 pub fn set_dunst_rule(rule: &str, on: bool) -> Result<(), String> {

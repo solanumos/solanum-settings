@@ -75,8 +75,8 @@ pub fn sound() -> Result<(), String> {
     let said = |name: &str| std::env::var(name).unwrap_or_default();
     let urgent = said("DUNST_URGENCY").eq_ignore_ascii_case("critical");
     let quiet = || {
-        let mut rules = QUIET.iter();
-        rules.any(|rule| outside::dunst_rule(rule).unwrap_or(false))
+        let rules = outside::dunst_rules().unwrap_or_default();
+        QUIET.iter().any(|rule| rules.get(*rule) == Some(&true))
     };
     if said("DUNST_CATEGORY") == MUTE || (!urgent && quiet()) {
         return Ok(());
