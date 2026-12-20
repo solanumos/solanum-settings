@@ -112,6 +112,7 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::from(REFUSED);
     }
     without_readers();
+    glib::set_prgname(Some(ID));
     let app = gtk::Application::builder()
         .application_id(ID)
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
