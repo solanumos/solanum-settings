@@ -45,3 +45,35 @@ help = "Joined by themselves when they're in range; forget one you don't use any
 keywords = ["known", "forget", "remembered"]
 empty = "None"
 own = true
+
+[[list]]
+name = "network.wired"
+page = "network"
+section = "Wired"
+label = "Wired"
+help = "Networks on a cable"
+keywords = ["ethernet", "cable", "lan"]
+empty = "No cable socket"
+every = 5
+own = true
+
+[[list]]
+name = "network.vpns"
+page = "network"
+section = "VPN"
+label = "VPNs"
+help = "Add one with Every connection, below"
+keywords = ["wireguard", "openvpn", "tunnel"]
+empty = "None"
+every = 5
+own = true
+
+[[row]]
+name = "network.connections"
+page = "network"
+section = "More"
+label = "Every connection"
+help = "Opens the connection editor, to add a VPN, set an address by hand or sign in to a company's network"
+keywords = ["nm-connection-editor", "static", "ip address", "dns", "enterprise"]
+kind = "button"
+run = ["nm-connection-editor"]

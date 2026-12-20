@@ -19,6 +19,7 @@ const SECURITY: &str = "802-11-wireless-security";
 const ANY: &str = "/";
 const UP: u32 = 2;
 const DOWN: u32 = 4;
+const UNPLUGGED: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_millis(250);
 const BETWEEN: Duration = Duration::from_secs(20);
@@ -102,6 +103,13 @@ impl Net {
         found.ok_or_else(|| t("%s isn't in range any more", &[&ssid]))
     }
 
+    pub fn unplugged(&self, device: &Device) -> bool {
+        let state = self
+            .bus
+            .property::<u32>(SERVICE, &device.path, DEVICE, "State");
+        state.is_ok_and(|state| state <= UNPLUGGED)
+    }
+
     pub fn address(&self, device: &Device) -> Option<String> {
         let config: OwnedObjectPath = self
             .bus
@@ -113,6 +121,21 @@ impl Net {
             .ok()?;
         let first = all.first()?.get("address")?;
         <&str>::try_from(first).ok().map(str::to_string)
+    }
+
+    pub fn active(&self, saved: &Saved) -> Option<String> {
+        let all: Vec<OwnedObjectPath> = self
+            .bus
+            .property(SERVICE, PATH, SERVICE, "ActiveConnections")
+            .ok()?;
+        let uuid = |path: &OwnedObjectPath| {
+            let uuid = self
+                .bus
+                .property::<String>(SERVICE, path.as_str(), ACTIVE, "Uuid");
+            uuid.is_ok_and(|uuid| uuid == saved.uuid)
+        };
+        let found = all.iter().find(|path| uuid(path))?;
+        Some(found.as_str().to_string())
     }
 
     fn settle(&self, active: &str, label: &str) -> Result<(), String> {
@@ -137,6 +160,18 @@ impl Net {
             .call(SERVICE, PATH, SERVICE, "ActivateConnection", &wanted)
             .map_err(|error| why(&error))?;
         self.settle(active.as_str(), label)
+    }
+
+    pub fn end(&self, active: &str) -> Result<(), String> {
+        self.bus
+            .call(
+                SERVICE,
+                PATH,
+                SERVICE,
+                "DeactivateConnection",
+                &(object(active)?,),
+            )
+            .map_err(|error| why(&error))
     }
 
     pub fn join_hidden(&self, ssid: &str, password: &str) -> Result<(), String> {

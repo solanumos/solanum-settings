@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use solanum_common::bus::network::{Lock, Network, Saved};
+use solanum_common::bus::network::{Device, Kind, Lock, Network, Saved};
 use solanum_common::events::{Event, Kind as Asks};
 use solanum_common::run;
 use solanum_common::words::t;
@@ -14,6 +14,8 @@ use crate::values::{NO, YES};
 const MANAGER: &str = "/usr/sbin/NetworkManager";
 const EDITOR: &str = "nm-connection-editor";
 const WIFI: &str = "802-11-wireless";
+const TUNNELS: [&str; 2] = ["vpn", "wireguard"];
+const ANY: &str = "/";
 
 pub const ROWS: &[Own] = &[Own {
     name: "network.wifi",
@@ -43,6 +45,18 @@ pub const LISTS: &[Live] = &[
         here: installed,
         read: saved,
         act: |call| forget(&Net::asking()?, call.item),
+    },
+    Live {
+        name: "network.wired",
+        here: installed,
+        read: wired,
+        act: act_on_wire,
+    },
+    Live {
+        name: "network.vpns",
+        here: installed,
+        read: tunnels,
+        act: act_on_tunnel,
     },
 ];
 
@@ -182,4 +196,72 @@ fn act_on_network(call: &Call) -> Result<(), String> {
         }
         _ => Err(t("%s isn't saved any more", &[&call.item])),
     }
+}
+
+fn wire(net: &Net, device: &Device) -> Item {
+    let item = Item::new(&device.name, &device.name);
+    if device.connected {
+        let detail = [Some(device.connection.clone()), net.address(device)];
+        let detail: Vec<String> = detail.into_iter().flatten().collect();
+        let item = item.detail(&detail.join(", "));
+        return item.value(&t("Connected", &[])).does(disconnects());
+    }
+    if net.unplugged(device) {
+        return item.value(&t("No cable", &[]));
+    }
+    item.does(connects())
+}
+
+fn wired() -> Result<Vec<Item>, String> {
+    let net = Net::open()?;
+    let devices = net.devices(Kind::Wired)?;
+    Ok(devices.iter().map(|device| wire(&net, device)).collect())
+}
+
+fn act_on_wire(call: &Call) -> Result<(), String> {
+    let net = Net::asking()?;
+    let devices = net.devices(Kind::Wired)?;
+    let device = devices.iter().find(|device| device.name == call.item);
+    let device = device.ok_or_else(|| t("%s isn't there any more", &[&call.item]))?;
+    if call.action == "disconnect" {
+        let left = net.manager().disconnect(device);
+        return left.map_err(|error| why(&error));
+    }
+    call.busy(&t("Connecting", &[]));
+    net.start(ANY, &device.path, &device.name)
+}
+
+fn tunnel(net: &Net, saved: &Saved) -> Item {
+    let kind = match saved.kind.as_str() {
+        "wireguard" => "WireGuard".to_string(),
+        _ => t("VPN", &[]),
+    };
+    let item = Item::new(&saved.uuid, &saved.id).detail(&kind);
+    let item = match net.active(saved) {
+        Some(_) => item.value(&t("Connected", &[])).does(disconnects()),
+        None => item.does(connects()),
+    };
+    item.does(forgets(&saved.id))
+}
+
+fn tunnels() -> Result<Vec<Item>, String> {
+    let net = Net::open()?;
+    let mut saved = net.saved()?;
+    saved.retain(|each| TUNNELS.contains(&each.kind.as_str()));
+    Ok(saved.iter().map(|each| tunnel(&net, each)).collect())
+}
+
+fn act_on_tunnel(call: &Call) -> Result<(), String> {
+    let net = Net::asking()?;
+    if call.action == "forget" {
+        return forget(&net, call.item);
+    }
+    let saved = net.saved()?;
+    let saved = saved.iter().find(|each| each.uuid == call.item);
+    let saved = saved.ok_or_else(|| t("That one isn't saved any more", &[]))?;
+    if call.action == "connect" {
+        call.busy(&t("Connecting", &[]));
+        return net.start(&saved.path, ANY, &saved.id);
+    }
+    net.active(saved).map_or(Ok(()), |active| net.end(&active))
 }
