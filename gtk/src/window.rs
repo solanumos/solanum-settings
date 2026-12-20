@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
@@ -11,14 +12,17 @@ use solanum_common::look::gtk::{self, glib};
 use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
 
+use crate::notice::Notice;
 use crate::rows::Shown;
 
 const WIDE: i32 = 1100;
 const HIGH: i32 = 750;
+const SLOW: Duration = Duration::from_millis(400);
 
 pub struct Window {
     window: gtk::ApplicationWindow,
     frame: Frame,
+    notice: Notice,
     model: Model,
     shown: RefCell<HashMap<String, Rc<Shown>>>,
 }
@@ -57,12 +61,17 @@ impl Window {
         let window = Rc::new(Window {
             window,
             frame: Frame::new(),
+            notice: Notice::new(),
             model,
             shown: RefCell::default(),
         });
         window.fill();
         window.listen();
-        window.window.set_child(Some(window.frame.widget()));
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        window.frame.widget().set_vexpand(true);
+        column.append(window.frame.widget());
+        column.append(window.notice.widget());
+        window.window.set_child(Some(&column));
         window
     }
 
@@ -126,6 +135,7 @@ impl Window {
         let window = Rc::downgrade(self);
         self.frame.on_page(move |page| {
             if let Some(window) = window.upgrade() {
+                window.calm(page);
                 window.model.look(page);
             }
         });
@@ -149,9 +159,41 @@ impl Window {
                     shown.read(&value);
                 }
             }
-            Told::Done(name, Err(why)) => log::warn(format_args!("{name}: {why}")),
-            Told::Done(..) => {}
+            Told::Done(name, done) => {
+                let Some(shown) = self.named(&name) else {
+                    return;
+                };
+                let why = done.err().unwrap_or_default();
+                shown.end(&why);
+                if !why.is_empty() && !shown.widget.is_mapped() {
+                    self.notice.say(&shown.widget.label(), &why);
+                }
+                if !why.is_empty() {
+                    log::warn(format_args!("{name}: {why}"));
+                }
+            }
         }
+    }
+
+    fn calm(&self, page: &str) {
+        for shown in self.shown.borrow().values() {
+            if shown.row.page != page && !self.model.busy(&shown.row.name) {
+                shown.end("");
+            }
+        }
+    }
+
+    fn slow(self: &Rc<Self>, name: &str) {
+        let (window, name) = (Rc::downgrade(self), name.to_string());
+        glib::timeout_add_local_once(SLOW, move || {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let shown = window.named(&name);
+            if let Some(shown) = shown.filter(|_| window.model.busy(&name)) {
+                shown.wait();
+            }
+        });
     }
 
     pub fn present(&self) {
@@ -172,9 +214,14 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     let Some(window) = window.upgrade() else {
         return;
     };
-    match window.named(name) {
-        Some(shown) if shown.row.kind == Kind::Button => window.model.press(name),
-        Some(_) => window.model.set(name, value),
-        None => {}
+    let Some(shown) = window.named(name) else {
+        return;
+    };
+    window.notice.hide();
+    if shown.row.kind == Kind::Button {
+        window.model.press(name);
+    } else {
+        window.model.set(name, value);
     }
+    window.slow(name);
 }
