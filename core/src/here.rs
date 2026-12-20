@@ -51,12 +51,18 @@ impl Row {
                 .iter()
                 .filter_map(|choice| choice.to.as_deref())
                 .all(|to| Path::new(to).is_file()),
-            Keep::Conf { package, file, .. } => paths::package(package).join(file).is_file(),
+            Keep::Conf { package, file, .. } => {
+                self.default.is_some() || paths::package(package).join(file).is_file()
+            }
             Keep::Gsettings { .. } => on_path("gsettings"),
             Keep::Program { start, .. } => first(start),
             Keep::Dunst(_) => on_path("dunstctl"),
             Keep::Rfkill => Path::new(RFKILL).exists(),
-            Keep::Command { get, set } => first(get) && first(set),
+            Keep::Command { get, .. } => {
+                let runs = || self.choices.iter().all(|choice| first(&choice.run));
+                first(get) && (first(&self.set) || (self.set.is_empty() && runs()))
+            }
+            Keep::Own(own) => (own.here)(),
             Keep::Run(run) => first(run),
             Keep::Line { .. } | Keep::Root(_) | Keep::Nothing => true,
         }

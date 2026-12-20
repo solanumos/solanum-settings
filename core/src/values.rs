@@ -40,8 +40,10 @@ impl Row {
             }
             seen.push(&choice.value);
         }
+        let live = matches!(self.keep(), Keep::Own(own) if own.choices.is_some());
         let fine = match self.kind {
             Kind::Toggle => seen.iter().all(|value| [YES, NO].contains(value)),
+            Kind::Choice if live => seen.is_empty(),
             Kind::Choice => seen.len() >= 2,
             _ => seen.is_empty(),
         };
@@ -94,10 +96,27 @@ impl Row {
         number >= min - 1e-9 && number <= max + 1e-9 && (steps - steps.round()).abs() < 1e-6
     }
 
+    pub fn options(&self) -> Vec<Choice> {
+        let live = match self.keep() {
+            Keep::Own(own) => own.choices,
+            _ => None,
+        };
+        let Some(live) = live else {
+            return self.choices.clone();
+        };
+        let made = |(value, label): (String, String)| Choice {
+            value,
+            label,
+            ..Choice::default()
+        };
+        live().into_iter().map(made).collect()
+    }
+
     pub fn allows(&self, value: &str) -> Result<(), String> {
         let name = &self.name;
+        let listed = || self.options().iter().any(|choice| choice.value == value);
         let fine = match self.kind {
-            Kind::Toggle | Kind::Choice => self.choices.iter().any(|choice| choice.value == value),
+            Kind::Toggle | Kind::Choice => listed(),
             Kind::Slider => self.on_a_step(value),
             Kind::Time => time(value),
             Kind::Text => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
@@ -109,11 +128,8 @@ impl Row {
         if fine {
             return Ok(());
         }
-        let values: Vec<&str> = self
-            .choices
-            .iter()
-            .map(|choice| choice.value.as_str())
-            .collect();
+        let options = self.options();
+        let values: Vec<&str> = options.iter().map(|choice| choice.value.as_str()).collect();
         let [min, max, step] = [self.min, self.max, self.step].map(Option::unwrap_or_default);
         Err(match self.kind {
             Kind::Toggle | Kind::Choice => t("%s takes one of: %s", &[name, &values.join(", ")]),

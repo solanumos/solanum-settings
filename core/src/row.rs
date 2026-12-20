@@ -1,5 +1,9 @@
 use serde::Deserialize;
 
+use crate::own::Own;
+
+pub const VALUE: &str = "{value}";
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -31,6 +35,8 @@ pub struct Choice {
     pub put: Option<String>,
     #[serde(default)]
     pub live: Vec<String>,
+    #[serde(default)]
+    pub run: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -74,17 +80,23 @@ pub struct Row {
     pub dunst: Option<String>,
     pub rfkill: Option<String>,
     #[serde(default)]
+    pub own: bool,
+    #[serde(default)]
     pub get: Vec<String>,
+    #[serde(default)]
+    pub field: String,
     #[serde(default)]
     pub set: Vec<String>,
     pub root: Option<String>,
     #[serde(default)]
     pub run: Vec<String>,
+    #[serde(default)]
+    pub events: bool,
     #[serde(skip)]
     pub from: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum Keep<'a> {
     Links,
     Conf {
@@ -108,11 +120,18 @@ pub enum Keep<'a> {
     Rfkill,
     Command {
         get: &'a [String],
-        set: &'a [String],
+        field: &'a str,
     },
+    Own(&'static Own),
     Root(&'a str),
     Run(&'a [String]),
     Nothing,
+}
+
+impl Row {
+    pub fn valued(&self) -> bool {
+        !matches!(self.kind, Kind::Button | Kind::Note)
+    }
 }
 
 impl Kind {

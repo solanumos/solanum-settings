@@ -1,6 +1,16 @@
 use crate::job::Call;
 use crate::list::Item;
 
+pub type Options = fn() -> Vec<(String, String)>;
+
+pub struct Own {
+    pub name: &'static str,
+    pub here: fn() -> bool,
+    pub get: fn() -> Result<String, String>,
+    pub set: fn(&str) -> Result<(), String>,
+    pub choices: Option<Options>,
+}
+
 pub struct Live {
     pub name: &'static str,
     pub here: fn() -> bool,
@@ -8,7 +18,12 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
+const ROWS: [&[Own]; 0] = [];
 const LISTS: [&[Live]; 0] = [];
+
+pub fn row(name: &str) -> Option<&'static Own> {
+    ROWS.into_iter().flatten().find(|own| own.name == name)
+}
 
 pub fn list(name: &str) -> Option<&'static Live> {
     LISTS.into_iter().flatten().find(|live| live.name == name)

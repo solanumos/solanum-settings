@@ -1,5 +1,5 @@
-use crate::pages;
-use crate::row::{Keep, Kind, Row};
+use crate::row::{Choice, Keep, Kind, Row};
+use crate::{own, pages};
 
 pub fn named(text: &str) -> bool {
     text.len() <= 64
@@ -28,6 +28,16 @@ fn lines_fit(row: &Row, file: &str, line: &str) -> bool {
     inside(file)
         && line.lines().all(|each| each.matches("%s").count() == 1)
         && (puts == 0 || puts == row.choices.len())
+}
+
+fn links_fit(row: &Row) -> bool {
+    let paths = |choice: &Choice| match (&choice.link, &choice.to) {
+        (Some(link), Some(to)) => inside(link) && to.starts_with('/'),
+        (None, None) => true,
+        _ => false,
+    };
+    let plain = row.choices.iter().filter(|choice| choice.link.is_none());
+    row.choices.iter().all(paths) && plain.count() == 1
 }
 
 impl Row {
@@ -63,9 +73,10 @@ impl Row {
             Row {
                 root: Some(verb), ..
             } => Keep::Root(verb),
+            Row { own: true, .. } => own::row(&self.name).map_or(Keep::Nothing, Keep::Own),
             _ if !self.get.is_empty() => Keep::Command {
                 get: &self.get,
-                set: &self.set,
+                field: &self.field,
             },
             _ if !self.run.is_empty() => Keep::Run(&self.run),
             _ if self.choices.iter().any(|choice| choice.link.is_some()) => Keep::Links,
@@ -74,21 +85,19 @@ impl Row {
     }
 
     fn ways(&self) -> usize {
+        let any = |has: fn(&Choice) -> bool| self.choices.iter().any(has);
         [
             self.conf.is_some() || self.key.is_some(),
-            self.line.is_some()
-                || self.file.is_some()
-                || self.choices.iter().any(|choice| choice.put.is_some()),
+            self.line.is_some() || self.file.is_some() || any(|choice| choice.put.is_some()),
             self.gsettings.is_some(),
             self.program.is_some() || !self.start.is_empty(),
             self.dunst.is_some(),
             self.rfkill.is_some(),
-            !self.get.is_empty() || !self.set.is_empty(),
+            self.own,
+            !self.get.is_empty() || !self.set.is_empty() || any(|choice| !choice.run.is_empty()),
             self.root.is_some(),
             !self.run.is_empty(),
-            self.choices
-                .iter()
-                .any(|choice| choice.link.is_some() || choice.to.is_some()),
+            any(|choice| choice.link.is_some() || choice.to.is_some()),
         ]
         .into_iter()
         .filter(|way| *way)
@@ -113,28 +122,19 @@ impl Row {
             return Err("its label and help must each be one line".to_string());
         }
         let keep = self.keep();
-        let wanted = usize::from(self.kind != Kind::Note);
-        if self.ways() != wanted || (wanted == 1) == (keep == Keep::Nothing) {
+        let kind = self.kind;
+        let wanted = usize::from(kind != Kind::Note);
+        if self.ways() != wanted || (wanted == 1) == matches!(keep, Keep::Nothing) {
             return Err("a row keeps its value one whole way, and a note none".to_string());
         }
-        let kind = self.kind;
-        let valued = !matches!(kind, Kind::Button | Kind::Note);
-        let fixed = matches!(kind, Kind::Toggle | Kind::Choice | Kind::Slider);
-        let fits = match keep {
-            Keep::Links => matches!(kind, Kind::Toggle | Kind::Choice),
-            Keep::Program { .. } | Keep::Dunst(_) | Keep::Rfkill => kind == Kind::Toggle,
-            Keep::Line { .. } => fixed,
-            Keep::Run(_) => kind == Kind::Button,
-            Keep::Nothing => kind == Kind::Note,
-            Keep::Command { set, .. } => valued && !set.is_empty(),
-            Keep::Conf { .. } | Keep::Gsettings { .. } | Keep::Root(_) => valued,
-        };
-        if !fits {
+        if !self.holds(keep) {
             return Err(format!("a {} can't keep its value this way", kind.word()));
         }
         self.parts(keep)?;
         self.choices_fit()?;
         self.slider_fits()?;
+        self.extras()?;
+        let fixed = matches!(kind, Kind::Toggle | Kind::Choice | Kind::Slider);
         let mut lines = self
             .live
             .iter()
@@ -142,10 +142,26 @@ impl Row {
         if lines.any(|line| line.contains("%s")) && !fixed && !matches!(keep, Keep::Root(_)) {
             return Err("only fixed values can go into a live line".to_string());
         }
-        if !self.reload.iter().all(|name| named(name)) {
-            return Err("a reload names a file in reload.d".to_string());
-        }
         Ok(())
+    }
+
+    fn holds(&self, keep: Keep) -> bool {
+        let kind = self.kind;
+        let valued = !matches!(kind, Kind::Button | Kind::Note);
+        let fixed = matches!(kind, Kind::Toggle | Kind::Choice | Kind::Slider);
+        match keep {
+            Keep::Links => matches!(kind, Kind::Toggle | Kind::Choice),
+            Keep::Program { .. } | Keep::Dunst(_) | Keep::Rfkill => kind == Kind::Toggle,
+            Keep::Line { .. } => fixed,
+            Keep::Run(_) => kind == Kind::Button,
+            Keep::Nothing => kind == Kind::Note,
+            Keep::Own(_) => kind != Kind::Note,
+            Keep::Command { .. } => {
+                let runs = self.choices.iter().all(|choice| !choice.run.is_empty());
+                valued && self.set.is_empty() == (runs && !self.choices.is_empty())
+            }
+            Keep::Conf { .. } | Keep::Gsettings { .. } | Keep::Root(_) => valued,
+        }
     }
 
     fn parts(&self, keep: Keep) -> Result<(), String> {
@@ -156,15 +172,7 @@ impl Row {
                 one_line(name) && !name.contains('/') && !start.is_empty()
             }
             Keep::Root(verb) => crate::root::VERBS.contains(&verb),
-            Keep::Links => {
-                let paths = |choice: &&crate::row::Choice| match (&choice.link, &choice.to) {
-                    (Some(link), Some(to)) => inside(link) && to.starts_with('/'),
-                    (None, None) => true,
-                    _ => false,
-                };
-                let plain = self.choices.iter().filter(|choice| choice.link.is_none());
-                self.choices.iter().all(|choice| paths(&choice)) && plain.count() == 1
-            }
+            Keep::Links => links_fit(self),
             _ => true,
         };
         if fine {
@@ -172,5 +180,16 @@ impl Row {
         } else {
             Err("its way of keeping a value is missing a part".to_string())
         }
+    }
+
+    fn extras(&self) -> Result<(), String> {
+        if !self.reload.iter().all(|name| named(name)) {
+            return Err("a reload names a file in reload.d".to_string());
+        }
+        let runs = matches!(self.keep(), Keep::Run(_) | Keep::Command { .. });
+        if self.events && !runs {
+            return Err("only a command speaks events".to_string());
+        }
+        Ok(())
     }
 }

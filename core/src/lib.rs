@@ -26,5 +26,5 @@ pub use act::{act, items};
 pub use check::{inside, named, one_line};
 pub use here::{RFKILL, on_path};
 pub use load::{FOLDER, load};
-pub use value::{press, set, value, values};
+pub use value::{change, press, set, value, values};
 pub use values::{NO, YES};

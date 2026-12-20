@@ -6,9 +6,10 @@ use solanum_common::config::Conf;
 use solanum_common::run;
 use solanum_common::words::t;
 
-use crate::row::{Keep, Kind, Row};
+use crate::job::{self, Talk};
+use crate::row::{Keep, Kind, Row, VALUE};
 use crate::values::{NO, YES};
-use crate::{lines, links, live, outside, programs, radios, root};
+use crate::{json, lines, links, live, outside, programs, radios, root};
 
 fn yes_no(on: bool) -> String {
     if on { YES } else { NO }.to_string()
@@ -41,6 +42,28 @@ fn switched(row: &Row, text: &str, pairs: [(&str, &str); 2]) -> String {
     }
 }
 
+fn printed(get: &[String], field: &str) -> Result<String, String> {
+    if field.is_empty() {
+        return outside::get(get);
+    }
+    let printed = json::read(get)?;
+    let found = json::at(&printed, field).map(json::text);
+    found.ok_or_else(|| t("%s printed no %s", &[&get[0], &field]))
+}
+
+fn command(row: &Row, value: &str) -> Vec<String> {
+    let chosen = row.choices.iter().find(|choice| choice.value == value);
+    if let Some(choice) = chosen.filter(|choice| !choice.run.is_empty()) {
+        return choice.run.clone();
+    }
+    let mut command = row.set.clone();
+    match command.iter_mut().find(|arg| *arg == VALUE) {
+        Some(arg) => *arg = value.to_string(),
+        None => command.push(value.to_string()),
+    }
+    command
+}
+
 pub fn value(row: &Row) -> Result<String, String> {
     match row.keep() {
         Keep::Links => links::value(row),
@@ -54,7 +77,8 @@ pub fn value(row: &Row) -> Result<String, String> {
         }
         Keep::Gsettings { schema, key } => outside::gsettings(schema, key)
             .map(|text| switched(row, &text, [("true", YES), ("false", NO)])),
-        Keep::Command { get, .. } => outside::get(get),
+        Keep::Command { get, field } => printed(get, field),
+        Keep::Own(own) => (own.get)(),
         Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
         Keep::Dunst(rule) => outside::dunst_rule(rule).map(yes_no),
         Keep::Rfkill => radios::blocked().map(yes_no),
@@ -81,7 +105,8 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
             let text = switched(row, value, [(YES, "true"), (NO, "false")]);
             outside::set_gsettings(schema, key, &text)?;
         }
-        Keep::Command { set, .. } => outside::put(set, value)?,
+        Keep::Command { .. } => job::plain(&command(row, value), None)?,
+        Keep::Own(own) => (own.set)(value)?,
         Keep::Program { name, start } => programs::set(name, start, value == YES)?,
         Keep::Dunst(rule) => outside::set_dunst_rule(rule, value == YES)?,
         Keep::Rfkill => radios::block(value == YES)?,
@@ -95,14 +120,28 @@ pub fn press(row: &Row) -> Result<(), String> {
     match row.keep() {
         Keep::Run(command) => run::detach(&command[0], &command[1..])
             .map_err(|error| t("%s didn't start: %s", &[&command[0], &error])),
+        Keep::Own(own) if row.kind == Kind::Button => (own.set)(""),
         _ => Err(t("%s isn't a button", &[&row.name])),
+    }
+}
+
+pub fn change(row: &Row, value: Option<&str>, talk: &Talk) -> Result<(), String> {
+    match (row.events, value) {
+        (false, Some(value)) => set(row, value),
+        (false, None) => press(row),
+        (true, None) => job::steps(&row.run, talk),
+        (true, Some(value)) => {
+            row.allows(value)?;
+            job::steps(&command(row, value), talk)?;
+            live::after(row, value, value)
+        }
     }
 }
 
 pub fn values(rows: &[&Row], within: Option<Duration>) -> Vec<Option<String>> {
     let (send, receive) = mpsc::channel();
     for (at, row) in rows.iter().enumerate() {
-        if (within.is_some() && row.slow) || matches!(row.kind, Kind::Button | Kind::Note) {
+        if (within.is_some() && row.slow) || !row.valued() {
             continue;
         }
         let row = (*row).clone();

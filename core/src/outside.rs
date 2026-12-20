@@ -66,12 +66,6 @@ pub fn get(command: &[String]) -> Result<String, String> {
     Ok(text.lines().next().unwrap_or_default().trim().to_string())
 }
 
-pub fn put(command: &[String], value: &str) -> Result<(), String> {
-    let mut args: Vec<&str> = command[1..].iter().map(String::as_str).collect();
-    args.push(value);
-    run(&command[0], &args).map(drop)
-}
-
 pub fn dunst_rule(rule: &str) -> Result<bool, String> {
     let output = run("dunstctl", &["rules", "--json"])?;
     let rules: serde_json::Value = serde_json::from_slice(&output.stdout)
