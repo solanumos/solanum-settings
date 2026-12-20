@@ -10,6 +10,7 @@ use crate::{data, outside};
 const SHIPPED: &str = "/etc/xdg/autostart";
 const END: &str = ".desktop";
 const HIDDEN: &str = "Hidden";
+const SKIPPED: &str = "X-systemd-skip";
 const GNOME: &str = "X-GNOME-Autostart-enabled";
 const OURS: [&str; 8] = [
     "nm-applet",
@@ -65,7 +66,7 @@ pub fn all() -> Vec<Start> {
         let entry = &start.entry;
         let off =
             !start.on && !start.yours && !folder().join(format!("{}{END}", entry.id)).exists();
-        entry.runs() && entry.fits() && !part(entry) && !off
+        entry.runs() && entry.fits() && !entry.is(SKIPPED) && !part(entry) && !off
     });
     all
 }
