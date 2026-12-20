@@ -40,6 +40,14 @@ fn links_fit(row: &Row) -> bool {
     row.choices.iter().all(paths) && plain.count() == 1
 }
 
+pub fn condition(text: &str) -> Option<(&str, bool, &str)> {
+    let (name, value) = text.split_once('=')?;
+    match name.strip_suffix('!') {
+        Some(name) => Some((name, false, value)),
+        None => Some((name, true, value)),
+    }
+}
+
 impl Row {
     pub fn keep(&self) -> Keep<'_> {
         let conf = self.conf.as_deref().and_then(|conf| conf.split_once('/'));
@@ -190,6 +198,25 @@ impl Row {
         if self.events && !runs {
             return Err("only a command speaks events".to_string());
         }
+        let conditions = self.when.iter().map(|text| condition(text));
+        if conditions.flatten().filter(|each| named(each.0)).count() != self.when.len() {
+            return Err("when holds conditions such as other.row=yes".to_string());
+        }
+        if !self.lines.is_empty() && self.kind != Kind::Arrange {
+            return Err("only an arrange row has lines".to_string());
+        }
+        if !self.press.is_empty() && self.kind != Kind::Button {
+            return Err("only a button has a word to press".to_string());
+        }
         Ok(())
+    }
+
+    pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
+        let holds = |text: &String| {
+            condition(text).is_some_and(|(name, same, wanted)| {
+                value(name).is_some_and(|value| (value == wanted) == same)
+            })
+        };
+        self.when.is_empty() || self.when.iter().any(holds)
     }
 }

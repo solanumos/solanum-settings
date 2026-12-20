@@ -30,5 +30,12 @@ pub fn hints(kind: Kind) -> &'static [Hint] {
         Kind::Time | Kind::Text => &[MOVE, ("Enter", "edit"), KEYS],
         Kind::Button => &[MOVE, ("Enter", "open"), KEYS],
         Kind::Note => &[MOVE, KEYS],
+        Kind::Arrange => &[
+            ("Left Right", "choose"),
+            ("Shift Arrows", "move it"),
+            ("Delete", "take it off"),
+            ("Enter", "add one"),
+            KEYS,
+        ],
     }
 }

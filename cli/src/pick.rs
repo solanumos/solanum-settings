@@ -98,7 +98,7 @@ fn quick(row: &Row) -> bool {
     match row.kind {
         Kind::Toggle | Kind::Choice | Kind::Slider => true,
         Kind::Text | Kind::Time => !Path::new(WINDOW).exists(),
-        Kind::Button | Kind::Note => false,
+        Kind::Button | Kind::Note | Kind::Arrange => false,
     }
 }
 

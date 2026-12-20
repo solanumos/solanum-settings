@@ -34,8 +34,14 @@ fn widget(row: &Row) -> look::Row {
         Kind::Slider => look::Row::slider(&label, min, max, step, min).unit(&t(&row.unit, &[])),
         Kind::Time => look::Row::time(&label, ""),
         Kind::Text => look::Row::text(&label, ""),
-        Kind::Button => look::Row::button(&label, &t("Open", &[])),
+        Kind::Button if row.press.is_empty() => look::Row::button(&label, &t("Open", &[])),
+        Kind::Button => look::Row::button(&label, &t(&row.press, &[])),
         Kind::Note => look::Row::note(&label, ""),
+        Kind::Arrange => {
+            let lines: Vec<String> = row.lines.iter().map(|line| t(line, &[])).collect();
+            let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+            look::Row::arrange(&label, &lines, &choices, "")
+        }
     }
 }
 

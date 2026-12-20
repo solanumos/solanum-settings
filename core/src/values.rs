@@ -45,6 +45,7 @@ impl Row {
             Kind::Toggle => seen.iter().all(|value| [YES, NO].contains(value)),
             Kind::Choice if live => seen.is_empty(),
             Kind::Choice => seen.len() >= 2,
+            Kind::Arrange => live || !seen.is_empty(),
             _ => seen.is_empty(),
         };
         if fine {
@@ -112,11 +113,27 @@ impl Row {
         live().into_iter().map(made).collect()
     }
 
+    fn arranged(&self, value: &str) -> bool {
+        let options = self.options();
+        let mut seen: Vec<&str> = Vec::new();
+        let lines = value.split('|').count();
+        lines == self.lines.len().max(1)
+            && value
+                .split(['|', ' '])
+                .filter(|name| !name.is_empty())
+                .all(|name| {
+                    let fresh = !seen.contains(&name);
+                    seen.push(name);
+                    fresh && options.iter().any(|choice| choice.value == name)
+                })
+    }
+
     pub fn allows(&self, value: &str) -> Result<(), String> {
         let name = &self.name;
         let listed = || self.options().iter().any(|choice| choice.value == value);
         let fine = match self.kind {
             Kind::Toggle | Kind::Choice => listed(),
+            Kind::Arrange => self.arranged(value),
             Kind::Slider => self.on_a_step(value),
             Kind::Time => time(value),
             Kind::Text => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
@@ -136,6 +153,10 @@ impl Row {
             Kind::Slider => t(
                 "%s takes a number from %s to %s, in steps of %s",
                 &[name, &min, &max, &step],
+            ),
+            Kind::Arrange => t(
+                "%s takes %s lines with | between, each of: %s",
+                &[name, &self.lines.len().max(1), &values.join(" ")],
             ),
             Kind::Time => t("%s takes a time such as 21:30", &[name]),
             Kind::Text => t("%s takes one line, with no space at either end", &[name]),

@@ -14,6 +14,7 @@ pub enum Kind {
     Text,
     Button,
     Note,
+    Arrange,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
@@ -60,9 +61,15 @@ pub struct Row {
     pub step: Option<f64>,
     #[serde(default)]
     pub unit: String,
+    #[serde(default)]
+    pub lines: Vec<String>,
+    #[serde(default)]
+    pub press: String,
     pub default: Option<String>,
     #[serde(default)]
     pub needs: Vec<String>,
+    #[serde(default)]
+    pub when: Vec<String>,
     #[serde(default)]
     pub slow: bool,
     #[serde(default)]
@@ -144,6 +151,7 @@ impl Kind {
             Kind::Text => "text",
             Kind::Button => "button",
             Kind::Note => "note",
+            Kind::Arrange => "arrange",
         }
     }
 }
