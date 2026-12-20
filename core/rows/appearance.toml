@@ -7,3 +7,78 @@ help = "The colours of the desktop, the terminal and the apps that follow it"
 keywords = ["colours", "colors", "dark", "light", "palette", "style"]
 kind = "choice"
 own = true
+
+[[row]]
+name = "appearance.follow"
+page = "appearance"
+section = "Light and dark"
+label = "Light by day, dark by night"
+help = "Changes the theme by itself, with the sun where you are or at hours you set"
+keywords = ["automatic", "dark mode", "light mode", "sunset", "sunrise", "schedule"]
+kind = "choice"
+conf = "settings/daylight.conf"
+key = "follow"
+needs = ["/usr/bin/solanum-theme"]
+live = ["exec systemctl --user restart solanum-daylight.service"]
+
+[[row.choice]]
+value = "off"
+label = "Off"
+
+[[row.choice]]
+value = "sun"
+label = "With the sun"
+
+[[row.choice]]
+value = "times"
+label = "At set hours"
+
+[[row]]
+name = "appearance.light"
+page = "appearance"
+section = "Light and dark"
+label = "Light theme"
+help = "The theme for the day; a light one you pick above takes its place"
+keywords = ["day", "light mode"]
+kind = "choice"
+own = true
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow!=off"]
+
+[[row]]
+name = "appearance.dark"
+page = "appearance"
+section = "Light and dark"
+label = "Dark theme"
+help = "The theme for the night; a dark one you pick above takes its place"
+keywords = ["night", "dark mode"]
+kind = "choice"
+own = true
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow!=off"]
+
+[[row]]
+name = "appearance.light-from"
+page = "appearance"
+section = "Light and dark"
+label = "Light from"
+help = "When the light theme starts"
+keywords = ["day", "morning", "hour"]
+kind = "time"
+conf = "settings/daylight.conf"
+key = "light-from"
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow=times"]
+
+[[row]]
+name = "appearance.dark-from"
+page = "appearance"
+section = "Light and dark"
+label = "Dark from"
+help = "When the dark theme starts"
+keywords = ["night", "evening", "hour"]
+kind = "time"
+conf = "settings/daylight.conf"
+key = "dark-from"
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow=times"]

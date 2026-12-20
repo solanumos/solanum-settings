@@ -1,26 +1,14 @@
 use solanum_common::words::t;
 
 use crate::check::one_line;
-use crate::root;
 use crate::row::{Choice, Keep, Kind, Row};
+use crate::{clock, root};
 
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
 
 fn digits(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-fn time(value: &str) -> bool {
-    match value.split_once(':') {
-        Some((hours, minutes)) if hours.len() == 2 && minutes.len() == 2 => {
-            digits(hours)
-                && digits(minutes)
-                && hours.parse::<u8>().is_ok_and(|hours| hours < 24)
-                && minutes.parse::<u8>().is_ok_and(|minutes| minutes < 60)
-        }
-        _ => false,
-    }
 }
 
 fn number(value: &str) -> Option<f64> {
@@ -135,7 +123,7 @@ impl Row {
             Kind::Toggle | Kind::Choice => listed(),
             Kind::Arrange => self.arranged(value),
             Kind::Slider => self.on_a_step(value),
-            Kind::Time => time(value),
+            Kind::Time => clock::minutes(value).is_some(),
             Kind::Text => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
             Kind::Button | Kind::Note => false,
         };

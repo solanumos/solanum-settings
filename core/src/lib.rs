@@ -1,8 +1,10 @@
 mod act;
 mod apps;
 mod check;
+mod clock;
 pub mod computer;
 mod data;
+pub mod daylight;
 mod here;
 pub mod job;
 mod json;
@@ -16,6 +18,7 @@ pub mod model;
 mod outside;
 mod own;
 pub mod pages;
+mod place;
 mod programs;
 mod radios;
 pub mod root;

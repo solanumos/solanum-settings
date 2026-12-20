@@ -1,0 +1,40 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub const HOUR: i32 = 60;
+pub const DAY: i32 = 24 * HOUR;
+
+pub fn now() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| {
+        i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
+    })
+}
+
+pub fn local(at: i64) -> libc::tm {
+    let time: libc::time_t = at;
+    let mut parts: libc::tm = unsafe { std::mem::zeroed() };
+    unsafe { libc::localtime_r(&time, &mut parts) };
+    parts
+}
+
+pub fn minute(at: &libc::tm) -> i32 {
+    at.tm_hour * HOUR + at.tm_min
+}
+
+pub fn minutes(text: &str) -> Option<i32> {
+    let (hours, minutes) = text.split_once(':')?;
+    let part = |digits: &str, most: i32| {
+        let plain = digits.len() == 2 && digits.bytes().all(|byte| byte.is_ascii_digit());
+        let number = plain.then(|| digits.parse::<i32>().ok())?;
+        number.filter(|number| *number < most)
+    };
+    Some(part(hours, 24)? * HOUR + part(minutes, HOUR)?)
+}
+
+pub fn inside(minute: i32, start: i32, end: i32) -> bool {
+    if start <= end {
+        (start..end).contains(&minute)
+    } else {
+        minute >= start || minute < end
+    }
+}

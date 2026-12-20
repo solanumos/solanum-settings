@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 solanum-common = { path = "../solanum-common" }
 settings-core = { path = "core" }
+libc = "0.2.169"
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.139"
 toml = "0.8.19"
