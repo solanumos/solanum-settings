@@ -129,6 +129,34 @@ own = true
 reload = ["bar"]
 
 [[row]]
+name = "bar.clock"
+page = "bar"
+section = "Widgets"
+label = "The clock shows"
+help = "How much of the date the bar's clock shows; down the left side it's always the time"
+keywords = ["clock", "date", "time", "seconds"]
+kind = "choice"
+own = true
+reload = ["bar"]
+when = ["bar.layout!=vertical"]
+
+[[row.choice]]
+value = "full"
+label = "Day, date and time"
+
+[[row.choice]]
+value = "date"
+label = "Date and time"
+
+[[row.choice]]
+value = "time"
+label = "Time"
+
+[[row.choice]]
+value = "seconds"
+label = "Time and seconds"
+
+[[row]]
 name = "bar.dock"
 page = "bar"
 section = "Dock"

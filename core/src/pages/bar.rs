@@ -9,8 +9,15 @@ use crate::own::Own;
 
 const MOST: u64 = 1 << 20;
 const FILE: &str = "bar/config.jsonc";
+const CLOCK: &str = "bar/options/clock.jsonc";
 const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
 const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
+const CLOCKS: [(&str, &str, u64); 4] = [
+    ("full", "{:%a %d %b  %H:%M}", 60),
+    ("date", "{:%d %b  %H:%M}", 60),
+    ("time", "{:%H:%M}", 60),
+    ("seconds", "{:%H:%M:%S}", 1),
+];
 const NAMES: [(&str, &str); 27] = [
     ("custom/search", "Search"),
     ("sway/workspaces", "Workspaces"),
@@ -55,6 +62,13 @@ pub const ROWS: &[Own] = &[
         get: widgets,
         set: set_widgets,
         choices: Some(names),
+    },
+    Own {
+        name: "bar.clock",
+        here: installed,
+        get: clock,
+        set: set_clock,
+        choices: None,
     },
 ];
 
@@ -222,4 +236,29 @@ fn names() -> Vec<(String, String)> {
         .collect();
     named.sort_by_key(|(_, label)| label.to_lowercase());
     named
+}
+
+fn clock() -> Result<String, String> {
+    let path = paths::yours(CLOCK);
+    if !path.exists() {
+        return Ok(CLOCKS[0].0.to_string());
+    }
+    let own = read(&path).unwrap_or_default();
+    let format = own["clock"]["format"].as_str();
+    let found = CLOCKS.iter().find(|(_, known, _)| Some(*known) == format);
+    found
+        .map(|(name, ..)| name.to_string())
+        .ok_or_else(|| yours(CLOCK))
+}
+
+fn set_clock(value: &str) -> Result<(), String> {
+    clock()?;
+    let found = CLOCKS.iter().skip(1).find(|(name, ..)| *name == value);
+    match found {
+        Some((_, format, every)) => {
+            let clock = json!({"clock": {"format": format, "interval": every}});
+            write(CLOCK, &clock)
+        }
+        None => remove(CLOCK),
+    }
 }
