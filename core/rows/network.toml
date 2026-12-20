@@ -59,6 +59,19 @@ every = 5
 own = true
 
 [[row]]
+name = "network.trust"
+page = "network"
+section = "The connection"
+label = "Trust this network"
+help = "LocalSend, KDE Connect and what you share can be reached on the network you're on"
+keywords = ["firewall", "home", "public", "private", "zone"]
+kind = "toggle"
+get = ["solanum-trust", "--json"]
+field = "trusted"
+why = "why"
+set = ["solanum-trust", "set"]
+
+[[row]]
 name = "network.hotspot"
 page = "network"
 section = "Hotspot"
