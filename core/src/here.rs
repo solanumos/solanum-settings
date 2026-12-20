@@ -26,8 +26,19 @@ fn first(command: &[String]) -> bool {
     command.first().is_some_and(|program| on_path(program))
 }
 
+fn any(start: &str) -> bool {
+    let (folder, start) = start.rsplit_once('/').unwrap_or((".", start));
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .map(|entry| entry.file_name())
+        .any(|name| name.to_string_lossy().starts_with(start))
+}
+
 fn needed(paths: &[String]) -> bool {
-    paths.iter().all(|path| Path::new(path).exists())
+    paths.iter().all(|path| match path.strip_suffix('*') {
+        Some(start) => any(start),
+        None => Path::new(path).exists(),
+    })
 }
 
 impl List {
