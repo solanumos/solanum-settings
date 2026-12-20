@@ -184,6 +184,7 @@ impl Listed {
         let why = read.as_ref().err().map_or("", String::as_str);
         self.head.unread(why);
         let nothing = why.is_empty() && items.is_empty();
+        self.head.widget.set_visible(!nothing || !self.list.hide);
         self.say(&if nothing {
             t(&self.list.empty, &[])
         } else {

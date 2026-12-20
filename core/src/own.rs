@@ -27,7 +27,7 @@ const ROWS: [&[Own]; 6] = [
     display::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 0] = [];
+const LISTS: [&[Live]; 1] = [wallpaper::LISTS];
 
 pub fn row(name: &str) -> Option<&'static Own> {
     ROWS.into_iter().flatten().find(|own| own.name == name)

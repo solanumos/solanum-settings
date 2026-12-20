@@ -73,6 +73,8 @@ pub struct List {
     #[serde(default)]
     pub empty: String,
     #[serde(default)]
+    pub hide: bool,
+    #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
     pub every: u64,

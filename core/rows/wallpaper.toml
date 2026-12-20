@@ -203,6 +203,41 @@ label = "Sits in the middle"
 value = "tile"
 label = "Is repeated"
 
+[[list]]
+name = "wallpaper.pictures"
+page = "wallpaper"
+section = "Pictures"
+label = "Pictures"
+help = "The theme's and yours; a picture you add is copied into your own folder"
+keywords = ["background", "photo", "image", "add", "remove"]
+empty = "None: add some of yours"
+own = true
+
+[[list.action]]
+name = "next"
+label = "Next"
+whole = true
+
+[[list.action]]
+name = "add"
+label = "Add for this theme"
+whole = true
+
+[[list.action]]
+name = "add-every"
+label = "Add for every theme"
+whole = true
+
+[[list]]
+name = "wallpaper.screens"
+page = "wallpaper"
+section = "Pictures"
+label = "A picture for one screen"
+help = "With more than one screen, More on a picture shows it on the one you choose"
+keywords = ["monitor", "screen", "each"]
+hide = true
+own = true
+
 [[row]]
 name = "wallpaper.change"
 page = "wallpaper"
@@ -304,6 +339,23 @@ label = "Show its picture"
 [[row.choice]]
 value = "keep"
 label = "Keep yours"
+
+[[list]]
+name = "wallpaper.videos"
+page = "wallpaper"
+section = "Moving"
+label = "Videos"
+help = "Played over and over without sound, from your Videos folder and ~/.config/solanum/backgrounds"
+keywords = ["video", "movie", "animated", "mp4"]
+empty = "None found"
+own = true
+
+[[list.action]]
+name = "file"
+label = "Play another"
+whole = true
+asks = "text"
+question = "The video's file, such as ~/Downloads/waves.mp4"
 
 [[row]]
 name = "wallpaper.battery"
