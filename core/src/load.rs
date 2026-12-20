@@ -12,6 +12,7 @@ use crate::row::Row;
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
 const MOST: u64 = 1024 * 1024;
 const OWN: &[(&str, &str)] = &[
+    ("appearance", include_str!("../rows/appearance.toml")),
     ("audio", include_str!("../rows/audio.toml")),
     ("bar", include_str!("../rows/bar.toml")),
     ("desktop", include_str!("../rows/desktop.toml")),

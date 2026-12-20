@@ -1,3 +1,4 @@
+pub(crate) mod appearance;
 pub(crate) mod bar;
 
 const TABLE: &str = include_str!("../pages.tsv");

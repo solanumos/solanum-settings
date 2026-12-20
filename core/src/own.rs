@@ -1,6 +1,6 @@
 use crate::job::Call;
 use crate::list::Item;
-use crate::pages::bar;
+use crate::pages::{appearance, bar};
 
 pub type Options = fn() -> Vec<(String, String)>;
 
@@ -19,7 +19,7 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 1] = [bar::ROWS];
+const ROWS: [&[Own]; 2] = [appearance::ROWS, bar::ROWS];
 const LISTS: [&[Live]; 0] = [];
 
 pub fn row(name: &str) -> Option<&'static Own> {

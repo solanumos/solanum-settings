@@ -1,0 +1,9 @@
+[[row]]
+name = "appearance.theme"
+page = "appearance"
+section = "Theme"
+label = "Theme"
+help = "The colours of the desktop, the terminal and the apps that follow it"
+keywords = ["colours", "colors", "dark", "light", "palette", "style"]
+kind = "choice"
+own = true

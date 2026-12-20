@@ -21,6 +21,7 @@ mod radios;
 pub mod root;
 pub mod row;
 pub mod steps;
+mod themes;
 mod value;
 mod values;
 
