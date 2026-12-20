@@ -83,7 +83,7 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     }
     let own = t(&list.label, &[]);
     let words = list.keywords.iter().map(String::as_str);
-    let words: Vec<&str> = words.chain([own.as_str()]).collect();
+    let words: Vec<&str> = words.chain([own.as_str(), &item.keywords]).collect();
     let valued = item.control.is_some();
     let (pressed, own) = (press.clone(), key.clone());
     let row = row.keywords(&words).on_change(move |value| {

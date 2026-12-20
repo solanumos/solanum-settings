@@ -127,6 +127,7 @@ pub struct Item {
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
     pub picture: Option<PathBuf>,
+    pub keywords: String,
     pub control: Option<Control>,
     pub actions: Vec<Action>,
 }
@@ -231,6 +232,11 @@ impl Item {
 
     pub fn picture(mut self, file: &Path) -> Item {
         self.picture = Some(file.to_path_buf());
+        self
+    }
+
+    pub fn keywords(mut self, words: &str) -> Item {
+        self.keywords = words.to_string();
         self
     }
 
