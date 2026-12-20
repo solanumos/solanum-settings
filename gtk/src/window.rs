@@ -40,6 +40,7 @@ pub struct Window {
     lists: RefCell<HashMap<String, Rc<Listed>>>,
     runs: RefCell<HashMap<Key, Rc<Run>>>,
     values: RefCell<HashMap<String, String>>,
+    goal: RefCell<Option<String>>,
     leaving: Cell<bool>,
 }
 
@@ -86,6 +87,7 @@ impl Window {
             lists: RefCell::default(),
             runs: RefCell::default(),
             values: RefCell::default(),
+            goal: RefCell::default(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -346,6 +348,7 @@ impl Window {
             shown.offer(choices);
             return;
         }
+        let goal = self.goal.borrow_mut().take_if(|goal| *goal == name);
         let page = shown.line.widget.page();
         let Some(page) = page.filter(|_| !shown.same(choices)) else {
             return;
@@ -357,7 +360,9 @@ impl Window {
         fresh.line.widget.set(&value);
         page.insert_before(&fresh.line.widget, &shown.line.widget);
         page.remove(&shown.line.widget);
-        if focused {
+        if goal.is_some() {
+            self.frame.go(&fresh.line.widget);
+        } else if focused {
             fresh.line.widget.grab_focus();
         }
     }
@@ -561,6 +566,9 @@ impl Window {
             None => return self.frame.show(page),
         };
         self.frame.show(page);
+        if let Key::Row(name) = &key {
+            self.goal.replace(Some(name.clone()));
+        }
         if let Some((line, _)) = self.line(&key) {
             self.frame.go(&line.widget);
         }
