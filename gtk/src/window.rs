@@ -25,8 +25,8 @@ use crate::rows::Shown;
 use crate::run::Run;
 use crate::sheet;
 
-const WIDE: i32 = 1100;
-const HIGH: i32 = 700;
+const WIDE: i32 = 1180;
+const HIGH: i32 = 720;
 const SLOW: Duration = Duration::from_millis(400);
 const READ: Duration = Duration::from_secs(4);
 
