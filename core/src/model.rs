@@ -1,21 +1,39 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::Duration;
 
-use crate::row::{Kind, Row};
-use crate::value;
+use solanum_common::events::Event;
+
+use crate::job::{Key, Talk};
+use crate::list::{Item, List};
+use crate::load::Settings;
+use crate::row::{Choice, Keep, Row};
+use crate::{act, value};
+
+const SECOND: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Debug)]
 pub enum Told {
+    Options(String, Vec<Choice>),
     Value(String, Result<String, String>),
-    Done(String, Result<(), String>),
+    Items(String, Result<Vec<Item>, String>),
+    Said(Key, Event),
+    Asked(Key, Event),
+    Done(Key, Result<(), String>),
 }
 
 enum Ask {
     Look(String),
-    Set(usize, String),
-    Press(usize),
+    Change(usize, Option<String>),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Read {
+    Row(usize),
+    List(usize),
 }
 
 #[derive(Default)]
@@ -26,11 +44,22 @@ struct Turn {
     again: bool,
 }
 
-type Turns = Mutex<HashMap<usize, Turn>>;
+struct Job {
+    stop: Arc<AtomicBool>,
+    answers: Sender<Option<String>>,
+}
+
+#[derive(Default)]
+struct Page {
+    shown: Mutex<Option<String>>,
+    changed: Condvar,
+}
 
 struct Inner {
-    rows: Vec<Row>,
-    turns: Turns,
+    settings: Settings,
+    turns: Mutex<HashMap<Read, Turn>>,
+    jobs: Mutex<HashMap<Key, Job>>,
+    page: Page,
     tell: Box<dyn Fn(Told) + Send + Sync>,
 }
 
@@ -41,19 +70,15 @@ pub struct Model {
     changes: Sender<Ask>,
 }
 
-fn locked(turns: &Turns) -> MutexGuard<'_, HashMap<usize, Turn>> {
-    turns.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn valued(row: &Row) -> bool {
-    !matches!(row.kind, Kind::Button | Kind::Note)
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Inner {
-    fn read(self: &Arc<Inner>, at: usize) {
+    fn read(self: &Arc<Inner>, what: Read) {
         {
             let mut turns = locked(&self.turns);
-            let turn = turns.entry(at).or_default();
+            let turn = turns.entry(what).or_default();
             if turn.reading {
                 turn.again = true;
                 return;
@@ -61,128 +86,252 @@ impl Inner {
             turn.reading = true;
         }
         let inner = self.clone();
-        thread::spawn(move || while inner.read_once(at) {});
+        thread::spawn(move || while inner.read_once(what) {});
     }
 
-    fn read_once(&self, at: usize) -> bool {
+    fn options(&self, row: &Row) {
+        if matches!(row.keep(), Keep::Own(own) if own.choices.is_some()) {
+            (self.tell)(Told::Options(row.name.clone(), row.options()));
+        }
+    }
+
+    fn found(&self, what: Read) -> Told {
+        match what {
+            Read::Row(at) => {
+                let row = &self.settings.rows[at];
+                self.options(row);
+                Told::Value(row.name.clone(), value::value(row))
+            }
+            Read::List(at) => {
+                let list = &self.settings.lists[at];
+                Told::Items(list.name.clone(), act::items(list))
+            }
+        }
+    }
+
+    fn read_once(&self, what: Read) -> bool {
         let before = {
             let mut turns = locked(&self.turns);
-            let turn = turns.entry(at).or_default();
+            let turn = turns.entry(what).or_default();
             turn.again = false;
             turn.changes
         };
-        let row = &self.rows[at];
-        let value = value::value(row);
+        let told = self.found(what);
         let mut turns = locked(&self.turns);
-        let turn = turns.entry(at).or_default();
+        let turn = turns.entry(what).or_default();
         let fresh = turn.waiting == 0 && turn.changes == before;
         let again = turn.again;
         turn.reading = again;
         drop(turns);
         if fresh {
-            (self.tell)(Told::Value(row.name.clone(), value));
+            (self.tell)(told);
         }
         again
     }
 
     fn look(self: &Arc<Inner>, page: &str) {
-        for (at, row) in self.rows.iter().enumerate() {
-            if row.page == page && valued(row) {
-                self.read(at);
+        for (at, row) in self.settings.rows.iter().enumerate() {
+            if row.page == page && row.valued() {
+                self.read(Read::Row(at));
+            }
+        }
+        for (at, list) in self.settings.lists.iter().enumerate() {
+            if list.page == page {
+                self.read(Read::List(at));
             }
         }
     }
 
     fn change(self: &Arc<Inner>, at: usize, work: impl FnOnce(&Row) -> Result<(), String>) {
-        let row = &self.rows[at];
+        let row = &self.settings.rows[at];
         let done = work(row);
         {
             let mut turns = locked(&self.turns);
-            let turn = turns.entry(at).or_default();
+            let turn = turns.entry(Read::Row(at)).or_default();
             turn.waiting = turn.waiting.saturating_sub(1);
             turn.changes += 1;
         }
-        (self.tell)(Told::Done(row.name.clone(), done));
+        (self.tell)(Told::Done(Key::Row(row.name.clone()), done));
         self.look(&row.page);
+    }
+
+    fn run(
+        self: &Arc<Inner>,
+        key: Key,
+        page: &str,
+        work: impl FnOnce(&Talk) -> Result<(), String> + Send + 'static,
+    ) {
+        let (answers, given) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let job = Job {
+            stop: stop.clone(),
+            answers,
+        };
+        {
+            let mut jobs = locked(&self.jobs);
+            if jobs.contains_key(&key) {
+                return;
+            }
+            jobs.insert(key.clone(), job);
+        }
+        let (inner, page) = (self.clone(), page.to_string());
+        thread::spawn(move || {
+            let done = work(&Talk {
+                say: &|event| (inner.tell)(Told::Said(key.clone(), event)),
+                ask: &|event| {
+                    (inner.tell)(Told::Asked(key.clone(), event.clone()));
+                    given.recv().ok().flatten()
+                },
+                stopped: &|| stop.load(Ordering::SeqCst),
+            });
+            locked(&inner.jobs).remove(&key);
+            (inner.tell)(Told::Done(key, done));
+            inner.look(&page);
+        });
+    }
+
+    fn follow(self: &Arc<Inner>) {
+        let mut passed = 0u64;
+        loop {
+            let mut shown = locked(&self.page.shown);
+            while shown.is_none() {
+                let waited = self.page.changed.wait(shown);
+                shown = waited.unwrap_or_else(PoisonError::into_inner);
+            }
+            let page = shown.clone();
+            drop(shown);
+            thread::sleep(SECOND);
+            passed += 1;
+            for (at, list) in self.settings.lists.iter().enumerate() {
+                let due = list.every > 0 && passed % list.every == 0;
+                if due && Some(&list.page) == page.as_ref() {
+                    self.read(Read::List(at));
+                }
+            }
+        }
     }
 }
 
-fn worker(
-    inner: &Arc<Inner>,
-    name: &str,
-    work: impl Fn(&Arc<Inner>, Ask) + Send + 'static,
-) -> Sender<Ask> {
+fn named(name: &str, work: impl FnOnce() + Send + 'static) {
+    let _ = thread::Builder::new().name(name.to_string()).spawn(work);
+}
+
+fn worker(inner: &Arc<Inner>, name: &str) -> Sender<Ask> {
     let (send, receive) = mpsc::channel();
     let inner = inner.clone();
-    let _ = thread::Builder::new()
-        .name(name.to_string())
-        .spawn(move || {
-            for ask in receive {
-                work(&inner, ask);
+    named(name, move || {
+        for ask in receive {
+            match ask {
+                Ask::Look(page) => inner.look(&page),
+                Ask::Change(at, Some(value)) => inner.change(at, |row| value::set(row, &value)),
+                Ask::Change(at, None) => inner.change(at, value::press),
             }
-        });
+        }
+    });
     send
 }
 
-fn answer(inner: &Arc<Inner>, ask: Ask) {
-    match ask {
-        Ask::Look(page) => inner.look(&page),
-        Ask::Set(at, value) => inner.change(at, |row| value::set(row, &value)),
-        Ask::Press(at) => inner.change(at, value::press),
-    }
-}
-
 impl Model {
-    pub fn start(rows: Vec<Row>, tell: impl Fn(Told) + Send + Sync + 'static) -> Model {
+    pub fn start(settings: Settings, tell: impl Fn(Told) + Send + Sync + 'static) -> Model {
         let inner = Arc::new(Inner {
-            rows,
-            turns: Turns::default(),
+            settings,
+            turns: Mutex::default(),
+            jobs: Mutex::default(),
+            page: Page::default(),
             tell: Box::new(tell),
         });
+        let following = inner.clone();
+        named("pages", move || following.follow());
         Model {
-            looks: worker(&inner, "looks", answer),
-            changes: worker(&inner, "changes", answer),
+            looks: worker(&inner, "looks"),
+            changes: worker(&inner, "changes"),
             inner,
         }
     }
 
-    pub fn rows(&self) -> &[Row] {
-        &self.inner.rows
+    pub fn settings(&self) -> &Settings {
+        &self.inner.settings
     }
 
     pub fn look(&self, page: &str) {
+        locked(&self.inner.page.shown).replace(page.to_string());
+        self.inner.page.changed.notify_all();
         let _ = self.looks.send(Ask::Look(page.to_string()));
     }
 
-    fn at(&self, name: &str) -> Option<usize> {
-        self.inner.rows.iter().position(|row| row.name == name)
+    pub fn rest(&self) {
+        locked(&self.inner.page.shown).take();
     }
 
-    pub fn busy(&self, name: &str) -> bool {
+    fn at(&self, name: &str) -> Option<usize> {
+        let rows = &self.inner.settings.rows;
+        rows.iter().position(|row| row.name == name)
+    }
+
+    pub fn list(&self, name: &str) -> Option<&List> {
+        let lists = &self.inner.settings.lists;
+        lists.iter().find(|list| list.name == name)
+    }
+
+    pub fn busy(&self, key: &Key) -> bool {
+        if locked(&self.inner.jobs).contains_key(key) {
+            return true;
+        }
+        let Key::Row(name) = key else {
+            return false;
+        };
         let turns = locked(&self.inner.turns);
         self.at(name)
-            .and_then(|at| turns.get(&at))
+            .and_then(|at| turns.get(&Read::Row(at)))
             .is_some_and(|turn| turn.waiting > 0)
     }
 
     pub fn working(&self) -> bool {
-        let turns = locked(&self.inner.turns);
-        turns.values().any(|turn| turn.waiting > 0)
+        let waiting = |turn: &Turn| turn.waiting > 0;
+        !locked(&self.inner.jobs).is_empty() || locked(&self.inner.turns).values().any(waiting)
     }
 
-    fn change(&self, name: &str, ask: impl FnOnce(usize) -> Ask) {
+    pub fn change(&self, name: &str, value: Option<&str>) {
         let Some(at) = self.at(name) else {
             return;
         };
-        locked(&self.inner.turns).entry(at).or_default().waiting += 1;
-        let _ = self.changes.send(ask(at));
+        let value = value.map(str::to_string);
+        let row = &self.inner.settings.rows[at];
+        if row.events {
+            let (key, changed) = (Key::Row(name.to_string()), row.clone());
+            self.inner.run(key, &row.page, move |talk| {
+                value::change(&changed, value.as_deref(), talk)
+            });
+            return;
+        }
+        let mut turns = locked(&self.inner.turns);
+        turns.entry(Read::Row(at)).or_default().waiting += 1;
+        drop(turns);
+        let _ = self.changes.send(Ask::Change(at, value));
     }
 
-    pub fn set(&self, name: &str, value: &str) {
-        self.change(name, |at| Ask::Set(at, value.to_string()));
+    pub fn act(&self, list: &str, item: &str, action: &str, text: &str) {
+        let Some(list) = self.list(list) else {
+            return;
+        };
+        let key = Key::Item(list.name.clone(), item.to_string());
+        let (own, item) = (list.clone(), item.to_string());
+        let (action, text) = (action.to_string(), text.to_string());
+        self.inner.run(key, &list.page, move |talk| {
+            act::act(&own, &item, &action, &text, talk)
+        });
     }
 
-    pub fn press(&self, name: &str) {
-        self.change(name, Ask::Press);
+    pub fn answer(&self, key: &Key, answer: Option<String>) {
+        if let Some(job) = locked(&self.inner.jobs).get(key) {
+            let _ = job.answers.send(answer);
+        }
+    }
+
+    pub fn stop(&self, key: &Key) {
+        if let Some(job) = locked(&self.inner.jobs).get(key) {
+            job.stop.store(true, Ordering::SeqCst);
+            let _ = job.answers.send(None);
+        }
     }
 }

@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
+use settings_core::job::Key;
 use settings_core::keys::{self, Hint};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
@@ -53,7 +54,7 @@ impl Window {
         let window = gtk::ApplicationWindow::new(app);
         window.set_title(Some(&t("Settings", &[])));
         window.set_default_size(WIDE, HIGH);
-        let model = Model::start(settings_core::load().here().rows, |told| {
+        let model = Model::start(settings_core::load().here(), |told| {
             glib::idle_add_once(move || {
                 if let Some(window) = crate::open() {
                     window.told(told);
@@ -80,7 +81,7 @@ impl Window {
 
     fn fill(self: &Rc<Self>) {
         for page in pages::all() {
-            let rows = self.model.rows().iter();
+            let rows = self.model.settings().rows.iter();
             let rows: Vec<&Row> = rows.filter(|row| row.page == page.id).collect();
             if !rows.is_empty() {
                 self.page(&page, &rows);
@@ -128,7 +129,8 @@ impl Window {
         let mut section = "";
         for row in self
             .model
-            .rows()
+            .settings()
+            .rows
             .iter()
             .filter(|row| row.page == sheet.id())
         {
@@ -189,12 +191,13 @@ impl Window {
     fn told(&self, told: Told) {
         match told {
             Told::Value(name, value) => {
-                let shown = self.named(&name).filter(|_| !self.model.busy(&name));
+                let key = Key::Row(name.clone());
+                let shown = self.named(&name).filter(|_| !self.model.busy(&key));
                 if let Some(shown) = shown {
                     shown.read(&value);
                 }
             }
-            Told::Done(name, done) => {
+            Told::Done(Key::Row(name), done) => {
                 let Some(shown) = self.named(&name) else {
                     return;
                 };
@@ -210,12 +213,13 @@ impl Window {
                     self.window.destroy();
                 }
             }
+            _ => {}
         }
     }
 
     fn calm(&self, page: &str) {
         for shown in self.shown.borrow().values() {
-            if shown.row.page != page && !self.model.busy(&shown.row.name) {
+            if shown.row.page != page && !self.model.busy(&Key::Row(shown.row.name.clone())) {
                 shown.line.end("");
             }
         }
@@ -228,7 +232,7 @@ impl Window {
                 return;
             };
             let shown = window.named(&name);
-            if let Some(shown) = shown.filter(|_| window.model.busy(&name)) {
+            if let Some(shown) = shown.filter(|_| window.model.busy(&Key::Row(name.clone()))) {
                 shown.line.wait("");
             }
         });
@@ -241,7 +245,13 @@ impl Window {
 
     pub fn go(&self, page: &str, row: Option<&str>) {
         let whole = row.map(|word| format!("{page}.{word}"));
-        let named = |name: &str| self.model.rows().iter().find(|row| row.name == name);
+        let named = |name: &str| {
+            self.model
+                .settings()
+                .rows
+                .iter()
+                .find(|row| row.name == name)
+        };
         let row = row.and_then(named).or_else(|| named(whole.as_deref()?));
         self.frame.show(row.map_or(page, |row| row.page.as_str()));
         if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
@@ -259,9 +269,9 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
     };
     window.notice.hide();
     if shown.row.kind == Kind::Button {
-        window.model.press(name);
+        window.model.change(name, None);
     } else {
-        window.model.set(name, value);
+        window.model.change(name, Some(value));
     }
     window.slow(name);
 }
