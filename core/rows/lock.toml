@@ -157,6 +157,18 @@ conf = "lock/lock.conf"
 key = "dots"
 
 [[row]]
+name = "lock.finger"
+page = "lock"
+section = "Lock screen"
+label = "Unlock with a finger"
+help = "Your password always works too"
+keywords = ["fingerprint", "biometric", "touch"]
+kind = "toggle"
+slow = true
+own = true
+when = ["lock.finger!="]
+
+[[row]]
 name = "lock.power"
 page = "lock"
 section = "Lock screen"

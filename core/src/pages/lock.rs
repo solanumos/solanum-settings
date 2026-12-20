@@ -1,12 +1,17 @@
+use solanum_common::config::Conf;
 use solanum_common::words::t;
 
 use crate::here::on_path;
 use crate::own::Own;
+use crate::values::{NO, YES};
 use crate::words::sentence;
-use crate::{login, outside, root};
+use crate::{json, login, outside, root};
 
+const FILE: &str = "lock.conf";
 const SAVER: &str = "solanum-screen-saver";
 const RANDOM: &str = "random";
+const READER: &str = "solanum-fingerprint";
+const FINGER: &str = "finger";
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -17,6 +22,16 @@ pub const ROWS: &[Own] = &[
         choices: Some(people),
     },
     Own {
+        name: "lock.finger",
+        here: || on_path(READER),
+        get: finger,
+        set: |on| {
+            let done = conf().set(FINGER, on);
+            done.map_err(|error| t("%s couldn't be changed: %s", &[&FILE, &error]))
+        },
+        choices: None,
+    },
+    Own {
         name: "lock.effect",
         here: || on_path(SAVER),
         get: || outside::get(&[SAVER.to_string(), "effect".to_string()]),
@@ -24,6 +39,22 @@ pub const ROWS: &[Own] = &[
         choices: Some(effects),
     },
 ];
+
+fn conf() -> Conf {
+    Conf::load("lock", FILE)
+}
+
+fn finger() -> Result<String, String> {
+    let alone = || t("The lock here takes a password alone", &[]);
+    let on = conf().yes(FINGER).ok_or_else(alone)?;
+    let saved = json::from(READER, &["list", "--json"])?;
+    let none = saved["fingers"].as_array().is_none_or(Vec::is_empty);
+    match json::text(&saved["why"]) {
+        why if none && !why.is_empty() => Err(why),
+        _ if none => Err(t("No finger is saved yet", &[])),
+        _ => Ok(if on { YES } else { NO }.to_string()),
+    }
+}
 
 fn people() -> Vec<(String, String)> {
     let mut found = vec![(login::NOBODY.to_string(), t("Nobody", &[]))];
