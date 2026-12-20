@@ -3,17 +3,19 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
+use settings_core::keys::{self, Hint};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::row::{Kind, Row};
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
-use solanum_common::look::gtk::{self, glib};
+use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
 
 use crate::notice::Notice;
 use crate::rows::Shown;
+use crate::sheet;
 
 const WIDE: i32 = 1100;
 const HIGH: i32 = 750;
@@ -85,7 +87,20 @@ impl Window {
         }
         if let Some(list) = sidebar(self.frame.widget().upcast_ref()) {
             list.invalidate_headers();
+            self.hints(&list, &keys::PAGES);
         }
+    }
+
+    fn hints(&self, widget: &impl IsA<gtk::Widget>, hints: &[Hint]) {
+        let words: Vec<(&str, String)> = hints
+            .iter()
+            .map(|(keys, word)| (*keys, t(word, &[])))
+            .collect();
+        let pairs: Vec<(&str, &str)> = words
+            .iter()
+            .map(|(keys, word)| (*keys, word.as_str()))
+            .collect();
+        self.frame.hints(widget, &pairs);
     }
 
     fn page(self: &Rc<Self>, page: &Page, rows: &[&Row]) {
@@ -124,6 +139,7 @@ impl Window {
             let name = row.name.clone();
             let shown = Shown::new(row, move |value| changed(&window, &name, value));
             sheet.add(&shown.widget);
+            self.hints(&shown.widget, keys::hints(row.kind));
             self.shown
                 .borrow_mut()
                 .insert(row.name.clone(), Rc::new(shown));
@@ -139,6 +155,14 @@ impl Window {
                 window.model.look(page);
             }
         });
+        let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let asked = self.window.downgrade();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            let window = asked.upgrade().filter(|_| key == gdk::Key::question);
+            glib::Propagation::from(window.is_some_and(|window| sheet::asked(&window)))
+        });
+        self.window.add_controller(keys);
         let window = Rc::downgrade(self);
         self.window.connect_is_active_notify(move |active| {
             if let Some(window) = window.upgrade().filter(|_| active.is_active()) {

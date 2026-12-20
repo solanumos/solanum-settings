@@ -1,6 +1,7 @@
 mod check;
 pub mod computer;
 mod here;
+pub mod keys;
 mod lines;
 mod links;
 mod live;
