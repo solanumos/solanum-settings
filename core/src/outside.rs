@@ -6,10 +6,19 @@ const KINDS: [&str; 8] = [
 ];
 
 const PATIENCE: u64 = 10;
+const USAGE: &str = "usage:";
+
+fn usage(line: &str) -> bool {
+    line.get(..USAGE.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(USAGE))
+}
 
 pub fn last(text: &str) -> String {
-    let said = text.lines().rev().find(|line| !line.trim().is_empty());
-    said.unwrap_or_default().trim().to_string()
+    let said = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    let lines: Vec<&str> = said.collect();
+    let help = lines.iter().position(|line| usage(line)).unwrap_or(0);
+    let said = if help > 0 { &lines[..help] } else { &lines };
+    said.last().copied().unwrap_or_default().to_string()
 }
 
 pub fn why(program: &str, output: &Output) -> String {
