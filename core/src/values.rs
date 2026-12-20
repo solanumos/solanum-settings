@@ -103,17 +103,10 @@ impl Row {
 
     fn arranged(&self, value: &str) -> bool {
         let options = self.options();
-        let mut seen: Vec<&str> = Vec::new();
+        let known = |name: &str| options.iter().any(|choice| choice.value == name);
+        let mut names = value.split(['|', ' ']).filter(|name| !name.is_empty());
         let lines = value.split('|').count();
-        lines == self.lines.len().max(1)
-            && value
-                .split(['|', ' '])
-                .filter(|name| !name.is_empty())
-                .all(|name| {
-                    let fresh = !seen.contains(&name);
-                    seen.push(name);
-                    fresh && options.iter().any(|choice| choice.value == name)
-                })
+        lines == self.lines.len().max(1) && names.all(known)
     }
 
     pub fn allows(&self, value: &str) -> Result<(), String> {
