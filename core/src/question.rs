@@ -9,6 +9,8 @@ pub enum Asks {
     Password,
     File,
     Folder,
+    #[serde(skip)]
+    Files,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,11 +36,12 @@ impl Asks {
             Asks::Password => "password",
             Asks::File => "file",
             Asks::Folder => "folder",
+            Asks::Files => "files",
         }
     }
 
     pub fn typed(self) -> bool {
-        matches!(self, Asks::Text | Asks::File | Asks::Folder)
+        !matches!(self, Asks::Sure | Asks::Password)
     }
 }
 

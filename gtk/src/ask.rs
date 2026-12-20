@@ -1,17 +1,24 @@
-use std::path::PathBuf;
-
 use settings_core::question::{Asks, Question};
 use solanum_common::look;
-use solanum_common::look::gtk;
-use solanum_common::look::gtk::{gio, glib};
+use solanum_common::look::gtk::prelude::*;
+use solanum_common::look::gtk::{self, gio, glib};
 
-type Found = Result<gio::File, glib::Error>;
+type Found<T> = Result<T, glib::Error>;
 
-fn path(found: Found) -> Option<String> {
-    let path: Option<PathBuf> = found
-        .ok()
-        .and_then(|file| gio::prelude::FileExt::path(&file));
-    path.map(|path| path.to_string_lossy().into_owned())
+fn path(file: &gio::File) -> Option<String> {
+    let path = file.path()?;
+    Some(path.to_string_lossy().into_owned())
+}
+
+fn one(found: Found<gio::File>) -> Option<String> {
+    path(&found.ok()?)
+}
+
+fn several(found: Found<gio::ListModel>) -> Option<String> {
+    let files = found.ok()?;
+    let files = files.iter::<gio::File>().flatten();
+    let paths: Vec<String> = files.filter_map(|file| path(&file)).collect();
+    (!paths.is_empty()).then(|| paths.join("\n"))
 }
 
 fn named(patterns: &[String]) -> Option<gtk::FileFilter> {
@@ -34,10 +41,14 @@ fn file(
     let dialog = gtk::FileDialog::builder().title(&question.text).build();
     dialog.set_default_filter(named(&question.items).as_ref());
     let never = gio::Cancellable::NONE;
-    let done = move |found: Found| answered(path(found));
     match question.asks {
-        Asks::Folder => dialog.select_folder(Some(window), never, done),
-        _ => dialog.open(Some(window), never, done),
+        Asks::Files => {
+            dialog.open_multiple(Some(window), never, move |found| answered(several(found)));
+        }
+        Asks::Folder => {
+            dialog.select_folder(Some(window), never, move |found| answered(one(found)));
+        }
+        _ => dialog.open(Some(window), never, move |found| answered(one(found))),
     }
 }
 
@@ -57,6 +68,6 @@ pub fn ask(
         }
         Asks::Text => look::input(window, &question.text, first, answered),
         Asks::Password => look::password(window, &question.text, answered),
-        Asks::File | Asks::Folder => file(window, question, answered),
+        Asks::File | Asks::Folder | Asks::Files => file(window, question, answered),
     }
 }
