@@ -82,3 +82,113 @@ conf = "settings/daylight.conf"
 key = "dark-from"
 live = ["exec systemctl --user restart solanum-daylight.service"]
 when = ["appearance.follow=times"]
+
+[[row]]
+name = "appearance.font"
+page = "appearance"
+section = "Fonts"
+label = "Font"
+help = "The font of GTK apps; the theme sets the desktop's and the terminal's"
+keywords = ["typeface", "letters", "interface font"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.document-font"
+page = "appearance"
+section = "Fonts"
+label = "Document font"
+help = "The font GTK apps show documents in"
+keywords = ["typeface", "reading"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.code-font"
+page = "appearance"
+section = "Fonts"
+label = "Code font"
+help = "The font of code in GTK apps, where every letter is as wide as the next"
+keywords = ["typeface", "monospace", "fixed width"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.text"
+page = "appearance"
+section = "Fonts"
+label = "Text size"
+help = "How large text is in apps; the same setting as Text size in Accessibility"
+keywords = ["font size", "larger text", "zoom"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface text-scaling-factor"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "1.0"
+label = "Normal"
+
+[[row.choice]]
+value = "1.25"
+label = "Large"
+
+[[row.choice]]
+value = "1.5"
+label = "Larger"
+
+[[row.choice]]
+value = "2.0"
+label = "Largest"
+
+[[row]]
+name = "appearance.smoothing"
+page = "appearance"
+section = "Fonts"
+label = "Text smoothing"
+help = "How the edges of letters are softened in GTK apps; an open app may keep its own until you open it again"
+keywords = ["antialiasing", "subpixel", "blurry", "lcd"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface font-antialiasing"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+
+[[row.choice]]
+value = "grayscale"
+label = "Greyscale"
+
+[[row.choice]]
+value = "rgba"
+label = "Subpixel, for LCD screens"
+
+[[row]]
+name = "appearance.hinting"
+page = "appearance"
+section = "Fonts"
+label = "Text hinting"
+help = "How far letters are fitted to the pixels: more is sharper, less keeps their shapes"
+keywords = ["sharp", "blurry", "pixels"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface font-hinting"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+
+[[row.choice]]
+value = "slight"
+label = "Slight"
+
+[[row.choice]]
+value = "medium"
+label = "Medium"
+
+[[row.choice]]
+value = "full"
+label = "Full"

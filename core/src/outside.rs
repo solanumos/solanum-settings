@@ -31,8 +31,8 @@ pub fn why(program: &str, output: &Output) -> String {
     }
 }
 
-pub fn run_within(seconds: u64, program: &str, args: &[&str]) -> Result<Output, String> {
-    let output = Limit::secs(seconds)
+fn checked(limit: &Limit, program: &str, args: &[&str]) -> Result<Output, String> {
+    let output = limit
         .capture(program, args)
         .map_err(|error| t("%s didn't run: %s", &[&program, &error]))?;
     if output.ok() {
@@ -42,22 +42,61 @@ pub fn run_within(seconds: u64, program: &str, args: &[&str]) -> Result<Output, 
     }
 }
 
+pub fn run_within(seconds: u64, program: &str, args: &[&str]) -> Result<Output, String> {
+    checked(&Limit::secs(seconds), program, args)
+}
+
 pub fn run(program: &str, args: &[&str]) -> Result<Output, String> {
     run_within(PATIENCE, program, args)
 }
 
-pub fn gsettings(schema: &str, key: &str) -> Result<String, String> {
-    let text = run("gsettings", &["get", schema, key])?.text();
+fn bare(text: &str) -> String {
+    let quote = text
+        .chars()
+        .next()
+        .filter(|mark| ['\'', '"'].contains(mark));
+    let inside = quote.and_then(|mark| text.strip_prefix(mark)?.strip_suffix(mark));
+    let Some(inside) = inside else {
+        return text.to_string();
+    };
+    let mut escaped = false;
+    let kept = inside.chars().filter(|letter| {
+        escaped = *letter == '\\' && !escaped;
+        !escaped
+    });
+    kept.collect()
+}
+
+fn setting(limit: &Limit, schema: &str, key: &str) -> Result<String, String> {
+    let text = checked(limit, "gsettings", &["get", schema, key])?.text();
     let text = text.trim();
     let text = match text.split_once(' ') {
         Some((kind, rest)) if KINDS.contains(&kind) => rest,
         _ => text,
     };
-    Ok(text.trim_matches('\'').to_string())
+    Ok(bare(text))
+}
+
+pub fn gsettings(schema: &str, key: &str) -> Result<String, String> {
+    setting(&Limit::secs(PATIENCE), schema, key)
+}
+
+pub fn usual(schema: &str, key: &str) -> Result<String, String> {
+    let fresh = Limit::secs(PATIENCE).env("GSETTINGS_BACKEND", "memory");
+    setting(&fresh, schema, key)
 }
 
 pub fn set_gsettings(schema: &str, key: &str, value: &str) -> Result<(), String> {
     run("gsettings", &["set", schema, key, value]).map(drop)
+}
+
+pub fn set_words(schema: &str, key: &str, words: &str) -> Result<(), String> {
+    let escaped = words.replace('\\', "\\\\").replace('\'', "\\'");
+    set_gsettings(schema, key, &format!("'{escaped}'"))
+}
+
+pub fn reset_gsettings(schema: &str, key: &str) -> Result<(), String> {
+    run("gsettings", &["reset", schema, key]).map(drop)
 }
 
 pub fn get(command: &[String]) -> Result<String, String> {
