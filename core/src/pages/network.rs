@@ -121,6 +121,9 @@ fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
 fn networks() -> Result<Vec<Item>, String> {
     let net = Net::open()?;
     let device = net.adapter()?;
+    if net.switched_off() {
+        return Err(t("Wi-Fi is off with the computer's own switch", &[]));
+    }
     if !net.wifi()? {
         return Err(t("Wi-Fi is off", &[]));
     }

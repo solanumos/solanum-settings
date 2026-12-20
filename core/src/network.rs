@@ -67,6 +67,13 @@ impl Net {
         self.manager.wifi().map_err(|error| why(&error))
     }
 
+    pub fn switched_off(&self) -> bool {
+        let on = self
+            .bus
+            .property::<bool>(SERVICE, PATH, SERVICE, "WirelessHardwareEnabled");
+        on.is_ok_and(|on| !on)
+    }
+
     pub fn devices(&self, kind: Kind) -> Result<Vec<Device>, String> {
         let mut found = self.manager.devices().map_err(|error| why(&error))?;
         found.retain(|device| device.kind == kind);
