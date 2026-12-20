@@ -18,6 +18,7 @@ pub struct Run {
     below: gtk::Box,
     list: gtk::Box,
     bar: gtk::ProgressBar,
+    said: gtk::Label,
     words: gtk::Label,
     steps: RefCell<Steps>,
     running: Cell<bool>,
@@ -62,9 +63,12 @@ impl Run {
             .visible(false)
             .build();
         bar.update_property(&[gtk::accessible::Property::Label(label)]);
+        let said = caption("", "step");
+        said.set_visible(false);
         let words = caption("", "code");
         words.set_visible(false);
         below.append(&list);
+        below.append(&said);
         below.append(&bar);
         below.append(&words);
         if let Some(column) = row.child().and_downcast::<gtk::Box>() {
@@ -77,6 +81,7 @@ impl Run {
             below,
             list,
             bar,
+            said,
             words,
             steps: RefCell::default(),
             running: Cell::new(true),
@@ -110,11 +115,13 @@ impl Run {
             self.bar.set_fraction(*done as f64 / (*total).max(1) as f64);
             self.bar.set_text(Some(&t("%s of %s", &[done, total])));
         }
+        self.said.set_text(&steps.said.join("\n"));
+        self.said.set_visible(!steps.said.is_empty());
         let lines: Vec<&str> = steps.lines.iter().map(String::as_str).collect();
         self.words.set_text(&lines.join("\n"));
         self.words.set_visible(!lines.is_empty());
-        self.below
-            .set_visible(!steps.steps.is_empty() || !lines.is_empty());
+        let empty = steps.steps.is_empty() && steps.said.is_empty() && lines.is_empty();
+        self.below.set_visible(!empty);
         follow(&self.line.widget);
     }
 

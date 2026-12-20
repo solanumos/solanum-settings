@@ -7,11 +7,13 @@ use solanum_common::words::t;
 use crate::list::status;
 
 const KEPT: usize = 6;
+const SAID: usize = 60;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Steps {
     pub steps: Vec<(Option<Status>, String)>,
     pub progress: Option<(String, u64, u64)>,
+    pub said: Vec<String>,
     pub lines: VecDeque<String>,
 }
 
@@ -47,7 +49,12 @@ impl Steps {
             Kind::Progress => {
                 self.progress = Some((text.to_string(), event.done, event.total));
             }
-            Kind::Text | Kind::Note | Kind::Log => {
+            Kind::Text => {
+                let room = SAID.saturating_sub(self.said.len());
+                self.said
+                    .extend(text.lines().take(room).map(str::to_string));
+            }
+            Kind::Note | Kind::Log => {
                 self.lines.extend(text.lines().map(str::to_string));
                 let extra = self.lines.len().saturating_sub(KEPT);
                 self.lines.drain(..extra);
