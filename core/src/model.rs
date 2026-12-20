@@ -11,6 +11,7 @@ use crate::job::{Key, Talk};
 use crate::list::{Item, List};
 use crate::load::Settings;
 use crate::pages::home;
+use crate::question::Question;
 use crate::row::{Choice, Keep, Row};
 use crate::{act, value};
 
@@ -22,7 +23,7 @@ pub enum Told {
     Value(String, Result<String, String>),
     Items(String, Result<Vec<Item>, String>),
     Said(Key, Event),
-    Asked(Key, Event),
+    Asked(Key, Question),
     Done(Key, Result<(), String>),
 }
 
@@ -180,8 +181,8 @@ impl Inner {
         thread::spawn(move || {
             let done = work(&Talk {
                 say: &|event| (inner.tell)(Told::Said(key.clone(), event)),
-                ask: &|event| {
-                    (inner.tell)(Told::Asked(key.clone(), event.clone()));
+                ask: &|question| {
+                    (inner.tell)(Told::Asked(key.clone(), question.clone()));
                     given.recv().ok().flatten()
                 },
                 stopped: &|| stop.load(Ordering::SeqCst),

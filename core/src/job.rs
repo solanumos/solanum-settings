@@ -7,6 +7,7 @@ use solanum_common::words::t;
 
 use crate::list::{ID, TEXT};
 use crate::outside;
+use crate::question::{Asks, Question};
 
 const TICK: Duration = Duration::from_millis(100);
 const LONGEST: Duration = Duration::from_secs(3 * 60 * 60);
@@ -20,7 +21,7 @@ pub enum Key {
 
 pub struct Talk<'a> {
     pub say: &'a dyn Fn(Event),
-    pub ask: &'a dyn Fn(&Event) -> Option<String>,
+    pub ask: &'a dyn Fn(&Question) -> Option<String>,
     pub stopped: &'a dyn Fn() -> bool,
 }
 
@@ -34,6 +35,10 @@ pub struct Call<'a> {
 impl Call<'_> {
     pub fn busy(&self, words: &str) {
         (self.talk.say)(Event::new(Kind::Busy, words));
+    }
+
+    pub fn ask(&self, asks: Asks, text: &str, items: &[&str]) -> Option<String> {
+        (self.talk.ask)(&asks.question(text, items))
     }
 }
 
@@ -86,7 +91,10 @@ pub fn steps(command: &[String], talk: &Talk) -> Result<(), String> {
             continue;
         };
         if event.kind.asks() {
-            let answer = if stopping { None } else { (talk.ask)(&event) };
+            let answer = match stopping {
+                true => None,
+                false => (talk.ask)(&Question::from(event)),
+            };
             stopping |= answer.is_none();
             match answer {
                 Some(answer) => {

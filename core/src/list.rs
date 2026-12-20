@@ -2,23 +2,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
-use solanum_common::events::{Event, Kind};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::check::{named, one_line};
+use crate::question::{Asks, Question};
 use crate::{own, pages};
 
 pub const ID: &str = "{id}";
 pub const TEXT: &str = "{text}";
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Asks {
-    Sure,
-    Text,
-    Password,
-}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(untagged)]
@@ -54,6 +46,8 @@ pub struct Does {
     pub asks: Option<Asks>,
     #[serde(default)]
     pub question: String,
+    #[serde(default)]
+    pub files: Vec<String>,
     #[serde(default)]
     pub run: Vec<String>,
     #[serde(default)]
@@ -105,7 +99,7 @@ pub struct Bar {
 pub struct Action {
     pub name: String,
     pub label: String,
-    pub asks: Option<Event>,
+    pub asks: Option<Question>,
     pub goes: Option<(String, String)>,
     pub steps: bool,
 }
@@ -137,16 +131,6 @@ impl Fields {
     }
 }
 
-impl Asks {
-    pub fn event(self, question: &str, answer: &str) -> Event {
-        match self {
-            Asks::Sure => Event::new(Kind::Choose, question).with(&[answer]),
-            Asks::Text => Event::new(Kind::Input, question).with(&[answer]),
-            Asks::Password => Event::new(Kind::Password, question),
-        }
-    }
-}
-
 impl Action {
     pub fn new(name: &str, label: &str) -> Action {
         Action {
@@ -157,17 +141,17 @@ impl Action {
     }
 
     pub fn sure(mut self, question: &str) -> Action {
-        self.asks = Some(Asks::Sure.event(question, &self.label));
+        self.asks = Some(Asks::Sure.question(question, &[&self.label]));
         self
     }
 
     pub fn text(mut self, question: &str, value: &str) -> Action {
-        self.asks = Some(Asks::Text.event(question, value));
+        self.asks = Some(Asks::Text.question(question, &[value]));
         self
     }
 
     pub fn password(mut self, question: &str) -> Action {
-        self.asks = Some(Asks::Password.event(question, ""));
+        self.asks = Some(Asks::Password.question(question, &[]));
         self
     }
 
@@ -229,13 +213,13 @@ impl Does {
     pub fn action(&self, label: &str) -> Action {
         let words = t(&self.label, &[]);
         let question = t(&self.question, &[&label]);
-        let answer = match self.asks {
-            Some(Asks::Sure) => words.as_str(),
-            _ => "",
+        let items: Vec<&str> = match self.asks {
+            Some(Asks::Sure) => vec![words.as_str()],
+            _ => self.files.iter().map(String::as_str).collect(),
         };
         Action {
             name: self.name.clone(),
-            asks: self.asks.map(|asks| asks.event(&question, answer)),
+            asks: self.asks.map(|asks| asks.question(&question, &items)),
             label: words,
             goes: None,
             steps: self.events,
@@ -250,6 +234,9 @@ impl Does {
         if self.asks.is_some() != one_line(&self.question) {
             return Err(format!("{name}: asks and question go together"));
         }
+        if !self.files.is_empty() && self.asks != Some(Asks::File) {
+            return Err(format!("{name}: files goes with asks = \"file\""));
+        }
         if own {
             return match self.whole && self.run.is_empty() {
                 true => Ok(()),
@@ -260,8 +247,10 @@ impl Does {
         if self.run.first().is_none_or(|first| !one_line(first)) {
             return Err(format!("{name}: run is the command it runs"));
         }
-        if has(TEXT) != (self.asks == Some(Asks::Text)) {
-            return Err(format!("{name}: {TEXT} goes with asks = \"text\""));
+        if has(TEXT) != self.asks.is_some_and(Asks::typed) {
+            return Err(format!(
+                "{name}: {TEXT} goes with asks = \"text\", \"file\" or \"folder\""
+            ));
         }
         if has(ID) == self.whole {
             return Err(format!(

@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use serde_json::{Value, json};
 use settings_core::Settings;
 use settings_core::list::{Action, Item, List, MARKS};
-use solanum_common::events::Kind;
+use settings_core::question::Asks;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
@@ -20,8 +20,8 @@ fn action(action: &Action) -> Value {
     json!({
         "name": action.name,
         "label": action.label,
-        "asks": asks.map(|event| event.kind.word()),
-        "question": asks.map(|event| &event.text),
+        "asks": asks.map(|question| question.asks.word()),
+        "question": asks.map(|question| &question.text),
         "goes": action.goes.as_ref().map(|(page, row)| json!([page, row])),
         "events": action.steps,
     })
@@ -106,12 +106,12 @@ pub fn act(
     let list = all.lists.iter().find(|list| list.name == name);
     let list = list.ok_or_else(|| said(REFUSED, &t("There's no list %s here", &[&name])))?;
     let found = found(list, id, action)?;
-    let asks = found.asks.filter(|event| event.kind != Kind::Choose);
+    let asks = found.asks.filter(|question| question.asks != Asks::Sure);
     let text = match (text, asks) {
         (Some(text), _) => text.to_string(),
         (None, None) => String::new(),
-        (None, Some(event)) => {
-            let given = talk::ask(&event);
+        (None, Some(question)) => {
+            let given = talk::ask(&question);
             given.ok_or_else(|| said(REFUSED, &t("%s needs an answer", &[&action])))?
         }
     };

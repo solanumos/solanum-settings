@@ -28,6 +28,7 @@ pub mod pages;
 mod place;
 pub mod power;
 mod programs;
+pub mod question;
 mod radios;
 pub mod root;
 pub mod row;

@@ -1,6 +1,7 @@
 use std::io::{self, BufRead, IsTerminal};
 
 use settings_core::job::Talk;
+use settings_core::question::{Asks, Question};
 use solanum_common::events::{Event, Kind};
 use solanum_common::words::t;
 
@@ -12,21 +13,21 @@ fn say(event: Event) {
     }
 }
 
-pub fn ask(event: &Event) -> Option<String> {
-    let secret = event.kind == Kind::Password;
+pub fn ask(question: &Question) -> Option<String> {
+    let secret = question.asks == Asks::Password;
     if secret && io::stdin().is_terminal() {
         let words = t("Give the password on standard input, not here", &[]);
         eprintln!("solanum-settings: {words}");
         return None;
     }
-    eprintln!("{}", event.text);
-    if event.kind == Kind::Choose {
-        eprintln!("{}", event.items.join(" | "));
+    eprintln!("{}", question.text);
+    if question.asks == Asks::Sure {
+        eprintln!("{}", question.items.join(" | "));
     }
     let mut line = String::new();
     let read = io::stdin().lock().read_line(&mut line).ok()?;
     let answer = line.trim_end_matches(['\n', '\r']).to_string();
-    let fits = event.kind != Kind::Choose || event.items.contains(&answer);
+    let fits = question.asks != Asks::Sure || question.items.contains(&answer);
     (read > 0 && fits).then_some(answer)
 }
 

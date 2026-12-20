@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use solanum_common::bus::network::{Device, Kind, Lock, Network, Saved};
-use solanum_common::events::{Event, Kind as Asks};
 use solanum_common::run;
 use solanum_common::words::t;
 
@@ -9,6 +8,7 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::network::{Net, why};
 use crate::own::{Live, Own};
+use crate::question::Asks;
 use crate::values::{NO, YES};
 
 const MANAGER: &str = "/usr/sbin/NetworkManager";
@@ -163,7 +163,7 @@ fn join_hidden(call: &Call) -> Result<(), String> {
         "The password for %s, or nothing if it has none",
         &[&call.text],
     );
-    let Some(password) = (call.talk.ask)(&Event::new(Asks::Password, &question)) else {
+    let Some(password) = call.ask(Asks::Password, &question, &[]) else {
         return Ok(());
     };
     call.busy(&t("Joining", &[]));
