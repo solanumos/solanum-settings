@@ -2,6 +2,7 @@ mod ask;
 mod find;
 mod front;
 mod graph;
+mod identify;
 mod items;
 mod line;
 mod notice;
@@ -27,7 +28,7 @@ use solanum_common::{log, look, words};
 use window::Window;
 
 const ID: &str = "org.solanumos.Settings";
-const USAGE: &str = "usage: solanum-settings-gtk [open PAGE [ROW]]";
+const USAGE: &str = "usage: solanum-settings-gtk [open PAGE [ROW] | identify]";
 const REFUSED: i32 = 2;
 const READERS: &str = "GTK_A11Y";
 const BUS_WAIT: i32 = 3000;
@@ -120,11 +121,16 @@ fn show(app: &gtk::Application, place: &Place) {
 fn main() -> glib::ExitCode {
     log::start("solanum-settings-gtk");
     words::start("settings");
-    if let Err(why) = place(std::env::args_os().collect()) {
+    let args: Vec<OsString> = std::env::args_os().collect();
+    let identifies = args.len() == 2 && args[1] == "identify";
+    if let (false, Err(why)) = (identifies, place(args)) {
         eprintln!("solanum-settings-gtk: {why}");
         return glib::ExitCode::from(REFUSED);
     }
     without_readers();
+    if identifies {
+        return identify::run();
+    }
     glib::set_prgname(Some(ID));
     let app = gtk::Application::builder()
         .application_id(ID)

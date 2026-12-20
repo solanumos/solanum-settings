@@ -2,6 +2,14 @@ box.notice {
   padding: 8px 24px;
 }
 
+window.identify > box {
+  padding: 24px 48px;
+}
+
+window.identify label.title {
+  font-size: 44px;
+}
+
 picture.preview {
   border: 1px solid var(--soft);
 }

@@ -38,6 +38,17 @@ label = "175%"
 value = "2"
 label = "200%"
 
+[[row]]
+name = "display.identify"
+page = "display"
+section = "Screens"
+label = "Identify screens"
+help = "Shows each screen's name on it for a few seconds"
+keywords = ["which screen", "monitor", "name"]
+kind = "button"
+press = "Show"
+run = ["/usr/bin/solanum-settings-gtk", "identify"]
+
 [[list]]
 name = "display.kept"
 page = "display"
