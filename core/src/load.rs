@@ -11,6 +11,7 @@ use crate::row::Row;
 
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
 const MOST: u64 = 1024 * 1024;
+const HEADING: &str = "heading";
 const OWN: &[(&str, &str)] = &[
     ("appearance", include_str!("../rows/appearance.toml")),
     ("audio", include_str!("../rows/audio.toml")),
@@ -104,16 +105,17 @@ impl<'a> Part<'a> {
 fn follow(mut parts: Vec<Part<'_>>) -> Vec<Part<'_>> {
     let all = parts.clone();
     for part in all {
-        if part.after().is_empty() {
-            continue;
-        }
         let at = |name: &str| parts.iter().position(|each| each.name() == name);
-        let (Some(from), Some(to)) = (at(part.name()), at(part.after())) else {
-            continue;
+        let beside = |each: &Part| each.section() == part.section();
+        let to = match part.after() {
+            "" => continue,
+            HEADING => parts.iter().position(beside),
+            after => at(after).filter(|to| beside(&parts[*to])),
         };
-        if parts[to].section() == part.section() {
+        if let (Some(from), Some(to)) = (at(part.name()), to) {
+            let below = to < from && part.after() != HEADING;
             parts.remove(from);
-            parts.insert(to + usize::from(to < from), part);
+            parts.insert(to + usize::from(below), part);
         }
     }
     parts
