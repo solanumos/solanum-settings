@@ -139,8 +139,8 @@ impl Window {
             let window = Rc::downgrade(self);
             let name = row.name.clone();
             let shown = Shown::new(row, move |value| changed(&window, &name, value));
-            sheet.add(&shown.widget);
-            self.hints(&shown.widget, keys::hints(row.kind));
+            sheet.add(&shown.line.widget);
+            self.hints(&shown.line.widget, keys::hints(row.kind));
             self.shown
                 .borrow_mut()
                 .insert(row.name.clone(), Rc::new(shown));
@@ -199,9 +199,9 @@ impl Window {
                     return;
                 };
                 let why = done.err().unwrap_or_default();
-                shown.end(&why);
-                if !why.is_empty() && !shown.widget.is_mapped() {
-                    self.notice.say(&shown.widget.label(), &why);
+                shown.line.end(&why);
+                if !why.is_empty() && !shown.line.widget.is_mapped() {
+                    self.notice.say(&shown.line.widget.label(), &why);
                 }
                 if !why.is_empty() {
                     log::warn(format_args!("{name}: {why}"));
@@ -216,7 +216,7 @@ impl Window {
     fn calm(&self, page: &str) {
         for shown in self.shown.borrow().values() {
             if shown.row.page != page && !self.model.busy(&shown.row.name) {
-                shown.end("");
+                shown.line.end("");
             }
         }
     }
@@ -229,7 +229,7 @@ impl Window {
             };
             let shown = window.named(&name);
             if let Some(shown) = shown.filter(|_| window.model.busy(&name)) {
-                shown.wait();
+                shown.line.wait("");
             }
         });
     }
@@ -245,7 +245,7 @@ impl Window {
         let row = row.and_then(named).or_else(|| named(whole.as_deref()?));
         self.frame.show(row.map_or(page, |row| row.page.as_str()));
         if let Some(shown) = row.and_then(|row| self.named(&row.name)) {
-            self.frame.go(&shown.widget);
+            self.frame.go(&shown.line.widget);
         }
     }
 }
