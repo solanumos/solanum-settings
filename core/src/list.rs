@@ -43,6 +43,8 @@ pub struct Does {
     pub whole: bool,
     #[serde(default)]
     pub only: String,
+    #[serde(default)]
+    pub needs: Vec<String>,
     pub asks: Option<Asks>,
     #[serde(default)]
     pub question: String,

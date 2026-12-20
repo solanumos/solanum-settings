@@ -50,6 +50,10 @@ impl List {
         };
         needed(&self.needs) && found()
     }
+
+    pub fn trim(&mut self) {
+        self.actions.retain(|does| needed(&does.needs));
+    }
 }
 
 impl Row {

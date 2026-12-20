@@ -141,6 +141,7 @@ impl Settings {
     pub fn here(mut self) -> Settings {
         self.rows.retain(Row::here);
         self.lists.retain(List::here);
+        self.lists.iter_mut().for_each(List::trim);
         self
     }
 
