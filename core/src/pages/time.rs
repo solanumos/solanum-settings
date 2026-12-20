@@ -1,19 +1,30 @@
 use solanum_common::config::Conf;
 use solanum_common::words::t;
 
+use crate::network_time;
 use crate::own::Own;
 use crate::place::{self, FILE, KEY, ZONE};
+use crate::root;
 
-pub const ROWS: &[Own] = &[Own {
-    name: "time.place",
-    here: || true,
-    get: || {
-        let conf = Conf::load("desktop", FILE);
-        Ok(conf.text(KEY).unwrap_or(ZONE).to_string())
+pub const ROWS: &[Own] = &[
+    Own {
+        name: "time.place",
+        here: || true,
+        get: || {
+            let conf = Conf::load("desktop", FILE);
+            Ok(conf.text(KEY).unwrap_or(ZONE).to_string())
+        },
+        set: set_place,
+        choices: None,
     },
-    set: set_place,
-    choices: None,
-}];
+    Own {
+        name: "time.network",
+        here: network_time::here,
+        get: network_time::on,
+        set: |on| root::run(network_time::VERB, &[on]),
+        choices: None,
+    },
+];
 
 fn set_place(place: &str) -> Result<(), String> {
     if place != ZONE && place::read(place).is_none() {

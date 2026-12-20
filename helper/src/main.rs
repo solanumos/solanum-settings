@@ -6,6 +6,7 @@ use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
 use settings_core::firewall::{self, ON, PORTS};
 use settings_core::login;
+use settings_core::network_time;
 use settings_core::root::HELPER;
 use settings_core::u2f::{self, KEYS};
 use solanum_common::privilege::Helper;
@@ -18,6 +19,13 @@ fn main() -> ExitCode {
         .describe(
             "Change the time zone",
             "Changing the time zone for everyone needs an administrator",
+        )
+        .verb(network_time::VERB, network_time::ON, |call| {
+            Ok(network_time::turn(&call.args[0])?)
+        })
+        .describe(
+            "Set the clock from the internet, or not",
+            "Changing how the clock is set needs an administrator",
         )
         .verb("keyboard", LAYOUTS, |call| {
             let variants = call.args.get(1).map(String::as_str);

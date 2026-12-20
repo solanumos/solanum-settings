@@ -283,6 +283,17 @@ whose = "computer"
 root = "time-zone"
 
 [[row]]
+name = "time.network"
+page = "time"
+section = "Time"
+label = "Automatic date and time"
+help = "The clock is set from time servers on the internet; changing it needs an administrator"
+keywords = ["network time", "ntp", "sync", "timesyncd", "set the time automatically", "internet time"]
+kind = "toggle"
+whose = "computer"
+own = true
+
+[[row]]
 name = "time.place"
 page = "time"
 section = "Location"

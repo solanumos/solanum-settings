@@ -30,6 +30,7 @@ pub mod login;
 mod mime;
 pub mod model;
 mod network;
+pub mod network_time;
 pub mod night;
 mod outside;
 mod own;
