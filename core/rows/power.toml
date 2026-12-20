@@ -1,0 +1,38 @@
+[[row]]
+name = "power.profile"
+page = "power"
+section = "Power"
+label = "Power profile"
+help = "Save the battery, balance, or give everything to speed"
+keywords = ["performance", "power saver", "battery", "balanced"]
+kind = "choice"
+slow = true
+get = ["powerprofilesctl", "get"]
+set = ["powerprofilesctl", "set"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "power.limit"
+page = "power"
+section = "Battery"
+label = "Charge limit"
+help = "Charging stops here; a battery that isn't kept full lasts for more years"
+keywords = ["threshold", "stop charging", "80%", "health"]
+kind = "slider"
+min = 50
+max = 100
+step = 5
+unit = "%"
+whose = "computer"
+root = "battery-limit"

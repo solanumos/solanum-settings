@@ -2,10 +2,10 @@ use solanum_common::events::Kind;
 use solanum_common::privilege;
 use solanum_common::words::t;
 
-use crate::computer;
+use crate::{battery, computer};
 
 pub const HELPER: &str = "settings";
-pub const VERBS: [&str; 3] = ["time-zone", "keyboard", "keyboard-variant"];
+pub const VERBS: [&str; 4] = ["time-zone", "keyboard", "keyboard-variant", "battery-limit"];
 
 fn unknown(verb: &str) -> String {
     t("settings-helper has no verb %s", &[&verb])
@@ -16,8 +16,13 @@ pub fn value(verb: &str) -> Result<String, String> {
         "time-zone" => computer::zone(),
         "keyboard" => computer::keyboard("XKBLAYOUT"),
         "keyboard-variant" => computer::keyboard("XKBVARIANT"),
+        "battery-limit" => battery::limit(),
         _ => Err(unknown(verb)),
     }
+}
+
+pub fn here(verb: &str) -> bool {
+    verb != "battery-limit" || battery::limited()
 }
 
 pub fn allows(verb: &str, value: &str) -> Result<(), String> {
@@ -25,6 +30,7 @@ pub fn allows(verb: &str, value: &str) -> Result<(), String> {
         "time-zone" => computer::zone_ok(value),
         "keyboard" => computer::layouts_ok(value),
         "keyboard-variant" => computer::variants_ok(value, &computer::keyboard("XKBLAYOUT")?),
+        "battery-limit" => battery::limit_ok(value),
         _ => Err(unknown(verb)),
     }
 }

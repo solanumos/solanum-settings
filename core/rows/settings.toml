@@ -313,30 +313,6 @@ program = "wvkbd-mobintl"
 start = ["wvkbd-mobintl", "-L", "300"]
 
 [[row]]
-name = "power.profile"
-page = "power"
-section = "Power"
-label = "Power profile"
-help = "Save the battery, balance, or give everything to speed"
-keywords = ["performance", "power saver", "battery", "balanced"]
-kind = "choice"
-slow = true
-get = ["powerprofilesctl", "get"]
-set = ["powerprofilesctl", "set"]
-
-[[row.choice]]
-value = "power-saver"
-label = "Power saver"
-
-[[row.choice]]
-value = "balanced"
-label = "Balanced"
-
-[[row.choice]]
-value = "performance"
-label = "Performance"
-
-[[row]]
 name = "time.zone"
 page = "time"
 section = "Time"

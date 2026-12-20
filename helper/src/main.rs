@@ -1,5 +1,6 @@
 use std::process::ExitCode;
 
+use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::root::HELPER;
 use solanum_common::privilege::Helper;
@@ -31,6 +32,13 @@ fn main() -> ExitCode {
         .describe(
             "Change the keyboard layout's variant",
             "Changing the keyboard layout for everyone needs an administrator",
+        )
+        .verb("battery-limit", LIMITS, |call| {
+            Ok(battery::write_limit(&call.args[0])?)
+        })
+        .describe(
+            "Change the battery's charge limit",
+            "Changing how far the battery charges needs an administrator",
         )
         .serve()
 }

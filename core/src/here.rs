@@ -5,6 +5,7 @@ use solanum_common::paths;
 
 use crate::list::List;
 use crate::own;
+use crate::root;
 use crate::row::{Keep, Row};
 
 pub const RFKILL: &str = "/dev/rfkill";
@@ -75,7 +76,8 @@ impl Row {
             }
             Keep::Own(own) => (own.here)(),
             Keep::Run(run) => first(run),
-            Keep::Line { .. } | Keep::Root(_) | Keep::Nothing => true,
+            Keep::Root(verb) => root::here(verb),
+            Keep::Line { .. } | Keep::Nothing => true,
         }
     }
 }
