@@ -12,7 +12,7 @@ use crate::list::{Item, List};
 use crate::load::Settings;
 use crate::pages::home;
 use crate::question::Question;
-use crate::row::{Choice, Keep, Row};
+use crate::row::{Choice, Keep, Row, Whose};
 use crate::{act, value};
 
 const SECOND: Duration = Duration::from_secs(1);
@@ -310,7 +310,7 @@ impl Model {
         };
         let value = value.map(str::to_string);
         let row = &self.inner.settings.rows[at];
-        if row.events {
+        if row.events || row.whose == Whose::Computer {
             let (key, changed) = (Key::Row(name.to_string()), row.clone());
             self.inner.run(key, &row.page, move |talk| {
                 value::change(&changed, value.as_deref(), talk)
