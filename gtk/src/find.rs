@@ -1,0 +1,44 @@
+use solanum_common::look;
+use solanum_common::look::gtk::prelude::*;
+use solanum_common::look::gtk::{self, glib};
+
+pub fn classed<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str) -> Option<T> {
+    let widget = widget.upcast_ref::<gtk::Widget>();
+    let found = widget.downcast_ref::<T>();
+    if let Some(found) = found.filter(|found| found.has_css_class(class)) {
+        return Some(found.clone());
+    }
+    std::iter::successors(widget.first_child(), |child| child.next_sibling())
+        .find_map(|child| classed(&child, class))
+}
+
+pub fn reveal(row: &look::Row) {
+    let view = row.ancestor(gtk::Viewport::static_type());
+    if let Some(view) = view.and_downcast::<gtk::Viewport>() {
+        view.scroll_to(row, None);
+    }
+}
+
+fn focused(window: &gtk::ApplicationWindow) -> Option<look::Row> {
+    let focus = gtk::prelude::RootExt::focus(window)?;
+    focus
+        .ancestor(look::Row::static_type())
+        .and_downcast::<look::Row>()
+}
+
+pub fn keep_in_view(window: &gtk::ApplicationWindow, frame: &impl IsA<gtk::Widget>) {
+    let sections = classed::<gtk::Box>(frame, "sections");
+    let view = sections.and_then(|sections| sections.ancestor(gtk::ScrolledWindow::static_type()));
+    let Some(view) = view.and_downcast::<gtk::ScrolledWindow>() else {
+        return;
+    };
+    let window = window.downgrade();
+    view.vadjustment().connect_page_size_notify(move |_| {
+        let window = window.clone();
+        glib::idle_add_local_once(move || {
+            if let Some(row) = window.upgrade().and_then(|window| focused(&window)) {
+                reveal(&row);
+            }
+        });
+    });
+}

@@ -7,6 +7,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
+use crate::find::classed;
 use crate::graph;
 use crate::line::Line;
 
@@ -26,15 +27,6 @@ pub struct Listed {
     press: Press,
 }
 
-fn control(widget: &gtk::Widget) -> Option<gtk::Box> {
-    let found = widget.downcast_ref::<gtk::Box>();
-    if let Some(found) = found.filter(|found| found.has_css_class("control")) {
-        return Some(found.clone());
-    }
-    std::iter::successors(widget.first_child(), |child| child.next_sibling())
-        .find_map(|child| control(&child))
-}
-
 fn more(row: &look::Row, id: &str, press: &Press) {
     let button = gtk::Button::builder()
         .label(t("More", &[]))
@@ -42,7 +34,7 @@ fn more(row: &look::Row, id: &str, press: &Press) {
         .build();
     let (pressed, own) = (press.clone(), id.to_string());
     button.connect_clicked(move |_| pressed(&own, true));
-    if let Some(control) = control(row.upcast_ref()) {
+    if let Some(control) = classed::<gtk::Box>(row, "control") {
         control.append(&button);
     }
     let keys = gtk::EventControllerKey::new();

@@ -18,6 +18,7 @@ use solanum_common::look::{self, Frame};
 use solanum_common::words::t;
 
 use crate::ask::ask;
+use crate::find;
 use crate::items::Listed;
 use crate::line::Line;
 use crate::notice::Notice;
@@ -53,15 +54,6 @@ fn words(parts: &[Part]) -> Vec<String> {
         words.extend(keywords.iter().cloned());
     }
     words
-}
-
-fn sidebar(widget: &gtk::Widget) -> Option<gtk::ListBox> {
-    let list = widget.downcast_ref::<gtk::ListBox>();
-    if let Some(list) = list.filter(|list| list.has_css_class("pages")) {
-        return Some(list.clone());
-    }
-    std::iter::successors(widget.first_child(), |child| child.next_sibling())
-        .find_map(|child| sidebar(&child))
 }
 
 fn doing(event: &Event) -> String {
@@ -103,6 +95,7 @@ impl Window {
         column.append(window.frame.widget());
         column.append(window.notice.widget());
         window.window.set_child(Some(&column));
+        find::keep_in_view(&window.window, window.frame.widget());
         window
     }
 
@@ -112,7 +105,7 @@ impl Window {
                 self.page(&page);
             }
         }
-        if let Some(list) = sidebar(self.frame.widget().upcast_ref()) {
+        if let Some(list) = find::classed::<gtk::ListBox>(self.frame.widget(), "pages") {
             list.invalidate_headers();
             self.hints(&list, &keys::PAGES);
         }

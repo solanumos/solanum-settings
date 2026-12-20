@@ -8,6 +8,7 @@ use solanum_common::look::{self, Mark};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::find::reveal;
 use crate::line::Line;
 
 const SHOWN: usize = 10;
@@ -44,16 +45,10 @@ fn step(status: Option<Status>, text: &str) -> gtk::Box {
 }
 
 fn follow(row: &look::Row) {
-    if !row.has_focus() {
-        return;
+    if row.has_focus() {
+        let row = row.clone();
+        glib::idle_add_local_once(move || reveal(&row));
     }
-    let row = row.clone();
-    glib::idle_add_local_once(move || {
-        let view = row.ancestor(gtk::Viewport::static_type());
-        if let Some(view) = view.and_downcast::<gtk::Viewport>() {
-            view.scroll_to(&row, None);
-        }
-    });
 }
 
 impl Run {
