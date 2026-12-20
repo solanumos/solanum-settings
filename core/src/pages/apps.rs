@@ -1,0 +1,188 @@
+use solanum_common::words::t;
+
+use crate::entries;
+use crate::job::Call;
+use crate::list::Item;
+use crate::mime::{self, Table};
+use crate::own::Live;
+
+const FOLDERS: [&str; 1] = ["inode/directory"];
+const MAIL: [&str; 2] = ["x-scheme-handler/mailto", "message/rfc822"];
+const PDF: [&str; 1] = ["application/pdf"];
+const TEXT: [&str; 2] = ["text/plain", "text/markdown"];
+const WEB: [&str; 4] = [
+    "x-scheme-handler/https",
+    "x-scheme-handler/http",
+    "text/html",
+    "application/xhtml+xml",
+];
+const PICTURES: [&str; 9] = [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+    "image/tiff",
+    "image/svg+xml",
+    "image/avif",
+    "image/heif",
+];
+const VIDEOS: [&str; 7] = [
+    "video/mp4",
+    "video/x-matroska",
+    "video/webm",
+    "video/quicktime",
+    "video/vnd.avi",
+    "video/mpeg",
+    "video/ogg",
+];
+const MUSIC: [&str; 8] = [
+    "audio/mpeg",
+    "audio/ogg",
+    "audio/x-vorbis+ogg",
+    "audio/flac",
+    "audio/vnd.wave",
+    "audio/mp4",
+    "audio/aac",
+    "audio/x-opus+ogg",
+];
+
+type Role = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+);
+
+const ROLES: [Role; 8] = [
+    (
+        "browser",
+        "Browser",
+        "Links and web pages; Super+B opens it",
+        &WEB,
+    ),
+    ("mail", "Mail", "Mail links and saved mail", &MAIL),
+    (
+        "files",
+        "File manager",
+        "Folders; Super+E opens yours in it",
+        &FOLDERS,
+    ),
+    ("editor", "Text editor", "Text files", &TEXT),
+    ("pictures", "Pictures", "Pictures and photos", &PICTURES),
+    ("videos", "Videos", "Films and clips", &VIDEOS),
+    ("music", "Music", "Music and other sound files", &MUSIC),
+    ("pdf", "PDF documents", "Papers, books and forms", &PDF),
+];
+
+const KINDS: [(&str, &str, &str); 25] = [
+    ("text/markdown", "Markdown files", ".md"),
+    (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Word documents",
+        ".docx",
+    ),
+    (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Excel spreadsheets",
+        ".xlsx",
+    ),
+    (
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "PowerPoint presentations",
+        ".pptx",
+    ),
+    (
+        "application/vnd.oasis.opendocument.text",
+        "OpenDocument texts",
+        ".odt",
+    ),
+    (
+        "application/vnd.oasis.opendocument.spreadsheet",
+        "OpenDocument spreadsheets",
+        ".ods",
+    ),
+    ("application/epub+zip", "E-books", ".epub"),
+    ("image/png", "PNG pictures", ".png"),
+    ("image/jpeg", "JPEG photos", ".jpg, .jpeg"),
+    ("image/gif", "GIF animations", ".gif"),
+    ("image/webp", "WebP pictures", ".webp"),
+    ("image/svg+xml", "SVG drawings", ".svg"),
+    ("video/mp4", "MP4 videos", ".mp4"),
+    ("video/x-matroska", "MKV videos", ".mkv"),
+    ("audio/mpeg", "MP3 music", ".mp3"),
+    ("audio/flac", "FLAC music", ".flac"),
+    ("application/zip", "ZIP archives", ".zip"),
+    (
+        "application/x-compressed-tar",
+        "Compressed tar archives",
+        ".tar.gz, .tgz",
+    ),
+    ("application/x-7z-compressed", "7-Zip archives", ".7z"),
+    ("application/vnd.rar", "RAR archives", ".rar"),
+    ("application/vnd.efi.iso", "Disk images", ".iso"),
+    (
+        "application/vnd.debian.binary-package",
+        "Debian packages",
+        ".deb",
+    ),
+    ("application/x-bittorrent", "Torrents", ".torrent"),
+    ("text/calendar", "Calendar events", ".ics"),
+    ("x-scheme-handler/magnet", "Magnet links", "magnet:"),
+];
+
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "apps.defaults",
+        here: || true,
+        read: roles,
+        inside: None,
+        act: set_role,
+    },
+    Live {
+        name: "apps.kinds",
+        here: || true,
+        read: kinds,
+        inside: None,
+        act: |call| set(call.text, &[call.item]),
+    },
+];
+
+fn roles() -> Result<Vec<Item>, String> {
+    let table = Table::read();
+    let item = |(id, label, help, kinds): &Role| {
+        let able = table.able(kinds[0]);
+        let label = t(label, &[]);
+        let Some(usual) = table.usual(kinds[0]) else {
+            let none = t("No app here does this yet", &[]);
+            return Item::new(id, &label).detail(&none);
+        };
+        Item::choice(id, &label, entries::labels(&able), &usual.id).detail(&t(help, &[]))
+    };
+    Ok(ROLES.iter().map(item).collect())
+}
+
+fn set(app: &str, kinds: &[&str]) -> Result<(), String> {
+    let table = Table::read();
+    let app = table.apps.iter().find(|entry| entry.id == app);
+    let app = app.ok_or_else(|| t("That app isn't here any more", &[]))?;
+    let able = kinds.iter().enumerate();
+    let able = able.filter(|(at, kind)| *at == 0 || table.opens(app, kind));
+    let able: Vec<&str> = able.map(|(_, kind)| *kind).collect();
+    mime::set(&app.id, &able)
+}
+
+fn set_role(call: &Call) -> Result<(), String> {
+    let role = ROLES.iter().find(|(id, ..)| *id == call.item);
+    set(call.text, role.map_or(&[], |(.., kinds)| kinds))
+}
+
+fn kinds() -> Result<Vec<Item>, String> {
+    let table = Table::read();
+    let item = |(kind, label, ends): &(&str, &str, &str)| {
+        let usual = table.usual(kind)?;
+        let able = entries::labels(&table.able(kind));
+        Some(Item::choice(kind, &t(label, &[]), able, &usual.id).detail(ends))
+    };
+    Ok(KINDS.iter().filter_map(item).collect())
+}

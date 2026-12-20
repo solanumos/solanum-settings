@@ -1,7 +1,7 @@
 use crate::job::Call;
 use crate::list::Item;
 use crate::pages::{
-    appearance, bar, bluetooth, capture, clipboard, display, hardware, home, hotspot, icons,
+    appearance, apps, bar, bluetooth, capture, clipboard, display, hardware, home, hotspot, icons,
     keyboard, lock, mouse, network, notifications, phone, power, printers, proxy, sound, time, vpn,
     wallpaper,
 };
@@ -43,7 +43,7 @@ const ROWS: [&[Own]; 16] = [
     notifications::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 15] = [
+const LISTS: [&[Live]; 16] = [
     home::LISTS,
     wallpaper::LISTS,
     display::LISTS,
@@ -59,6 +59,7 @@ const LISTS: [&[Live]; 15] = [
     notifications::LISTS,
     clipboard::LISTS,
     capture::LISTS,
+    apps::LISTS,
 ];
 
 pub fn row(name: &str) -> Option<&'static Own> {

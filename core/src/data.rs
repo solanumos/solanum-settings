@@ -3,6 +3,12 @@ use std::path::PathBuf;
 
 use solanum_common::paths;
 
+pub fn config() -> PathBuf {
+    let own = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let own = own.filter(|path| path.is_absolute());
+    own.unwrap_or_else(|| paths::home().join(".config"))
+}
+
 pub fn folders(name: &str) -> Vec<PathBuf> {
     let home = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
@@ -25,4 +31,13 @@ pub fn section<'a>(text: &'a str, title: &str) -> BTreeMap<&'a str, &'a str> {
         }
     }
     found
+}
+
+pub fn languages() -> Vec<String> {
+    let names = ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter();
+    let mut set = names.filter_map(|name| std::env::var(name).ok());
+    let locale = set.find(|value| !value.is_empty()).unwrap_or_default();
+    let locale = locale.split(['.', '@']).next().unwrap_or_default();
+    let short = locale.split('_').next().unwrap_or_default();
+    [locale, short].map(str::to_string).to_vec()
 }

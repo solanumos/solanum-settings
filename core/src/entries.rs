@@ -1,0 +1,108 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use solanum_common::{fs, paths};
+
+use crate::data;
+use crate::here::on_path;
+
+const HEAD: &str = "[Desktop Entry]";
+const END: &str = ".desktop";
+const FLATPAK: &str = "/var/lib/flatpak/exports/share/applications";
+const DEEPEST: usize = 3;
+const MOST: u64 = 256 * 1024;
+
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub id: String,
+    values: BTreeMap<String, String>,
+}
+
+fn files(folder: &Path, before: &str, depth: usize, found: &mut BTreeMap<String, PathBuf>) {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let (path, name) = (entry.path(), entry.file_name());
+        let name = name.to_string_lossy();
+        if path.is_dir() {
+            if depth < DEEPEST {
+                files(&path, &format!("{before}{name}-"), depth + 1, found);
+            }
+        } else if let Some(id) = name.strip_suffix(END) {
+            found.entry(format!("{before}{id}")).or_insert(path);
+        }
+    }
+}
+
+pub fn listed(folders: &[PathBuf]) -> Vec<Entry> {
+    let mut found = BTreeMap::new();
+    for folder in folders {
+        files(folder, "", 0, &mut found);
+    }
+    let entry = |(id, path): (String, PathBuf)| {
+        let text = fs::read_text(&path, MOST).ok()?;
+        let values = data::section(&text, HEAD).into_iter();
+        let values = values.map(|(key, value)| (key.to_string(), value.to_string()));
+        Some(Entry {
+            id,
+            values: values.collect(),
+        })
+    };
+    found.into_iter().filter_map(entry).collect()
+}
+
+pub fn yours() -> PathBuf {
+    let mut folders = data::folders("applications").into_iter();
+    folders.next().unwrap_or_default()
+}
+
+pub fn others() -> Vec<PathBuf> {
+    let own = paths::home().join(".local/share/flatpak/exports/share/applications");
+    let mut folders = vec![own, PathBuf::from(FLATPAK)];
+    folders.extend(data::folders("applications").into_iter().skip(1));
+    folders
+}
+
+pub fn installed() -> Vec<Entry> {
+    let mut folders = vec![yours()];
+    folders.extend(others());
+    listed(&folders)
+}
+
+impl Entry {
+    pub fn value(&self, key: &str) -> &str {
+        self.values.get(key).map_or("", String::as_str)
+    }
+
+    pub fn is(&self, key: &str) -> bool {
+        self.value(key).eq_ignore_ascii_case("true")
+    }
+
+    pub fn name(&self) -> String {
+        let names = data::languages()
+            .into_iter()
+            .map(|name| format!("Name[{name}]"));
+        let mut names = names.chain(["Name".to_string()]);
+        let name = names.find(|name| !self.value(name).is_empty());
+        name.map_or_else(|| self.id.clone(), |name| self.value(&name).to_string())
+    }
+
+    pub fn runs(&self) -> bool {
+        let tried = self.value("TryExec");
+        let application = ["", "Application"].contains(&self.value("Type"));
+        application && !self.value("Exec").is_empty() && (tried.is_empty() || on_path(tried))
+    }
+}
+
+pub fn labels(entries: &[Entry]) -> Vec<(String, String)> {
+    let names: Vec<String> = entries.iter().map(Entry::name).collect();
+    let twice = |name: &String| names.iter().filter(|each| *each == name).count() > 1;
+    let label = |(entry, name): (&Entry, &String)| {
+        let label = match twice(name) {
+            true => format!("{name} ({})", entry.id),
+            false => name.clone(),
+        };
+        (entry.id.clone(), label)
+    };
+    let mut labels: Vec<_> = entries.iter().zip(&names).map(label).collect();
+    labels.sort_by_key(|(_, label)| label.to_lowercase());
+    labels
+}

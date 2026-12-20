@@ -1,4 +1,5 @@
 pub(crate) mod appearance;
+pub(crate) mod apps;
 pub(crate) mod bar;
 pub(crate) mod bluetooth;
 pub(crate) mod capture;

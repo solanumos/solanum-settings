@@ -14,6 +14,7 @@ const MOST: u64 = 1024 * 1024;
 const HEADING: &str = "heading";
 const OWN: &[(&str, &str)] = &[
     ("appearance", include_str!("../rows/appearance.toml")),
+    ("apps", include_str!("../rows/apps.toml")),
     ("audio", include_str!("../rows/audio.toml")),
     ("bar", include_str!("../rows/bar.toml")),
     ("bluetooth", include_str!("../rows/bluetooth.toml")),

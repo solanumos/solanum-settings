@@ -1,0 +1,39 @@
+[[list]]
+name = "apps.defaults"
+page = "apps"
+section = "Default apps"
+label = "What opens what"
+help = "From the launcher, the file manager and links in other apps"
+keywords = ["default apps", "browser", "mail", "open with", "file manager", "pdf"]
+own = true
+
+[[list]]
+name = "apps.kinds"
+page = "apps"
+section = "By kind of file"
+label = "One kind of file at a time"
+help = "Where you want another app than the one above"
+keywords = ["file types", "open with", "extension", "mime"]
+own = true
+
+[[row]]
+name = "apps.installer"
+page = "apps"
+section = "More apps"
+label = "Add and remove apps"
+help = "The app installer: Solanum's picks, Debian's packages and Flathub"
+keywords = ["install", "software", "flatpak", "package", "store"]
+kind = "button"
+press = "Open"
+run = ["solanum-software"]
+
+[[row]]
+name = "apps.installed"
+page = "apps"
+section = "More apps"
+label = "What's installed"
+help = "Every app you have, in the app installer"
+keywords = ["uninstall", "remove", "size", "space"]
+kind = "button"
+press = "Open"
+run = ["solanum-software", "open", "installed"]
