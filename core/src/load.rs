@@ -17,6 +17,7 @@ const OWN: &[(&str, &str)] = &[
     ("bar", include_str!("../rows/bar.toml")),
     ("bluetooth", include_str!("../rows/bluetooth.toml")),
     ("desktop", include_str!("../rows/desktop.toml")),
+    ("home", include_str!("../rows/home.toml")),
     ("idle", include_str!("../rows/idle.toml")),
     ("network", include_str!("../rows/network.toml")),
     ("notifications", include_str!("../rows/notifications.toml")),

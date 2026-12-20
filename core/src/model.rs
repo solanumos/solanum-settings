@@ -10,6 +10,7 @@ use solanum_common::events::Event;
 use crate::job::{Key, Talk};
 use crate::list::{Item, List};
 use crate::load::Settings;
+use crate::pages::home;
 use crate::row::{Choice, Keep, Row};
 use crate::{act, value};
 
@@ -27,6 +28,7 @@ pub enum Told {
 
 enum Ask {
     Look(String),
+    Opened(String),
     Change(usize, Option<String>),
 }
 
@@ -223,6 +225,7 @@ fn worker(inner: &Arc<Inner>, name: &str) -> Sender<Ask> {
         for ask in receive {
             match ask {
                 Ask::Look(page) => inner.look(&page),
+                Ask::Opened(page) => home::opened(&page),
                 Ask::Change(at, Some(value)) => inner.change(at, |row| value::set(row, &value)),
                 Ask::Change(at, None) => inner.change(at, value::press),
             }
@@ -257,6 +260,11 @@ impl Model {
         locked(&self.inner.page.shown).replace(page.to_string());
         self.inner.page.changed.notify_all();
         let _ = self.looks.send(Ask::Look(page.to_string()));
+    }
+
+    pub fn opened(&self, page: &str) {
+        let _ = self.looks.send(Ask::Opened(page.to_string()));
+        self.look(page);
     }
 
     pub fn rest(&self) {

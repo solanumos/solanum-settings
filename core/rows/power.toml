@@ -131,6 +131,11 @@ unit = "%"
 whose = "computer"
 root = "battery-limit"
 
+[row.tip]
+value = "100"
+label = "Stop charging at 80%"
+help = "A laptop that's mostly on the charger keeps a good battery for more years"
+
 [[row]]
 name = "power.saver-at"
 page = "power"
@@ -180,6 +185,11 @@ conf = "settings/power.conf"
 key = "warn-at"
 needs = ["/sys/class/power_supply/BAT*"]
 live = ["exec systemctl --user restart solanum-power.service"]
+
+[row.tip]
+value = "0"
+label = "Get a warning before the battery runs out"
+help = "Without one, the first you know of it is a dark screen"
 
 [[row.choice]]
 value = "0"

@@ -42,6 +42,14 @@ pub struct Choice {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Tip {
+    pub value: String,
+    pub label: String,
+    pub help: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Row {
     pub name: String,
     pub page: String,
@@ -99,6 +107,7 @@ pub struct Row {
     pub run: Vec<String>,
     #[serde(default)]
     pub events: bool,
+    pub tip: Option<Tip>,
     #[serde(skip)]
     pub from: String,
 }

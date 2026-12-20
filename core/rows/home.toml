@@ -1,0 +1,25 @@
+[[list]]
+name = "home.tips"
+page = "home"
+label = "Worth a look"
+help = "Settings that are off here, and may be better on"
+keywords = ["tips", "suggestions"]
+hide = true
+own = true
+
+[[list]]
+name = "home.pages"
+page = "home"
+label = "The pages you open most"
+help = "Only this computer keeps count"
+keywords = ["recent", "most used"]
+hide = true
+own = true
+
+[[list]]
+name = "home.computer"
+page = "home"
+label = "This computer"
+help = "What it is and what's in it"
+keywords = ["version", "model", "processor", "memory", "disk", "specs", "hardware"]
+own = true

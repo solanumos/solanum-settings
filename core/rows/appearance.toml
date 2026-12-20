@@ -21,6 +21,11 @@ key = "follow"
 needs = ["/usr/bin/solanum-theme"]
 live = ["exec systemctl --user restart solanum-daylight.service"]
 
+[row.tip]
+value = "off"
+label = "Let the theme follow the day"
+help = "A light one by day and a dark one at night"
+
 [[row.choice]]
 value = "off"
 label = "Off"

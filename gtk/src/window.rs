@@ -245,7 +245,7 @@ impl Window {
             if let Some(window) = window.upgrade() {
                 window.aim.forget();
                 window.calm(page);
-                window.model.look(page);
+                window.model.opened(page);
             }
         });
         let window = Rc::downgrade(self);

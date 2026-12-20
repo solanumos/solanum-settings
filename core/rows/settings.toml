@@ -97,6 +97,11 @@ keywords = ["blue light", "warm", "wlsunset", "redshift"]
 kind = "toggle"
 own = true
 
+[row.tip]
+value = "no"
+label = "Warm the screens at night"
+help = "Night light takes the blue out of them, which is easier on the eyes"
+
 [[row]]
 name = "display.night-when"
 page = "display"

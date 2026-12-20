@@ -14,6 +14,11 @@ conf = "idle/idle.conf"
 key = "lock"
 reload = ["idle"]
 
+[row.tip]
+value = "0"
+label = "Lock the screen when you're away"
+help = "Anyone who comes by can use what you left open"
+
 [[row]]
 name = "lock.sleep"
 page = "lock"
@@ -41,6 +46,11 @@ kind = "toggle"
 conf = "idle/idle.conf"
 key = "lock-on-sleep"
 reload = ["idle"]
+
+[row.tip]
+value = "no"
+label = "Lock the screen before sleeping"
+help = "Anyone who opens the laptop sees what you left open"
 
 [[row]]
 name = "lock.battery"

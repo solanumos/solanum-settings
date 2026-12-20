@@ -1,4 +1,4 @@
-use crate::row::{Choice, Keep, Kind, Row};
+use crate::row::{Choice, Keep, Kind, Row, Tip};
 use crate::{own, pages};
 
 pub fn named(text: &str) -> bool {
@@ -204,6 +204,10 @@ impl Row {
         }
         if !self.lines.is_empty() && self.kind != Kind::Arrange {
             return Err("only an arrange row has lines".to_string());
+        }
+        let said = |tip: &Tip| one_line(&tip.label) && one_line(&tip.help);
+        if self.tip.as_ref().is_some_and(|tip| !said(tip)) {
+            return Err("a tip has a label and help, one line each".to_string());
         }
         if !self.press.is_empty() && self.kind != Kind::Button {
             return Err("only a button has a word to press".to_string());
