@@ -124,20 +124,27 @@ pub fn all(all: &Settings) -> ExitCode {
     let mut said: Option<String> = None;
     loop {
         let values = settings_core::values(&listed, Some(QUICK));
-        let lines: Vec<String> = listed
-            .iter()
-            .zip(&values)
-            .map(|(row, value)| line(row, value.as_deref()))
+        let value = |name: &str| {
+            let found = listed.iter().position(|row| row.name == name)?;
+            values[found].clone()
+        };
+        let shown: Vec<usize> = (0..listed.len())
+            .filter(|at| listed[*at].fitting(value))
             .collect();
-        let Some(picked) = choose("settings", &lines, at, said.take().as_deref()) else {
+        let lines: Vec<String> = shown
+            .iter()
+            .map(|at| line(listed[*at], values[*at].as_deref()))
+            .collect();
+        let now = shown.iter().position(|each| *each >= at).unwrap_or(0);
+        let Some(picked) = choose("settings", &lines, now, said.take().as_deref()) else {
             return ExitCode::SUCCESS;
         };
-        at = picked;
-        let row = listed[picked];
+        at = shown[picked];
+        let row = listed[at];
         if row.kind == Kind::Button || !quick(row) {
             return one(all, row);
         }
-        if let Err(why) = change(row, values[picked].clone()) {
+        if let Err(why) = change(row, values[at].clone()) {
             said = Some(why);
         }
     }
