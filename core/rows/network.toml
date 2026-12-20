@@ -66,6 +66,7 @@ label = "Trust this network"
 help = "LocalSend, KDE Connect and what you share can be reached on the network you're on"
 keywords = ["firewall", "home", "public", "private", "zone"]
 kind = "toggle"
+slow = true
 get = ["solanum-trust", "--json"]
 field = "trusted"
 why = "why"
@@ -94,6 +95,7 @@ label = "Hotspot"
 help = "Shares this computer's wired or mobile connection over Wi-Fi; it leaves its own Wi-Fi network while it's on"
 keywords = ["share", "tether", "access point", "internet sharing"]
 kind = "toggle"
+slow = true
 get = ["solanum-hotspot", "--json"]
 field = "on"
 why = "why"
@@ -139,6 +141,7 @@ label = "Hotspot name"
 help = "What other devices see; while it's on, a new name or band starts it again"
 keywords = ["ssid"]
 kind = "text"
+slow = true
 get = ["solanum-hotspot", "get", "name"]
 set = ["solanum-hotspot", "set", "name"]
 
@@ -150,6 +153,7 @@ label = "Hotspot band"
 help = "2.4 GHz reaches further and every device knows it; 5 GHz is faster"
 keywords = ["frequency", "channel"]
 kind = "choice"
+slow = true
 get = ["solanum-hotspot", "get", "band"]
 set = ["solanum-hotspot", "set", "band"]
 
@@ -215,6 +219,7 @@ label = "The VPN that connects by itself"
 help = "A WireGuard one, whenever there's a network"
 keywords = ["automatic", "always on", "wireguard"]
 kind = "choice"
+slow = true
 own = true
 
 [[row]]
