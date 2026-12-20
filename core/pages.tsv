@@ -21,9 +21,9 @@ apps	Apps and default apps	You	Default apps, startup apps, and apps on the stron
 accounts	Accounts	You	Your name and password, your fingerprints and security keys, and switching user	You|Fingerprints|Security keys|Switch user
 privacy	Privacy and security	You	The firewall, the ports open on networks you trust, and debuggers	Firewall|Debuggers
 sharing	Sharing	You	Sharing this computer's printers on networks you trust	Printers
-time	Date and time	You	The time zone, automatic time, 12 or 24 hours, your location and the week
+time	Date and time	You	The time zone, automatic time and its servers, and your location
 language	Language and region	You	The language, how dates and numbers are written, typing other scripts, and spelling
-accessibility	Accessibility	You	Text and pointer size, the screen reader, the on-screen keyboard, and keys that help
+accessibility	Accessibility	You	Text and pointer size, the screen reader, reading aloud, finding the pointer, and the on-screen keyboard
 focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime
 updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history
 restore	Restore points	System	The restore points, what changed since each, going back, and how many are kept
