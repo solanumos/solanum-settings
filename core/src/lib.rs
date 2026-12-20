@@ -22,6 +22,7 @@ mod links;
 pub mod list;
 mod live;
 mod load;
+pub mod login;
 pub mod model;
 mod network;
 pub mod night;

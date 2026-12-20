@@ -3,6 +3,7 @@ use std::process::ExitCode;
 use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
+use settings_core::login;
 use settings_core::root::HELPER;
 use solanum_common::privilege::Helper;
 
@@ -54,6 +55,13 @@ fn main() -> ExitCode {
         .describe(
             "Change the printers",
             "Changing the printers for everyone needs an administrator",
+        )
+        .verb(login::VERB, login::NAMES, |call| {
+            Ok(login::write(&call.args[0])?)
+        })
+        .describe(
+            "Change who logs in by itself",
+            "Letting an account in without a password when the computer starts needs an administrator",
         )
         .serve()
 }
