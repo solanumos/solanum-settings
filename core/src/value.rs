@@ -33,6 +33,14 @@ fn known(row: &Row, text: String) -> String {
     chosen.map_or(text.clone(), |choice| choice.value.clone())
 }
 
+fn switched(row: &Row, text: &str, pairs: [(&str, &str); 2]) -> String {
+    let pair = pairs.into_iter().find(|(from, _)| *from == text);
+    match pair {
+        Some((_, to)) if row.kind == Kind::Toggle => to.to_string(),
+        _ => text.to_string(),
+    }
+}
+
 pub fn value(row: &Row) -> Result<String, String> {
     match row.keep() {
         Keep::Links => links::value(row),
@@ -44,7 +52,8 @@ pub fn value(row: &Row) -> Result<String, String> {
             let found = lines::value(file, line).map(|text| known(row, text));
             or_default(row, found)
         }
-        Keep::Gsettings { schema, key } => outside::gsettings(schema, key),
+        Keep::Gsettings { schema, key } => outside::gsettings(schema, key)
+            .map(|text| switched(row, &text, [("true", YES), ("false", NO)])),
         Keep::Command { get, .. } => outside::get(get),
         Keep::Program { name, .. } => Ok(yes_no(programs::running(name))),
         Keep::Dunst(rule) => outside::dunst_rule(rule).map(yes_no),
@@ -66,9 +75,12 @@ pub fn set(row: &Row, value: &str) -> Result<(), String> {
         Keep::Links => links::set(row, value)?,
         Keep::Conf { package, file, key } => Conf::load(package, file)
             .set(key, value)
-            .map_err(|error| t("%s couldn't be changed: %s", &[&row.name, &error]))?,
+            .map_err(|error| t("%s couldn't be changed: %s", &[&row.label, &error]))?,
         Keep::Line { file, line } => lines::set(file, line, put(row, value))?,
-        Keep::Gsettings { schema, key } => outside::set_gsettings(schema, key, value)?,
+        Keep::Gsettings { schema, key } => {
+            let text = switched(row, value, [(YES, "true"), (NO, "false")]);
+            outside::set_gsettings(schema, key, &text)?;
+        }
         Keep::Command { set, .. } => outside::put(set, value)?,
         Keep::Program { name, start } => programs::set(name, start, value == YES)?,
         Keep::Dunst(rule) => outside::set_dunst_rule(rule, value == YES)?,
