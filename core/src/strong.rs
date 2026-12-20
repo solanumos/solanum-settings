@@ -13,7 +13,8 @@ const NVIDIA: &str = "/sys/module/nvidia";
 const OFFLOAD: &str = "__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only";
 const PRIME: &str = "DRI_PRIME=1";
 const END: &str = ".desktop";
-const EXEC: &str = "Exec=";
+const EXEC: &str = "Exec";
+const ON_BUS: &str = "DBusActivatable";
 
 pub fn here() -> bool {
     let parts = std::fs::read_dir(PARTS).into_iter().flatten().flatten();
@@ -43,11 +44,18 @@ fn moved(entry: &Entry) -> String {
     } else {
         PRIME
     };
-    let line = |line: &str| match line.strip_prefix(EXEC) {
-        Some(command) => format!("{EXEC}env {card} {command}"),
-        None if line.trim() == HEAD => format!("{HEAD}\n{MARK}=true"),
-        None if line.starts_with("DBusActivatable=") => "DBusActivatable=false".to_string(),
-        None => line.to_string(),
+    let changed = |key: &str, value: &str| match key {
+        EXEC => Some(format!("{EXEC}=env {card} {}", value.trim_start())),
+        ON_BUS => Some(format!("{ON_BUS}=false")),
+        _ => None,
+    };
+    let line = |line: &str| {
+        if line.trim() == HEAD {
+            return format!("{HEAD}\n{MARK}=true");
+        }
+        let pair = line.split_once('=');
+        let changed = pair.and_then(|(key, value)| changed(key.trim(), value));
+        changed.unwrap_or_else(|| line.to_string())
     };
     let lines: Vec<String> = entry.text.lines().map(line).collect();
     lines.join("\n") + "\n"
