@@ -40,9 +40,12 @@ pub const LISTS: &[Live] = &[Live {
     here: || on_path(KEYS),
     read: keys,
     inside: None,
-    act: |call: &Call| {
-        let args = [call.action, "--events"];
-        job::steps(&json::command(KEYS, &args), call.talk)
+    act: |call: &Call| match call.action {
+        "add" | "remove" => {
+            let args = [call.action, "--events"];
+            job::steps(&json::command(KEYS, &args), call.talk)
+        }
+        other => Err(t("%s has no %s", &[&KEYS, &other])),
     },
 }];
 
