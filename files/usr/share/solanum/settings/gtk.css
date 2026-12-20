@@ -1,3 +1,7 @@
 box.notice {
   padding: 8px 24px;
 }
+
+box.sections > label.help {
+  padding: 0 16px;
+}
