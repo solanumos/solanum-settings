@@ -2,7 +2,7 @@ use solanum_common::events::Kind;
 use solanum_common::privilege;
 use solanum_common::words::t;
 
-use crate::{battery, computer, xkb};
+use crate::{battery, computer, job, xkb};
 
 pub const HELPER: &str = "settings";
 pub const KEYBOARD: &str = "keyboard";
@@ -59,7 +59,7 @@ pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {
     let ending = events.end();
     match (ending.ok(), said.is_empty()) {
         (true, _) => Ok(()),
-        (false, true) => Err(ending.to_string()),
+        (false, true) => Err(job::ended(&ending)),
         (false, false) => Err(said.join("; ")),
     }
 }

@@ -87,7 +87,7 @@ pub fn reason(event: &Event) -> Option<&str> {
     (event.kind == Kind::Fail || failing).then_some(event.text.as_str())
 }
 
-fn ended(ending: &Ending) -> String {
+pub(crate) fn ended(ending: &Ending) -> String {
     match ending.code {
         Some(DISMISSED | NOT_ALLOWED) => t("No administrator allowed it, so nothing changed", &[]),
         _ => {
