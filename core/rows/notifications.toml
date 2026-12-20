@@ -10,6 +10,36 @@ dunst = "do-not-disturb"
 live = ["exec pkill -RTMIN+9 -x waybar"]
 
 [[row]]
+name = "notifications.urgent"
+page = "notifications"
+section = "Quiet"
+label = "Urgent ones show anyway"
+help = "Such as a battery that's nearly empty, while it's quiet"
+keywords = ["critical", "dnd", "break through"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.full-screen"
+page = "notifications"
+section = "Quiet"
+label = "Wait while a window is full screen"
+help = "A film or a game goes on undisturbed, and they show when it ends"
+keywords = ["game", "video", "film", "dnd"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.focus"
+page = "notifications"
+section = "Quiet"
+label = "Quiet while the focus timer runs"
+help = "They wait for the break"
+keywords = ["pomodoro", "timer", "dnd"]
+kind = "toggle"
+own = true
+
+[[row]]
 name = "notifications.hours"
 page = "notifications"
 section = "Quiet hours"
@@ -47,3 +77,120 @@ conf = "settings/quiet.conf"
 key = "to"
 live = ["exec systemctl --user restart solanum-quiet.service"]
 when = ["notifications.hours=yes"]
+
+[[row]]
+name = "notifications.place"
+page = "notifications"
+section = "Popups"
+label = "Where they show"
+help = "On the screen the pointer is on"
+keywords = ["position", "corner", "popup"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "top-left"
+label = "Top left"
+
+[[row.choice]]
+value = "top-center"
+label = "Top middle"
+
+[[row.choice]]
+value = "top-right"
+label = "Top right"
+
+[[row.choice]]
+value = "bottom-left"
+label = "Bottom left"
+
+[[row.choice]]
+value = "bottom-center"
+label = "Bottom middle"
+
+[[row.choice]]
+value = "bottom-right"
+label = "Bottom right"
+
+[[row.choice]]
+value = "center"
+label = "The middle of the screen"
+
+[[row]]
+name = "notifications.seconds"
+page = "notifications"
+section = "Popups"
+label = "They stay for"
+help = "Urgent ones wait until you dismiss them"
+keywords = ["timeout", "duration", "seconds"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "3"
+label = "3 seconds"
+
+[[row.choice]]
+value = "5"
+label = "5 seconds"
+
+[[row.choice]]
+value = "8"
+label = "8 seconds"
+
+[[row.choice]]
+value = "10"
+label = "10 seconds"
+
+[[row.choice]]
+value = "15"
+label = "15 seconds"
+
+[[row.choice]]
+value = "30"
+label = "30 seconds"
+
+[[row.choice]]
+value = "60"
+label = "A minute"
+
+[[row]]
+name = "notifications.sound"
+page = "notifications"
+section = "Popups"
+label = "A sound with each"
+help = "Not while it's quiet, and not for an app you silence below"
+keywords = ["sound", "chime", "mute"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.try"
+page = "notifications"
+section = "Popups"
+label = "See one"
+help = "As it shows with what you chose above"
+keywords = ["test", "example"]
+kind = "button"
+press = "Show"
+run = ["notify-send", "--app-name=Settings", "A notification", "This is where they show, and for how long."]
+
+[[list]]
+name = "notifications.apps"
+page = "notifications"
+section = "Apps"
+label = "What each app's notifications do"
+help = "An app is here once it has sent one since you logged in, or has a rule"
+keywords = ["apps", "silent", "mute", "block", "off"]
+empty = "No app has sent one yet"
+own = true
+
+[[list]]
+name = "notifications.sounds"
+page = "notifications"
+section = "Apps"
+label = "Which apps make the sound"
+help = "Those whose notifications pop up"
+keywords = ["apps", "sound", "mute"]
+hide = true
+own = true

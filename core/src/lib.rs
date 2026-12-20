@@ -11,6 +11,7 @@ pub mod cups;
 mod data;
 pub mod daylight;
 mod devices;
+mod dunst;
 mod here;
 pub mod job;
 mod json;
