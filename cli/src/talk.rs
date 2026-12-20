@@ -1,6 +1,6 @@
 use std::io::{self, BufRead, IsTerminal};
 
-use settings_core::job::Talk;
+use settings_core::job::{self, Talk};
 use settings_core::question::{Asks, Question};
 use solanum_common::events::{Event, Kind};
 use solanum_common::words::t;
@@ -8,9 +8,12 @@ use solanum_common::words::t;
 use crate::code;
 
 fn say(event: Event) {
+    if job::reason(&event).is_some() {
+        return;
+    }
     match event.kind {
         Kind::Warn => eprintln!("{}", event.text),
-        Kind::Fail | Kind::Progress | Kind::Log => {}
+        Kind::Progress | Kind::Log => {}
         _ => println!("{}", event.text),
     }
 }

@@ -3,9 +3,10 @@ use std::time::Duration;
 use solanum_common::events::{Ending, Event, Events, Kind};
 use solanum_common::privilege::{DISMISSED, NOT_ALLOWED};
 use solanum_common::run::Limit;
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::list::{ID, TEXT};
+use crate::list::{ID, TEXT, status};
 use crate::outside;
 use crate::question::{Asks, Question};
 
@@ -80,6 +81,12 @@ pub fn words(run: &[String], id: &str, text: &str) -> Result<Vec<String>, String
     Ok(made)
 }
 
+pub fn reason(event: &Event) -> Option<&str> {
+    let last = event.items.last().map_or("", String::as_str);
+    let failing = event.kind == Kind::Result && status(last) == Some(Status::Fail);
+    (event.kind == Kind::Fail || failing).then_some(event.text.as_str())
+}
+
 fn ended(ending: &Ending) -> String {
     match ending.code {
         Some(DISMISSED | NOT_ALLOWED) => t("No administrator allowed it, so nothing changed", &[]),
@@ -121,8 +128,8 @@ pub fn steps(command: &[String], talk: &Talk) -> Result<(), String> {
             }
             continue;
         }
-        if event.kind == Kind::Fail {
-            failed = Some(event.text.clone());
+        if let Some(why) = reason(&event) {
+            failed = Some(why.to_string());
         }
         last = Some(event.kind);
         (talk.say)(event);
