@@ -7,16 +7,18 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
-use crate::find::classed;
-use crate::graph;
+use crate::find::{classed, labels};
+use crate::graph::Graph;
 use crate::line::Line;
+
+const SHORT: usize = 40;
 
 pub type Press = Rc<dyn Fn(&str, bool)>;
 
 struct Entry {
     item: Item,
     line: Rc<Line>,
-    graph: Option<graph::Graph>,
+    graph: Option<Graph>,
 }
 
 pub struct Listed {
@@ -54,6 +56,9 @@ fn widget(list: &List, id: &str, label: &str, actions: &[Action], press: &Press)
         Some(action) => look::Row::button(label, &action.label),
         None => look::Row::note(label, ""),
     };
+    if let Some(detail) = classed::<gtk::Label>(&row, "detail") {
+        detail.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+    }
     let own = t(&list.label, &[]);
     let words = list.keywords.iter().map(String::as_str);
     let words: Vec<&str> = words.chain([own.as_str()]).collect();
@@ -65,6 +70,16 @@ fn widget(list: &List, id: &str, label: &str, actions: &[Action], press: &Press)
         more(&row, id, press);
     }
     row
+}
+
+fn tag(row: &look::Row, words: &str) {
+    let long = words.chars().count() > SHORT;
+    labels(row, &|label| {
+        if label.has_css_class("word") {
+            label.set_wrap(long);
+        }
+    });
+    row.clone().whose(words);
 }
 
 impl Entry {
@@ -84,7 +99,7 @@ impl Entry {
         if item.actions.is_empty() {
             self.line.widget.set(&item.value);
         } else {
-            self.line.widget.clone().whose(&item.value);
+            tag(&self.line.widget, &item.value);
         }
         if let Some(graph) = &self.graph {
             graph.draw(&item.graph);
@@ -140,7 +155,7 @@ impl Listed {
             &item.actions,
             &self.press,
         );
-        let graph = (!item.graph.is_empty()).then(|| graph::Graph::below(&widget));
+        let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
         let mut entry = Entry {
             item: item.clone(),
             line: Rc::new(Line::new(widget, &item.detail)),
@@ -160,7 +175,7 @@ impl Listed {
         {
             self.head.widget.set(words);
         } else {
-            self.head.widget.clone().whose(words);
+            tag(&self.head.widget, words);
         }
     }
 

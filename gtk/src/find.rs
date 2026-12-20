@@ -2,14 +2,27 @@ use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
 
+fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {
+    std::iter::successors(widget.first_child(), |child| child.next_sibling())
+}
+
+pub fn labels(widget: &impl IsA<gtk::Widget>, act: &impl Fn(&gtk::Label)) {
+    let widget = widget.upcast_ref::<gtk::Widget>();
+    if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+        act(label);
+    }
+    for child in children(widget) {
+        labels(&child, act);
+    }
+}
+
 pub fn classed<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str) -> Option<T> {
     let widget = widget.upcast_ref::<gtk::Widget>();
     let found = widget.downcast_ref::<T>();
     if let Some(found) = found.filter(|found| found.has_css_class(class)) {
         return Some(found.clone());
     }
-    std::iter::successors(widget.first_child(), |child| child.next_sibling())
-        .find_map(|child| classed(&child, class))
+    children(widget).find_map(|child| classed(&child, class))
 }
 
 pub fn reveal(row: &look::Row) {
