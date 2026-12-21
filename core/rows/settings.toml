@@ -325,6 +325,33 @@ value = "12h"
 label = "12, such as 03:30 PM"
 
 [[row]]
+name = "time.week"
+page = "time"
+section = "Clock"
+label = "Weeks start on"
+help = "In the calendar a click on the bar's clock opens"
+keywords = ["first day", "week", "calendar", "monday", "saturday", "sunday"]
+kind = "choice"
+conf = "bar/calendar.conf"
+key = "first"
+
+[[row.choice]]
+value = "locale"
+label = "Your region's first day"
+
+[[row.choice]]
+value = "monday"
+label = "Monday"
+
+[[row.choice]]
+value = "saturday"
+label = "Saturday"
+
+[[row.choice]]
+value = "sunday"
+label = "Sunday"
+
+[[row]]
 name = "time.place"
 page = "time"
 section = "Location"
