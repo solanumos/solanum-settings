@@ -107,8 +107,11 @@ pub fn admin(caller: &str, login: &str, on: &str) -> Done {
 
 pub fn remove(caller: &str, login: &str, files: &str) -> Done {
     let _held = lock::changing("settings")?;
-    let mut problems = here().remove(caller, login, files)?;
-    problems.extend(shares().forget(login).err());
+    let computer = here();
+    computer.may_remove(caller, login, files)?;
+    let shared = shares().forget(login);
+    let mut problems = computer.remove(caller, login, files)?;
+    problems.extend(shared.err());
     for problem in &problems {
         say(Kind::Warn, problem);
     }

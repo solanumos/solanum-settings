@@ -296,7 +296,7 @@ impl Computer<'_> {
         (self.run)("deluser", &[login, ADMINS], None)
     }
 
-    pub fn remove(&self, caller: &str, login: &str, files: &str) -> Result<Vec<String>, String> {
+    pub fn may_remove(&self, caller: &str, login: &str, files: &str) -> Result<(), String> {
         let book = self.book()?;
         let person = book.person(login)?;
         if login == caller {
@@ -308,10 +308,17 @@ impl Computer<'_> {
             return Err(t(words, &[&login]));
         }
         book.others_stay(login)?;
-        let home = self.home(person);
-        if files == DELETE {
-            home.clone()?;
+        match files {
+            DELETE => self.home(person).map(drop),
+            _ => Ok(()),
         }
+    }
+
+    pub fn remove(&self, caller: &str, login: &str, files: &str) -> Result<Vec<String>, String> {
+        self.may_remove(caller, login, files)?;
+        let book = self.book()?;
+        let person = book.person(login)?;
+        let home = self.home(person);
         (self.run)("deluser", &[login], None)?;
         let mut problems = self.forget(login);
         match (home, files) {
