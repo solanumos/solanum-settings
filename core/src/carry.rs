@@ -216,14 +216,14 @@ fn told(call: &Call, plan: &Plan, about: &About, here: &Found, theme: bool) {
     let from = [about.system.as_str(), when.as_str()];
     let from: Vec<&str> = from.into_iter().filter(|word| !word.is_empty()).collect();
     let mut lines = vec![from.join(", ")];
-    lines.extend(named("%d change: %s", &plan.changed));
-    lines.extend(named("%d are new: %s", &plan.new));
+    lines.extend(named("Changed (%d): %s", &plan.changed));
+    lines.extend(named("New (%d): %s", &plan.new));
     lines.extend(named(
-        "%d aren't in it, so they're put aside: %s",
+        "Put aside, as they aren't in it (%d): %s",
         &plan.aside,
     ));
     let left: Vec<String> = here.left.iter().cloned().collect();
-    lines.extend(named("%d stay as they are: %s", &left));
+    lines.extend(named("Left as they are (%d): %s", &left));
     if theme {
         lines.push(t("The theme becomes %s", &[&about.theme]));
     }
@@ -242,7 +242,7 @@ pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
     let to = free(to, at)?;
     pack::write(&root, &found, &about, &to)?;
     let left: Vec<String> = found.left.into_iter().collect();
-    let words = "%d were left out, as they may hold a password or a key, or can't be read: %s";
+    let words = "Left out, as they may hold a password or a key, or can't be read (%d): %s";
     if let Some(words) = named(words, &left) {
         say(call, Kind::Text, &words);
     }
