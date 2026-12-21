@@ -13,3 +13,35 @@ label = "Make one"
 whole = true
 asks = "text"
 question = "A name for the key, such as github, or nothing for your main one"
+
+[[list]]
+name = "developer.logs"
+page = "developer"
+section = "Logs"
+label = "Solanum's programs"
+help = "What each wrote since the computer started, those with warnings first"
+keywords = ["log", "journal", "errors", "warnings", "debug"]
+empty = "Nothing yet"
+own = true
+
+[[row]]
+name = "developer.warnings"
+page = "developer"
+section = "Logs"
+label = "Warnings since the computer started"
+help = "The whole system's warnings and errors, newest at the bottom; q leaves them"
+keywords = ["log", "journal", "errors", "warnings", "boot"]
+kind = "button"
+needs = ["/usr/bin/solanum-terminal"]
+run = ["solanum-terminal", "journalctl", "--boot=0", "--priority=warning", "--pager-end"]
+
+[[row]]
+name = "developer.last-warnings"
+page = "developer"
+section = "Logs"
+label = "Warnings from the time before"
+help = "For when something went wrong and you restarted"
+keywords = ["log", "journal", "previous boot", "last boot", "crash"]
+kind = "button"
+needs = ["/usr/bin/solanum-terminal"]
+run = ["solanum-terminal", "journalctl", "--boot=-1", "--priority=warning", "--pager-end"]

@@ -33,6 +33,7 @@ pub mod list;
 mod live;
 mod load;
 pub mod login;
+pub mod logs;
 mod mime;
 pub mod model;
 mod network;

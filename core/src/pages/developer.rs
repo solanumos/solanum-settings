@@ -1,24 +1,45 @@
 use solanum_common::run;
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::device;
 use crate::here::on_path;
 use crate::job::Call;
 use crate::list::{Action, Item};
+use crate::logs::{self, Line, Program};
 use crate::own::Live;
 use crate::ssh::{self, Key};
+use crate::{clock, device};
 
 const TERMINAL: &str = "solanum-terminal";
 const AGENT: &str = "agent";
 const COPIER: &str = "wl-copy";
+const SHOWN: usize = 30;
 
-pub const LISTS: &[Live] = &[Live {
-    name: "developer.keys",
-    here: || on_path(ssh::MAKER),
-    read: || Ok(keys()),
-    inside: None,
-    act,
-}];
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "developer.keys",
+        here: || on_path(ssh::MAKER),
+        read: || Ok(keys()),
+        inside: None,
+        act,
+    },
+    Live {
+        name: "developer.logs",
+        here: || on_path(logs::PROGRAM),
+        read: || Ok(logs::programs()?.iter().map(program).collect()),
+        inside: Some(|name| {
+            Ok(logs::of(name, SHOWN)?
+                .iter()
+                .enumerate()
+                .map(line)
+                .collect())
+        }),
+        act: |call| {
+            let program = format!("--identifier={}", call.item);
+            terminal(&[logs::PROGRAM, "--boot", "--pager-end", &program])
+        },
+    },
+];
 
 fn terminal(command: &[&str]) -> Result<(), String> {
     run::detach(TERMINAL, command).map_err(|error| t("%s didn't start: %s", &[&TERMINAL, &error]))
@@ -94,4 +115,27 @@ fn act(call: &Call) -> Result<(), String> {
                 .map_err(|error| t("%s didn't start: %s", &[&COPIER, &error]))
         }
     }
+}
+
+fn program(program: &Program) -> Item {
+    let last = clock::when(program.last);
+    let words = "%d lines since the computer started, the last on %s";
+    let item = Item::new(&program.name, &program.name)
+        .detail(&t(words, &[&program.lines, &last]))
+        .does(Action::inside(&t("Last lines", &[])));
+    let mut item = match on_path(TERMINAL) {
+        true => item.does(Action::new("open", &t("All of them, in a terminal", &[]))),
+        false => item,
+    };
+    if program.warnings > 0 {
+        item.mark = Some(Status::Warn);
+        item = item.value(&t("Warnings: %d", &[&program.warnings]));
+    }
+    item
+}
+
+fn line((at, line): (usize, &Line)) -> Item {
+    let mut item = Item::new(&at.to_string(), &line.text).value(&clock::when(line.at));
+    item.mark = line.warns.then_some(Status::Warn);
+    item
 }
