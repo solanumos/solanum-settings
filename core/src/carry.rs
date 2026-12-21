@@ -72,6 +72,16 @@ fn stamp(at: i64) -> String {
     )
 }
 
+fn unfinished(reset: &Path) {
+    let entries = std::fs::read_dir(reset).into_iter().flatten().flatten();
+    for folder in entries.map(|entry| entry.path()) {
+        let ours = folder.join(NEXT).is_dir();
+        if ours && folder.join(RECORD).symlink_metadata().is_err() {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
 impl Kept {
     pub fn start(home: &Path, at: i64) -> Result<Kept, String> {
         let reset = home.join(RESET);
@@ -86,6 +96,7 @@ impl Kept {
         if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
             return Err(t("A reset is running, so nothing changed", &[]));
         }
+        unfinished(&reset);
         for copy in 1..=TRIES {
             let name = match copy {
                 1 => stamp(at),
