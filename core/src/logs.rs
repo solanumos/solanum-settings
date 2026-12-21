@@ -59,10 +59,10 @@ pub fn line(text: &str) -> Option<Line> {
     let program = entry[NAME].as_str().filter(|name| ours(name))?;
     let priority = number("PRIORITY").unwrap_or(i64::from(INFO));
     let message = entry["MESSAGE"].as_str().unwrap_or_default();
-    let message: String = clean(message).trim().chars().take(LONGEST).collect();
+    let message = redact(clean(message).trim());
     Some(Line {
         program: program.to_string(),
-        text: redact(&message),
+        text: message.chars().take(LONGEST).collect(),
         at: number("__REALTIME_TIMESTAMP")? / MICROS,
         warns: priority <= i64::from(WARNING),
     })
