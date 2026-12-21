@@ -262,7 +262,8 @@ impl Swapper<'_> {
         }
         let path = self.units.join(&unit);
         if path.exists() {
-            self.systemctl(&["disable", &unit])?;
+            let disabled = self.systemctl(&["disable", &unit]);
+            disabled.map_err(|why| also(why, self.resumed()))?;
             gone(&path)?;
             self.systemctl(&["daemon-reload"])?;
         }
