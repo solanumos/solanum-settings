@@ -285,6 +285,8 @@ pub fn empty_trash(trash: &Path) -> Result<(), String> {
 }
 
 pub fn caches_ok(caches: &Path, home: &Path) -> bool {
+    let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let (caches, home) = (real(caches), real(home));
     caches.is_absolute() && caches.parent().is_some() && !home.starts_with(caches)
 }
 
@@ -297,6 +299,10 @@ pub fn empty_cache(caches: &Path, home: &Path, name: &str) -> Result<(), String>
     let info = path.symlink_metadata();
     let info = info.map_err(|_| t("%s isn't there any more", &[&path.display()]))?;
     if info.is_dir() {
+        if caches.metadata().is_ok_and(|own| own.dev() != info.dev()) {
+            let words = "%s stays: another disk is mounted there";
+            return Err(t(words, &[&path.display()]));
+        }
         said(emptied(&path))?;
     }
     let done = match info.is_dir() {
