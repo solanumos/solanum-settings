@@ -52,6 +52,7 @@ pub mod root;
 pub mod row;
 pub mod runtimes;
 pub mod sharing;
+pub mod ssh;
 mod startup;
 pub mod steps;
 mod strong;

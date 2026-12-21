@@ -1,0 +1,15 @@
+[[list]]
+name = "developer.keys"
+page = "developer"
+section = "SSH keys"
+label = "Your SSH keys"
+help = "For servers, and for sites such as GitHub: give them the public half, and keep the private one here"
+keywords = ["ssh", "key", "git", "github", "public key", "id_ed25519", "agent"]
+own = true
+
+[[list.action]]
+name = "make"
+label = "Make one"
+whole = true
+asks = "text"
+question = "A name for the key, such as github, or nothing for your main one"

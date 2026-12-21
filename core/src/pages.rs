@@ -6,6 +6,7 @@ pub(crate) mod bluetooth;
 pub(crate) mod capture;
 pub(crate) mod cleaning;
 pub(crate) mod clipboard;
+pub(crate) mod developer;
 pub(crate) mod display;
 pub(crate) mod drives;
 pub(crate) mod hardware;
