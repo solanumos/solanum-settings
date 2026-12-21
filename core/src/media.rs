@@ -16,15 +16,21 @@ pub fn here() -> bool {
     Path::new(PROGRAM).exists()
 }
 
+fn guarded() -> Result<(), String> {
+    match firewall::on()?.as_str() {
+        YES => Ok(()),
+        _ => Err(t(
+            "Turn the firewall on first: it's what keeps your files from networks you don't trust",
+            &[],
+        )),
+    }
+}
+
 pub fn turn(on: &str) -> Result<(), String> {
     if on != YES {
         return firewall::trust(TRUSTED, "");
     }
-    if firewall::on()? != YES {
-        let words =
-            "Turn the firewall on first: it's what keeps your files from networks you don't trust";
-        return Err(t(words, &[]));
-    }
+    guarded()?;
     firewall::trust(TRUSTED, PORTS)
 }
 
@@ -38,6 +44,11 @@ pub fn set(on: &str) -> Result<(), String> {
         units::disable(UNIT)?;
         return root::run(VERB, &[NO]);
     }
-    root::run(VERB, &[YES])?;
-    units::enable(UNIT).and_then(|()| units::restart(UNIT))
+    guarded()?;
+    let started = units::enable(UNIT).and_then(|()| units::restart(UNIT));
+    let opened = started.and_then(|()| root::run(VERB, &[YES]));
+    opened.map_err(|why| match units::disable(UNIT) {
+        Ok(()) => why,
+        Err(more) => format!("{why}; {more}"),
+    })
 }
