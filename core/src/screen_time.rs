@@ -13,6 +13,8 @@ pub const HOURS: usize = 24;
 pub const KEPT: i64 = 60;
 const APP: &str = "app";
 const HOUR: &str = "hour";
+const TAG: &str = "CACHEDIR.TAG";
+const NO_COPIES: &str = "Signature: 8a477f597d28d172789f06886806bc55\n";
 const LONGEST: usize = 200;
 const DAY: i64 = 24 * 60 * 60;
 const NOON: i32 = 12;
@@ -157,7 +159,10 @@ fn forget_old(folder: &Path, today: &str) {
 pub fn add(folder: &Path, date: &str, more: &Day) -> io::Result<Day> {
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true).mode(YOURS).create(folder)?;
-    let path = folder.join(date);
+    let (path, tag) = (folder.join(date), folder.join(TAG));
+    if !tag.exists() {
+        fs::install(&tag, NO_COPIES.as_bytes(), PRIVATE)?;
+    }
     if !path.exists() {
         forget_old(folder, date);
     }
