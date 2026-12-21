@@ -1,0 +1,7 @@
+Name: A security key in place of the password on the login screen (SolanumOS)
+Default: no
+Priority: 264
+Auth-Type: Primary
+Auth:
+	[success=ignore default=1]	pam_succeed_if.so quiet service in sddm
+	[success=end default=ignore]	pam_u2f.so cue origin=pam://solanum appid=pam://solanum authfile=/etc/solanum/u2f_keys userpresence=1

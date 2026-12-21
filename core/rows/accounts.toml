@@ -61,6 +61,32 @@ question = "Remove your %s from the reader?"
 run = ["solanum-fingerprint", "remove", "{id}", "--events"]
 events = true
 
+[[row]]
+name = "accounts.finger-sudo"
+page = "accounts"
+section = "Fingerprints"
+label = "A finger for sudo"
+help = "sudo asks the reader first, for everyone with a finger saved; the password always works too, once the reader has waited ten seconds"
+keywords = ["fingerprint", "sudo", "administrator", "terminal", "pam", "touch"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+when = ["accounts.finger-sudo!="]
+
+[[row]]
+name = "accounts.finger-login"
+page = "accounts"
+section = "Fingerprints"
+label = "Log in with a finger"
+help = "On the login screen, press Enter with no password and touch the reader; a password still works, five seconds later, and saved passwords stay shut until one is typed"
+keywords = ["fingerprint", "login screen", "log in", "pam", "touch"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+when = ["accounts.finger-login!="]
+
 [[list]]
 name = "accounts.keys"
 page = "accounts"
@@ -84,6 +110,32 @@ whole = true
 asks = "sure"
 question = "Remove all your security keys?"
 events = true
+
+[[row]]
+name = "accounts.key-sudo"
+page = "accounts"
+section = "Security keys"
+label = "A security key for sudo"
+help = "With the key plugged in, a touch is enough, for everyone who has added one; without it, sudo asks for the password as before"
+keywords = ["security key", "yubikey", "sudo", "u2f", "fido", "pam"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+when = ["accounts.key-sudo!="]
+
+[[row]]
+name = "accounts.key-login"
+page = "accounts"
+section = "Security keys"
+label = "Log in with a security key"
+help = "On the login screen, press Enter with no password and touch the key; a password still works, and saved passwords stay shut until one is typed"
+keywords = ["security key", "yubikey", "login screen", "log in", "u2f", "fido", "pam"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+when = ["accounts.key-login!="]
 
 [[row]]
 name = "accounts.keyring"

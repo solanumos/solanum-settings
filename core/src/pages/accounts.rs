@@ -7,8 +7,11 @@ use crate::job::{self, Call};
 use crate::json;
 use crate::list::Item;
 use crate::own::{Live, Own};
-use crate::{account, root};
+use crate::unlock::{self, FINGER, KEY, LOGIN, SUDO, way};
+use crate::values::YES;
+use crate::{account, login, root};
 
+const READER: &str = "solanum-fingerprint";
 const KEYS: &str = "solanum-security-key";
 const LOCK: &str = "solanum-lock";
 const SEATS: &str = "/org/freedesktop/DisplayManager/";
@@ -33,7 +36,46 @@ pub const ROWS: &[Own] = &[
         set: |_| switch(),
         choices: None,
     },
+    unlocks(
+        "accounts.finger-sudo",
+        || ready(FINGER, SUDO),
+        || unlocking(FINGER, SUDO),
+        |on| root::run(FINGER, &[SUDO, on]),
+    ),
+    unlocks(
+        "accounts.finger-login",
+        || ready(FINGER, LOGIN) && login::here(),
+        || unlocking(FINGER, LOGIN),
+        |on| root::run(FINGER, &[LOGIN, on]),
+    ),
+    unlocks(
+        "accounts.key-sudo",
+        || ready(KEY, SUDO),
+        || unlocking(KEY, SUDO),
+        |on| root::run(KEY, &[SUDO, on]),
+    ),
+    unlocks(
+        "accounts.key-login",
+        || ready(KEY, LOGIN) && login::here(),
+        || unlocking(KEY, LOGIN),
+        |on| root::run(KEY, &[LOGIN, on]),
+    ),
 ];
+
+const fn unlocks(
+    name: &'static str,
+    here: fn() -> bool,
+    get: fn() -> Result<String, String>,
+    set: fn(&str) -> Result<(), String>,
+) -> Own {
+    Own {
+        name,
+        here,
+        get,
+        set,
+        choices: None,
+    }
+}
 
 pub const LISTS: &[Live] = &[Live {
     name: "accounts.keys",
@@ -48,6 +90,26 @@ pub const LISTS: &[Live] = &[Live {
         other => Err(t("%s has no %s", &[&KEYS, &other])),
     },
 }];
+
+fn ready(verb: &str, place: &str) -> bool {
+    way(verb, place).is_some_and(|way| way.installed())
+}
+
+fn unlocking(verb: &str, place: &str) -> Result<String, String> {
+    let on = unlock::now(verb, place)?;
+    if on == YES {
+        return Ok(on);
+    }
+    let (none, words) = match verb {
+        FINGER => {
+            let saved = json::from(READER, &["list", "--json"])?;
+            let none = saved["fingers"].as_array().is_none_or(Vec::is_empty);
+            (none, "No finger is saved yet")
+        }
+        _ => (keys()?.is_empty(), "No security key is added yet"),
+    };
+    if none { Err(t(words, &[])) } else { Ok(on) }
+}
 
 fn seat() -> Option<String> {
     let path = env::var("XDG_SEAT_PATH").ok()?;
