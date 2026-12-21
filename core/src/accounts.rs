@@ -105,19 +105,34 @@ pub fn admin(caller: &str, login: &str, on: &str) -> Done {
     Ok(())
 }
 
+pub fn removed(
+    computer: &Computer,
+    shares: &Folders,
+    caller: &str,
+    login: &str,
+    files: &str,
+) -> Result<Vec<String>, String> {
+    computer.may_remove(caller, login, files)?;
+    shares.forget(login).map_err(|why| {
+        let words = "%s isn't removed, because what they share has to go first and didn't: %s";
+        t(words, &[&login, &why])
+    })?;
+    computer.remove(caller, login, files).map_err(|why| {
+        let words = "%s isn't removed, though nothing of theirs is shared any more: %s";
+        t(words, &[&login, &why])
+    })
+}
+
 pub fn remove(caller: &str, login: &str, files: &str) -> Done {
     let _held = lock::changing("settings")?;
-    let computer = here();
-    computer.may_remove(caller, login, files)?;
-    let shared = shares().forget(login);
-    let mut problems = computer.remove(caller, login, files)?;
-    problems.extend(shared.err());
+    let problems = removed(&here(), &shares(), caller, login, files)?;
     for problem in &problems {
         say(Kind::Warn, problem);
     }
-    let words = match files {
-        people::DELETE => "%s is removed, and their files with them",
-        _ => "%s is removed, and an administrator can still open their files",
+    let words = match (problems.is_empty(), files) {
+        (false, _) => "%s is removed, but not everything of theirs: see above",
+        (true, people::DELETE) => "%s is removed, and their files with them",
+        (true, _) => "%s is removed, and an administrator can still open their files",
     };
     say(Kind::Ok, &t(words, &[&login]));
     Ok(())

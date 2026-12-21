@@ -273,16 +273,33 @@ impl Folders<'_> {
         self.change(&before, &after)
     }
 
+    fn password_gone(&self, login: &str) -> Result<(), String> {
+        if !self.at(PROGRAM).exists() {
+            return Ok(());
+        }
+        (self.run)("pdbedit", &["-L"], None)?;
+        match self.known(login) {
+            true => (self.run)("pdbedit", &["-x", "-u", login], None),
+            false => Ok(()),
+        }
+    }
+
     pub fn forget(&self, login: &str) -> Result<(), String> {
         let before = shares_in(&self.read(CONF)?);
         let theirs = |share: &&Share| share.owner != login;
         let after: Vec<Share> = before.iter().filter(theirs).cloned().collect();
-        if after.len() < before.len() {
+        let shared = after.len() < before.len();
+        if shared {
             self.change(&before, &after)?;
         }
-        if self.at(PROGRAM).exists() && self.known(login) {
-            (self.run)("pdbedit", &["-x", "-u", login], None)?;
-        }
-        Ok(())
+        self.password_gone(login).map_err(|why| {
+            let back = if shared {
+                self.change(&after, &before)
+            } else {
+                Ok(())
+            };
+            back.err()
+                .map_or(why.clone(), |more| format!("{why}; {more}"))
+        })
     }
 }
