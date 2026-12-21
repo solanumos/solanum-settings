@@ -42,3 +42,36 @@ keywords = ["usb", "stick", "mount", "unmount", "eject", "external drive", "part
 empty = "None plugged in"
 every = 3
 own = true
+
+[[list]]
+name = "storage.swaps"
+page = "storage"
+section = "Swap"
+after = "heading"
+label = "In use"
+help = "Where memory goes once it's full"
+keywords = ["swap", "memory", "ram", "swapfile", "zram"]
+empty = "None"
+own = true
+
+[[row]]
+name = "storage.zram"
+page = "storage"
+section = "Swap"
+label = "Compressed memory"
+help = "zram: memory you use less is squeezed and kept in memory, faster than any disk; changing it needs an administrator"
+keywords = ["zram", "swap", "memory", "ram", "compress"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
+name = "storage.swap-file"
+page = "storage"
+section = "Swap"
+label = "Swap file"
+help = "Room on the disk for when memory is full; changing it needs an administrator"
+keywords = ["swapfile", "swap", "memory", "ram", "hibernate"]
+kind = "choice"
+whose = "computer"
+own = true

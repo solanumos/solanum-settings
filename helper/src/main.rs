@@ -13,6 +13,7 @@ use settings_core::login;
 use settings_core::network_time;
 use settings_core::root::HELPER;
 use settings_core::sharing;
+use settings_core::swap;
 use settings_core::time_servers;
 use settings_core::u2f::{self, KEYS};
 use solanum_common::privilege::Helper;
@@ -140,6 +141,14 @@ fn main() -> ExitCode {
         .describe(
             "Clean up packages, logs or kernels",
             "Deleting what the system keeps needs an administrator",
+        )
+        .verb(swap::VERB, swap::WHATS, |call| {
+            Ok(swap::change(&call.args[0], &call.args[1])?)
+        })
+        .then(swap::SIZES)
+        .describe(
+            "Change the swap file or zram",
+            "Changing what happens when memory is full needs an administrator",
         )
         .group("accounts")
         .verb(account::VERB, account::NAMES, |call| {

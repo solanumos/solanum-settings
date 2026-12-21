@@ -55,6 +55,7 @@ pub mod sharing;
 mod startup;
 pub mod steps;
 mod strong;
+pub mod swap;
 mod themes;
 pub mod time_servers;
 mod tones;
@@ -66,6 +67,7 @@ mod values;
 pub mod walk;
 mod words;
 mod xkb;
+pub mod zram;
 
 pub use act::{act, inside, items};
 pub use check::{named, one_line};

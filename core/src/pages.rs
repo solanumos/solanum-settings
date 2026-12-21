@@ -28,6 +28,7 @@ pub(crate) mod sharing;
 pub(crate) mod sound;
 pub(crate) mod startup;
 pub(crate) mod storage;
+pub(crate) mod swap;
 pub(crate) mod time;
 pub(crate) mod vpn;
 pub(crate) mod wallpaper;
