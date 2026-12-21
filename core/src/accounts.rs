@@ -12,7 +12,7 @@ use solanum_common::words::t;
 use crate::folders::{self, Folders, Share};
 use crate::people::{self, Computer, Person, chosen};
 use crate::values::YES;
-use crate::{clock, disks, firewall, outside, picture};
+use crate::{clock, disks, firewall, outside, picture, u2f};
 
 const PATIENCE: u64 = 5 * 60;
 const DAY: i64 = 24 * 60 * 60;
@@ -136,6 +136,18 @@ pub fn remove(caller: &str, login: &str, files: &str) -> Done {
     };
     say(Kind::Ok, &t(words, &[&login]));
     Ok(())
+}
+
+pub fn add_key(caller: &str, key: &str) -> Done {
+    let _held = lock::changing("settings")?;
+    here().book()?.person(caller)?;
+    Ok(u2f::add_to(Path::new(u2f::FILE), caller, key)?)
+}
+
+pub fn remove_keys(caller: &str) -> Done {
+    let _held = lock::changing("settings")?;
+    here().book()?.person(caller)?;
+    Ok(u2f::remove_from(Path::new(u2f::FILE), caller)?)
 }
 
 pub fn change_picture(caller: &str, on: &str) -> Done {

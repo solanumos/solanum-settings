@@ -271,14 +271,16 @@ fn main() -> ExitCode {
             "Changing the picture on the login screen needs an administrator",
         )
         .verb(u2f::ADD, KEYS, |call| {
-            Ok(u2f::add(&call.caller.name, &call.args[0])?)
+            accounts::add_key(&call.caller.name, &call.args[0])
         })
         .dashes()
         .describe(
             "Add a security key",
             "Adding a security key to your account needs an administrator",
         )
-        .verb(u2f::REMOVE, "", |call| Ok(u2f::remove(&call.caller.name)?))
+        .verb(u2f::REMOVE, "", |call| {
+            accounts::remove_keys(&call.caller.name)
+        })
         .describe(
             "Remove your security keys",
             "Removing the security keys of your account needs an administrator",

@@ -43,8 +43,7 @@ fn save(file: &Path, lines: &[String]) -> Result<(), String> {
     done.map_err(|error| t("%s couldn't be changed: %s", &[&file.display(), &error]))
 }
 
-pub fn add(login: &str, key: &str) -> Result<(), String> {
-    let file = Path::new(FILE);
+pub fn add_to(file: &Path, login: &str, key: &str) -> Result<(), String> {
     let (mut lines, mut keys) = split(&read(file)?, login);
     if keys.iter().any(|kept| kept == key) {
         return Err(t("That security key is added already", &[]));
@@ -52,10 +51,6 @@ pub fn add(login: &str, key: &str) -> Result<(), String> {
     keys.push(key.to_string());
     lines.push(format!("{login}:{}", keys.join(":")));
     save(file, &lines)
-}
-
-pub fn remove(login: &str) -> Result<(), String> {
-    remove_from(Path::new(FILE), login)
 }
 
 pub fn remove_from(file: &Path, login: &str) -> Result<(), String> {
