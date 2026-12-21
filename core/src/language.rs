@@ -53,13 +53,7 @@ pub fn current() -> Result<String, String> {
         .unwrap_or_else(|| PLAIN.to_string()))
 }
 
-fn label(name: &str) -> String {
-    let (before, modifier) = name.split_once('@').unwrap_or((name, ""));
-    let base = before.split('.').next().unwrap_or(before);
-    let file = match modifier {
-        "" => base.to_string(),
-        modifier => format!("{base}@{modifier}"),
-    };
+pub fn named(file: &str) -> Option<(String, String)> {
     let text = read(&format!("{SOURCES}/{file}")).unwrap_or_default();
     let field = |key: &str| {
         text.lines().map(str::trim).find_map(|line| {
@@ -69,9 +63,27 @@ fn label(name: &str) -> String {
             quoted.then(|| value.trim_matches('"').to_string())
         })
     };
-    match (field("language"), field("territory")) {
-        (Some(language), Some(place)) => format!("{language} ({place}), {name}"),
-        _ => name.to_string(),
+    Some((field("language")?, field("territory")?))
+}
+
+pub fn spoken(short: &str) -> Option<String> {
+    let start = format!("{short}_");
+    let names = supported().into_iter();
+    let mut names = names.filter(|name| name.starts_with(&start));
+    let file = names.find_map(|name| named(name.split(['.', '@']).next()?));
+    file.map(|(language, _)| language)
+}
+
+fn label(name: &str) -> String {
+    let (before, modifier) = name.split_once('@').unwrap_or((name, ""));
+    let base = before.split('.').next().unwrap_or(before);
+    let file = match modifier {
+        "" => base.to_string(),
+        modifier => format!("{base}@{modifier}"),
+    };
+    match named(&file) {
+        Some((language, place)) => format!("{language} ({place}), {name}"),
+        None => name.to_string(),
     }
 }
 

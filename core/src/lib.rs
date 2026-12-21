@@ -66,6 +66,7 @@ pub mod sharing;
 pub mod shipped;
 pub mod software;
 pub mod speaks;
+pub mod spelling;
 pub mod ssh;
 pub mod ssh_server;
 pub mod stack;

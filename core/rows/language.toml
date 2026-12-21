@@ -43,3 +43,12 @@ name = "add"
 label = "Choose an app"
 whole = true
 events = true
+
+[[list]]
+name = "language.spelling"
+page = "language"
+section = "Spelling"
+label = "Spelling dictionaries"
+help = "For LibreOffice, Firefox, Thunderbird and other apps that check spelling; each opens in the app installer"
+keywords = ["spell check", "dictionary", "hunspell", "spelling", "grammar", "language"]
+own = true

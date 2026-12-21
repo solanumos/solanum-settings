@@ -3,10 +3,12 @@ use solanum_common::words::t;
 
 use super::apps::picked;
 use crate::entries::Entry;
+use crate::here::on_path;
 use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
+use crate::spelling::{self, Dictionary};
 use crate::typing::{self, ALL, Engine};
 use crate::values::YES;
 use crate::{language, region, root, software, speaks};
@@ -48,6 +50,13 @@ pub const LISTS: &[Live] = &[
         inside: None,
         act: type_with,
     },
+    Live {
+        name: "language.spelling",
+        here: || on_path("apt-cache"),
+        read: || Ok(spelling::all()?.iter().map(dictionary).collect()),
+        inside: None,
+        act: |call| software::open("packages", call.item),
+    },
 ];
 
 fn adding(item: Item) -> Item {
@@ -85,6 +94,19 @@ fn type_with(call: &Call) -> Result<(), String> {
         Some(engine) if call.action != "add" => typing::turn(engine, call.text == YES),
         Some(engine) => software::open("packages", engine.package),
         None => software::open("packages", FONTS),
+    }
+}
+
+fn dictionary(each: &Dictionary) -> Item {
+    let item = Item::new(&each.package, &spelling::label(&each.code)).detail(&each.package);
+    let (value, action) = match each.installed {
+        true => ("Installed", "Remove"),
+        false => ("", "Add"),
+    };
+    let item = item.value(&t(value, &[]));
+    match software::offers(false) {
+        true => item.does(Action::new("open", &t(action, &[]))),
+        false => item,
     }
 }
 
