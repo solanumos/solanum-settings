@@ -6,8 +6,9 @@ use crate::here::on_path;
 use crate::job::{self, Call};
 use crate::list::{Action, Item};
 use crate::own::Live;
+use crate::pages::focus;
 use crate::walk::{Walk, never, sized};
-use crate::{clean, data, json, recent, root, usage};
+use crate::{clean, data, json, recent, root, screen_time, usage};
 
 const JOURNAL: &str = "/var/log/journal";
 const CLIPBOARD: &str = "solanum-clipboard";
@@ -72,6 +73,15 @@ fn read() -> Result<Vec<Item>, String> {
             weight(&usage::caches().join(COPIED)),
         ));
     }
+    if focus::kept() {
+        items.push(kept(
+            focus::COUNTER,
+            "Your screen time",
+            "How long you used the screen each day, and with which app",
+            "Forget every day's screen time?",
+            weight(&screen_time::folder()),
+        ));
+    }
     if Path::new(JOURNAL).is_dir() {
         let mut item = kept(
             clean::JOURNAL,
@@ -90,6 +100,7 @@ fn act(call: &Call) -> Result<(), String> {
     match call.item {
         RECENT => recent::forget(&opened()),
         CLIPBOARD => job::plain(&json::command(CLIPBOARD, &["wipe"]), None),
+        focus::COUNTER => focus::forget(),
         clean::JOURNAL => root::steps(clean::VERB, &[clean::JOURNAL], call.talk),
         other => Err(t("%s isn't kept here", &[&other])),
     }

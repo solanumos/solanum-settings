@@ -2,7 +2,7 @@ use crate::job::{Call, Talk};
 use crate::list::Item;
 use crate::pages::{
     about, accounts, appearance, apps, bar, bluetooth, capture, cleaning, clipboard, developer,
-    display, drives, hardware, home, hotspot, icons, kept, keyboard, language, lock, mouse,
+    display, drives, focus, hardware, home, hotspot, icons, kept, keyboard, language, lock, mouse,
     network, notifications, people, phone, power, printers, privacy, proxy, sharing, sound,
     startup, storage, swap, time, vpn, wallpaper,
 };
@@ -27,13 +27,14 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 22] = [
+const ROWS: [&[Own]; 23] = [
     accounts::ROWS,
     appearance::ROWS,
     icons::ROWS,
     wallpaper::ROWS,
     bar::ROWS,
     display::ROWS,
+    focus::ROWS,
     sound::ROWS,
     network::ROWS,
     vpn::ROWS,
@@ -52,7 +53,7 @@ const ROWS: [&[Own]; 22] = [
     time::ROWS,
 ];
 const STEPS: [(&str, Steps); 1] = [(sharing::SSH_KEYS, sharing::take_keys)];
-const LISTS: [&[Live]; 29] = [
+const LISTS: [&[Live]; 30] = [
     accounts::LISTS,
     language::LISTS,
     sharing::LISTS,
@@ -79,6 +80,7 @@ const LISTS: [&[Live]; 29] = [
     storage::LISTS,
     cleaning::LISTS,
     drives::LISTS,
+    focus::LISTS,
     swap::LISTS,
     developer::LISTS,
     about::LISTS,

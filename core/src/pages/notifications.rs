@@ -59,8 +59,8 @@ pub const ROWS: &[Own] = &[
     Own {
         name: "notifications.focus",
         here: || on_path(DUNST) && on_path("/usr/lib/solanum/bar/focus"),
-        get: || said("focus", "skip_display", "false", NO),
-        set: |on| keep(&["focus"], "skip_display", (on == NO).then_some("false")),
+        get: quiet_in_focus,
+        set: set_quiet_in_focus,
         choices: None,
     },
     Own {
@@ -112,6 +112,18 @@ pub const LISTS: &[Live] = &[
         act: |call: &Call| change(call.item, |rule| rule.muted = call.text == NO),
     },
 ];
+
+pub fn here() -> bool {
+    on_path(DUNST)
+}
+
+pub fn quiet_in_focus() -> Result<String, String> {
+    said("focus", "skip_display", "false", NO)
+}
+
+pub fn set_quiet_in_focus(on: &str) -> Result<(), String> {
+    keep(&["focus"], "skip_display", (on == NO).then_some("false"))
+}
 
 struct Rule {
     app: String,

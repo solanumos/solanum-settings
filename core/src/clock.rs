@@ -4,6 +4,15 @@ use solanum_common::words::t;
 
 pub const HOUR: i32 = 60;
 pub const DAY: i32 = 24 * HOUR;
+const DAYS: [&str; 7] = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+];
 const MONTHS: [&str; 12] = [
     "January",
     "February",
@@ -57,6 +66,11 @@ pub fn inside(minute: i32, start: i32, end: i32) -> bool {
     } else {
         minute >= start || minute < end
     }
+}
+
+pub fn weekday(at: i64) -> String {
+    let day = usize::try_from(local(at).tm_wday).unwrap_or(0).min(6);
+    t(DAYS[day], &[])
 }
 
 fn month(parts: &libc::tm) -> String {

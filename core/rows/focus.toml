@@ -1,0 +1,232 @@
+[[list]]
+name = "focus.timer"
+page = "focus"
+section = "Focus timer"
+label = "Time to focus"
+help = "The bar counts down, then a sound says it's time for a 5-minute break"
+keywords = ["focus", "pomodoro", "timer", "concentrate", "break"]
+every = 2
+own = true
+
+[[row]]
+name = "focus.minutes"
+page = "focus"
+section = "Focus timer"
+label = "How long you focus"
+help = "It counts from the next start; the menu has 25 and 50 minutes too"
+keywords = ["focus", "pomodoro", "timer", "length", "minutes"]
+kind = "slider"
+min = 5
+max = 120
+step = 5
+unit = "min"
+conf = "settings/focus.conf"
+key = "minutes"
+needs = ["/usr/lib/solanum/bar/focus"]
+
+[[row]]
+name = "focus.quiet"
+page = "focus"
+section = "Focus timer"
+label = "Quiet while it runs"
+help = "Notifications wait for the break; the same setting as in Notifications"
+keywords = ["pomodoro", "timer", "dnd", "do not disturb"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "focus.screen-time"
+page = "focus"
+section = "Screen time"
+label = "Count screen time"
+help = "How long you use the screen each day and with which app, kept for 60 days in a folder of yours; nothing of it leaves this computer"
+keywords = ["screen time", "usage", "digital wellbeing", "hours", "apps", "statistics"]
+kind = "toggle"
+conf = "wellbeing/wellbeing.conf"
+key = "screen-time"
+live = ["exec systemctl --user restart solanum-wellbeing.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+
+[[row]]
+name = "focus.limit"
+page = "focus"
+section = "Screen time"
+label = "Daily limit"
+help = "A notification says when a day's screen time is used up; nothing stops or closes"
+keywords = ["screen time", "limit", "too long", "hours"]
+kind = "choice"
+conf = "wellbeing/wellbeing.conf"
+key = "limit"
+live = ["exec systemctl --user restart solanum-wellbeing.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+when = ["focus.screen-time=yes"]
+
+[[row.choice]]
+value = "0"
+label = "None"
+
+[[row.choice]]
+value = "60"
+label = "An hour"
+
+[[row.choice]]
+value = "120"
+label = "2 hours"
+
+[[row.choice]]
+value = "180"
+label = "3 hours"
+
+[[row.choice]]
+value = "240"
+label = "4 hours"
+
+[[row.choice]]
+value = "300"
+label = "5 hours"
+
+[[row.choice]]
+value = "360"
+label = "6 hours"
+
+[[row.choice]]
+value = "480"
+label = "8 hours"
+
+[[row.choice]]
+value = "600"
+label = "10 hours"
+
+[[list]]
+name = "focus.today"
+page = "focus"
+section = "Screen time"
+label = "Today"
+help = "Each bar is an hour, from midnight on; below, the apps you used most"
+keywords = ["screen time", "usage", "today", "apps", "graph"]
+hide = true
+every = 30
+own = true
+
+[[list]]
+name = "focus.week"
+page = "focus"
+section = "Screen time"
+label = "The last seven days"
+help = "Each bar is a day, as high as the fullest one; days older than 60 are forgotten by themselves"
+keywords = ["screen time", "usage", "week", "history", "graph", "forget", "delete"]
+hide = true
+own = true
+
+[[list.action]]
+name = "forget"
+label = "Forget it all"
+whole = true
+asks = "sure"
+question = "Forget every day's screen time?"
+
+[[row]]
+name = "focus.breaks"
+page = "focus"
+section = "Breaks"
+label = "Remind me to take a break"
+help = "A notification to rest your eyes and move, after that long at the screen with no five minutes away from it"
+keywords = ["break", "rest", "eyes", "stand up", "reminder", "health"]
+kind = "choice"
+conf = "wellbeing/wellbeing.conf"
+key = "breaks"
+live = ["exec systemctl --user restart solanum-wellbeing.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "20"
+label = "Every 20 minutes"
+
+[[row.choice]]
+value = "30"
+label = "Every 30 minutes"
+
+[[row.choice]]
+value = "45"
+label = "Every 45 minutes"
+
+[[row.choice]]
+value = "60"
+label = "Every hour"
+
+[[row.choice]]
+value = "90"
+label = "Every hour and a half"
+
+[[row]]
+name = "focus.bedtime"
+page = "focus"
+section = "Bedtime"
+label = "Bedtime"
+help = "A notification says when it's time for bed"
+keywords = ["sleep", "night", "late", "reminder"]
+kind = "toggle"
+conf = "wellbeing/wellbeing.conf"
+key = "bedtime"
+live = ["exec systemctl --user restart solanum-wellbeing.service solanum-quiet.service solanum-night.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+
+[[row]]
+name = "focus.bedtime-from"
+page = "focus"
+section = "Bedtime"
+label = "Bedtime from"
+help = "When the notification comes"
+keywords = ["sleep", "night", "hour"]
+kind = "time"
+conf = "wellbeing/wellbeing.conf"
+key = "bedtime-from"
+live = ["exec systemctl --user restart solanum-wellbeing.service solanum-quiet.service solanum-night.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+when = ["focus.bedtime=yes"]
+
+[[row]]
+name = "focus.bedtime-to"
+page = "focus"
+section = "Bedtime"
+label = "Bedtime until"
+help = "When the morning starts"
+keywords = ["morning", "wake", "hour"]
+kind = "time"
+conf = "wellbeing/wellbeing.conf"
+key = "bedtime-to"
+live = ["exec systemctl --user restart solanum-wellbeing.service solanum-quiet.service solanum-night.service"]
+needs = ["/usr/bin/solanum-wellbeing"]
+when = ["focus.bedtime=yes"]
+
+[[row]]
+name = "focus.bedtime-quiet"
+page = "focus"
+section = "Bedtime"
+label = "Do not disturb until morning"
+help = "From a minute after bedtime starts; urgent notifications still show"
+keywords = ["quiet", "dnd", "silence", "notifications"]
+kind = "toggle"
+conf = "wellbeing/wellbeing.conf"
+key = "bedtime-quiet"
+live = ["exec systemctl --user restart solanum-quiet.service solanum-wellbeing.service"]
+needs = ["/usr/bin/solanum-wellbeing", "/usr/bin/dunstctl"]
+when = ["focus.bedtime=yes"]
+
+[[row]]
+name = "focus.bedtime-warm"
+page = "focus"
+section = "Bedtime"
+label = "Night light until morning"
+help = "The screen goes as warm as on the Display page, whatever its hours there"
+keywords = ["night light", "blue light", "warm", "red"]
+kind = "toggle"
+conf = "wellbeing/wellbeing.conf"
+key = "bedtime-warm"
+live = ["exec systemctl --user restart solanum-night.service solanum-wellbeing.service"]
+needs = ["/usr/bin/solanum-wellbeing", "/usr/bin/wlsunset"]
+when = ["focus.bedtime=yes"]

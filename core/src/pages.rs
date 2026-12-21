@@ -10,6 +10,7 @@ pub(crate) mod clipboard;
 pub(crate) mod developer;
 pub(crate) mod display;
 pub(crate) mod drives;
+pub mod focus;
 pub(crate) mod hardware;
 pub mod home;
 pub(crate) mod hotspot;

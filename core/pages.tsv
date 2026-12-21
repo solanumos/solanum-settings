@@ -24,7 +24,7 @@ sharing	Sharing	You	Folders, music and videos, printers and SSH on networks you 
 time	Date and time	You	The time zone, automatic time and its servers, 12 or 24 hours, dates, weeks, and your location	Time|Clock|Location
 language	Language and region	You	The language, how numbers and money are written, typing Chinese, Japanese and Korean, spelling, and an app in another language	Language|Typing|Apps|Spelling
 accessibility	Accessibility	You	Text and pointer size, the screen reader, reading aloud, finding the pointer, and the on-screen keyboard
-focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime
+focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
 updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history
 restore	Restore points	System	The restore points, what changed since each, going back, and how many are kept
 backups	Backups	System	File history, the backup disk and its password
