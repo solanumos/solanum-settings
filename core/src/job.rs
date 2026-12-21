@@ -1,3 +1,5 @@
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
 use std::time::Duration;
 
 use solanum_common::events::{Ending, Event, Events, Kind};
@@ -150,6 +152,20 @@ pub fn follow(mut events: Events, talk: &Talk) -> Result<(), String> {
             Ok(())
         }
         None => Err(ended(&ending)),
+    }
+}
+
+pub fn unless_stopped<T: Send + 'static>(
+    stopped: &dyn Fn() -> bool,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let (send, receive) = mpsc::channel();
+    thread::spawn(move || send.send(work()));
+    loop {
+        match receive.recv_timeout(TICK) {
+            Err(RecvTimeoutError::Timeout) if !stopped() => {}
+            done => return done.ok(),
+        }
     }
 }
 

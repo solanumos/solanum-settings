@@ -13,7 +13,7 @@ use solanum_common::{fs, log, paths};
 
 use crate::disks::{self, Mount, Room};
 use crate::here::on_path;
-use crate::job::Talk;
+use crate::job::{self, Talk};
 use crate::walk::{Walk, With};
 use crate::{clock, data, entries};
 
@@ -111,11 +111,14 @@ fn keep(report: &Report) -> io::Result<()> {
     fs::install(&path, serde_json::to_string(report)?.as_bytes(), 0o600)
 }
 
-fn dpkg(args: &[&str]) -> Result<String, String> {
-    let output = Limit::secs(PATIENCE)
-        .most(LISTED)
-        .english()
-        .capture("dpkg-query", args)
+fn dpkg(args: &[&str], stopped: &dyn Fn() -> bool) -> Result<String, String> {
+    let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
+    let listed = job::unless_stopped(stopped, move || {
+        let limit = Limit::secs(PATIENCE).most(LISTED).english();
+        limit.capture("dpkg-query", &args)
+    });
+    let output = listed
+        .ok_or_else(|| t("Stopped", &[]))?
         .map_err(|error| t("%s didn't run: %s", &[&"dpkg-query", &error]))?;
     match output.timed_out || output.cut_short {
         true => Err(t("%s took too long", &[&"dpkg-query"])),
@@ -171,10 +174,13 @@ fn part(id: &str, size: u64) -> Part {
     }
 }
 
-fn packages(walk: &mut Walk) -> Result<[Part; 2], String> {
+fn packages(walk: &mut Walk, stopped: &dyn Fn() -> bool) -> Result<[Part; 2], String> {
     let format = "${db:Status-Abbrev}\t${Installed-Size}\t${binary:Package}\n";
-    let sizes = package_sizes(&dpkg(&["-W", "-f", format])?);
-    let menu = owners(&dpkg(&["-S", &format!("{SHIPPED}/*.desktop")])?, in_menu);
+    let sizes = package_sizes(&dpkg(&["-W", "-f", format], stopped)?);
+    let menu = owners(
+        &dpkg(&["-S", &format!("{SHIPPED}/*.desktop")], stopped)?,
+        in_menu,
+    );
     let (mut system, mut apps) = (0, 0);
     for (name, size) in sizes {
         match menu.contains(&name) {
@@ -335,7 +341,8 @@ pub fn measured(talk: &Talk) -> Option<Report> {
     let mut walk = Walk::new(talk.stopped, Some(LONGEST));
     let mut report = Report::default();
     busy("Measuring the system and its apps");
-    match packages(&mut walk) {
+    match packages(&mut walk, talk.stopped) {
+        _ if (talk.stopped)() => return None,
         Ok(parts) => report.parts.extend(parts),
         Err(why) => (talk.say)(Event::new(Kind::Warn, &why)),
     }
