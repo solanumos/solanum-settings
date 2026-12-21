@@ -87,32 +87,42 @@ pub fn ports_ok(words: &str) -> Result<(), String> {
         .try_for_each(port_ok)
 }
 
-pub fn trust(name: &str, words: &str) -> Result<(), String> {
-    let path = Path::new(TRUSTED).join(name);
-    let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&path.display(), &error]);
-    if words.is_empty() {
-        match std::fs::remove_file(&path) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(failed(error)),
-            _ => {}
-        }
-    } else {
-        let text = format!("{words}\n");
-        std::fs::create_dir_all(TRUSTED)
-            .and_then(|()| fs::install(&path, text.as_bytes(), 0o644))
-            .map_err(failed)?;
-    }
+fn refresh() -> Result<(), String> {
     match Path::new(REFRESH).exists() {
         true => run(REFRESH, &[]),
         false => Ok(()),
     }
 }
 
-pub fn open(words: &str) -> Result<(), String> {
-    ports_ok(words)?;
+pub fn forget(name: &str) -> Result<(), String> {
+    let path = Path::new(TRUSTED).join(name);
+    match std::fs::remove_file(&path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            Err(t("%s couldn't be changed: %s", &[&path.display(), &error]))
+        }
+        _ => Ok(()),
+    }
+}
+
+pub fn trust(name: &str, words: &str) -> Result<(), String> {
+    if words.is_empty() {
+        forget(name)?;
+        return refresh();
+    }
     if !Path::new(REFRESH).exists() {
-        let words = "Nothing opens them: the network's own package isn't installed";
+        let words = "Nothing opens the ports: the network's own package isn't installed";
         return Err(t(words, &[]));
     }
+    let path = Path::new(TRUSTED).join(name);
+    let text = format!("{words}\n");
+    std::fs::create_dir_all(TRUSTED)
+        .and_then(|()| fs::install(&path, text.as_bytes(), 0o644))
+        .map_err(|error| t("%s couldn't be changed: %s", &[&path.display(), &error]))?;
+    run(REFRESH, &[])
+}
+
+pub fn open(words: &str) -> Result<(), String> {
+    ports_ok(words)?;
     let words: Vec<&str> = words.split_whitespace().collect();
     trust(OPENED, &words.join(" "))
 }

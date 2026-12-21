@@ -40,13 +40,23 @@ pub fn printers() -> Result<String, String> {
     Ok(if shared { YES } else { NO }.to_string())
 }
 
+fn also(why: String, undone: Result<(), String>) -> String {
+    match undone {
+        Ok(()) => why,
+        Err(more) => format!("{why}; {more}"),
+    }
+}
+
 pub fn share_printers(on: &str) -> Result<(), String> {
-    let (flag, ports) = match on {
-        YES => ("--share-printers", PORTS),
-        _ => ("--no-share-printers", ""),
-    };
-    cupsctl(&[flag])?;
-    firewall::trust(TRUSTED, ports)
+    if on != YES {
+        cupsctl(&["--no-share-printers"])?;
+        return firewall::trust(TRUSTED, "");
+    }
+    firewall::trust(TRUSTED, PORTS).map_err(|why| also(why, firewall::forget(TRUSTED)))?;
+    let shared = cupsctl(&["--share-printers"]);
+    shared
+        .map(|_| ())
+        .map_err(|why| also(why, firewall::trust(TRUSTED, "")))
 }
 
 pub fn ssh_here() -> bool {
