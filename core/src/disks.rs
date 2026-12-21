@@ -1,8 +1,10 @@
 use std::ffi::CString;
+use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use solanum_common::fs;
+use solanum_common::words::t;
 
 const MOUNTS: &str = "/proc/self/mountinfo";
 const SWAPS: &str = "/proc/swaps";
@@ -11,6 +13,7 @@ const KIB: u64 = 1024;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Mount {
+    pub number: String,
     pub at: String,
     pub root: String,
     pub kind: String,
@@ -60,6 +63,7 @@ pub fn mounts_in(text: &str) -> Vec<Mount> {
         let first: Vec<&str> = first.split(' ').collect();
         let last: Vec<&str> = last.split(' ').collect();
         Some(Mount {
+            number: first.get(2)?.to_string(),
             root: plain(first.get(3)?),
             at: plain(first.get(4)?),
             kind: last.first()?.to_string(),
@@ -116,6 +120,14 @@ pub fn swaps_in(text: &str) -> Vec<Swap> {
     text.lines().skip(1).filter_map(swap).collect()
 }
 
+pub fn swaps_told() -> Result<Vec<Swap>, String> {
+    match fs::read_text(Path::new(SWAPS), MOST) {
+        Ok(text) => Ok(swaps_in(&text)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(t("%s couldn't be read: %s", &[&SWAPS, &error])),
+    }
+}
+
 pub fn swaps() -> Vec<Swap> {
-    swaps_in(&fs::read_text(Path::new(SWAPS), MOST).unwrap_or_default())
+    swaps_told().unwrap_or_default()
 }

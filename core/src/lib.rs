@@ -41,6 +41,7 @@ pub mod logs;
 pub mod media;
 mod mime;
 pub mod model;
+pub mod needed;
 mod network;
 pub mod network_time;
 pub mod night;
