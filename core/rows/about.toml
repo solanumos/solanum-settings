@@ -71,6 +71,50 @@ files = ["*.tar"]
 events = true
 
 [[list]]
+name = "about.reset"
+page = "about"
+section = "Reset"
+label = "Back to the defaults"
+help = "One tool, or all of them with the theme, the fonts and the pointer; what's yours is put aside for 30 days, not deleted"
+keywords = ["reset", "defaults", "start over", "factory", "undo"]
+empty = "Everything is at its defaults"
+get = ["solanum-reset", "list", "--json"]
+at = "tools"
+
+[list.item]
+id = "name"
+label = "label"
+detail = "detail"
+
+[[list.action]]
+name = "all"
+label = "Reset them all"
+whole = true
+asks = "sure"
+question = "Reset every tool, the theme, the fonts and the pointer? What's listed here is put aside."
+run = ["solanum-reset", "all", "--events"]
+events = true
+
+[[list.action]]
+name = "reset"
+label = "Reset"
+only = "files!=0"
+asks = "sure"
+question = "Reset %s? What's listed there is put aside."
+run = ["solanum-reset", "{id}", "--events"]
+events = true
+
+[[list]]
+name = "about.undo"
+page = "about"
+section = "Reset"
+label = "Put aside last"
+help = "By a reset, or by loading settings from a file"
+keywords = ["undo", "reset", "restore settings", "put back"]
+hide = true
+own = true
+
+[[list]]
 name = "about.credits"
 page = "about"
 section = "Credits"

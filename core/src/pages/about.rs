@@ -5,7 +5,8 @@ use solanum_common::{paths, run};
 
 use super::home;
 use crate::here::on_path;
-use crate::job::Call;
+use crate::job::{self, Call};
+use crate::json;
 use crate::list::{Action, Item};
 use crate::own::Live;
 use crate::parts::read;
@@ -15,6 +16,7 @@ use crate::{carry, words};
 const DEBIAN: &str = "/etc/debian_version";
 const KERNEL: &str = "/proc/sys/kernel/osrelease";
 const COPIER: &str = "wl-copy";
+const RESET: &str = "solanum-reset";
 const BUILT: &str = "built";
 const LICENSE: &str = "license ";
 const CREDITS: &str = "credits ";
@@ -60,6 +62,16 @@ pub const LISTS: &[Live] = &[
                 "save" => carry::save(call, &paths::home(), path),
                 _ => carry::load(call, &paths::home(), path),
             }
+        },
+    },
+    Live {
+        name: "about.undo",
+        here: || on_path(RESET),
+        read: || Ok(last_reset()?.into_iter().collect()),
+        inside: None,
+        act: |call| {
+            let command = json::command(RESET, &["undo", "--events"]);
+            job::steps(&command, call.talk)
         },
     },
 ];
@@ -162,4 +174,21 @@ fn open(action: &str) -> Result<(), String> {
     let file = file.ok_or_else(|| t("Its file isn't on this computer", &[]))?;
     run::detach("xdg-open", &[&file])
         .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+}
+
+fn last_reset() -> Result<Option<Item>, String> {
+    let found = json::from(RESET, &["list", "--json"])?;
+    let undo = &found["undo"];
+    if undo.is_null() {
+        return Ok(None);
+    }
+    let tools = json::texts(&undo["tools"]).join(", ");
+    let question = "Put back what was yours before then? What came since is put aside.";
+    let action = Action::new("undo", &t("Put it back", &[])).sure(&t(question, &[]));
+    let item = Item::new("undo", &t("Before %s", &[&json::text(&undo["when"])]));
+    let action = Action {
+        steps: true,
+        ..action
+    };
+    Ok(Some(item.detail(&tools).does(action)))
 }
