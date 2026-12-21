@@ -306,6 +306,25 @@ own = true
 when = ["time.network=yes"]
 
 [[row]]
+name = "time.hours"
+page = "time"
+section = "Clock"
+label = "The clock counts to"
+help = "In the bar, and in apps that follow the desktop's clock"
+keywords = ["12-hour", "24-hour", "am", "pm", "clock", "time format"]
+kind = "choice"
+own = true
+reload = ["bar"]
+
+[[row.choice]]
+value = "24h"
+label = "24, such as 15:30"
+
+[[row.choice]]
+value = "12h"
+label = "12, such as 03:30 PM"
+
+[[row]]
 name = "time.place"
 page = "time"
 section = "Location"

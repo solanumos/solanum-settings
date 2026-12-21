@@ -7,13 +7,17 @@ use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
 use crate::own::Own;
-use crate::{apps, live};
+use crate::{apps, live, outside};
 
 const MOST: u64 = 1 << 20;
 const FILE: &str = "bar/config.jsonc";
 const CLOCK: &str = "bar/options/clock.jsonc";
 const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
 const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
+const DESKTOP: &str = "org.gnome.desktop.interface";
+const HOURS: &str = "clock-format";
+const WHOLE: &str = "24h";
+const HALF: &str = "12h";
 const DOCK: &str = "exec systemctl --user restart solanum-dock.service";
 const CLOCKS: [(&str, &str, u64); 4] = [
     ("full", "{:%a %d %b  %H:%M}", 60),
@@ -72,6 +76,13 @@ pub const ROWS: &[Own] = &[
         here: installed,
         get: clock,
         set: set_clock,
+        choices: None,
+    },
+    Own {
+        name: "time.hours",
+        here: installed,
+        get: hours,
+        set: set_hours,
         choices: None,
     },
     Own {
@@ -253,29 +264,59 @@ fn names() -> Vec<(String, String)> {
     named
 }
 
-fn clock() -> Result<String, String> {
+fn twelve(format: &str) -> String {
+    format
+        .replace("%H:%M:%S", "%I:%M:%S %p")
+        .replace("%H:%M", "%I:%M %p")
+}
+
+fn shown_clock() -> Result<(&'static str, bool), String> {
     let path = paths::yours(CLOCK);
     if !path.exists() {
-        return Ok(CLOCKS[0].0.to_string());
+        return Ok((CLOCKS[0].0, false));
     }
     let own = read(&path).unwrap_or_default();
-    let format = own["clock"]["format"].as_str();
-    let found = CLOCKS.iter().find(|(_, known, _)| Some(*known) == format);
-    found
-        .map(|(name, ..)| name.to_string())
-        .ok_or_else(|| yours(CLOCK))
+    let format = own["clock"]["format"].as_str().unwrap_or_default();
+    let found = CLOCKS.iter().find_map(|(name, known, _)| match format {
+        own if own == *known => Some((*name, false)),
+        own if own == twelve(known) => Some((*name, true)),
+        _ => None,
+    });
+    found.ok_or_else(|| yours(CLOCK))
+}
+
+fn show_clock(name: &str, half: bool) -> Result<(), String> {
+    let usual = CLOCKS[0];
+    let found = CLOCKS.iter().find(|(own, ..)| *own == name);
+    let (name, format, every) = *found.unwrap_or(&usual);
+    if name == usual.0 && !half {
+        return remove(CLOCK);
+    }
+    let format = if half {
+        twelve(format)
+    } else {
+        format.to_string()
+    };
+    let clock = json!({"clock": {"format": format, "interval": every}});
+    write(CLOCK, &clock)
+}
+
+fn clock() -> Result<String, String> {
+    shown_clock().map(|(name, _)| name.to_string())
 }
 
 fn set_clock(value: &str) -> Result<(), String> {
-    clock()?;
-    let found = CLOCKS.iter().skip(1).find(|(name, ..)| *name == value);
-    match found {
-        Some((_, format, every)) => {
-            let clock = json!({"clock": {"format": format, "interval": every}});
-            write(CLOCK, &clock)
-        }
-        None => remove(CLOCK),
-    }
+    show_clock(value, shown_clock()?.1)
+}
+
+fn hours() -> Result<String, String> {
+    let half = shown_clock()?.1;
+    Ok(if half { HALF } else { WHOLE }.to_string())
+}
+
+fn set_hours(value: &str) -> Result<(), String> {
+    show_clock(shown_clock()?.0, value == HALF)?;
+    outside::set_gsettings(DESKTOP, HOURS, value)
 }
 
 fn bare(id: &str) -> &str {
