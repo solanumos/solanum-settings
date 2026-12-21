@@ -26,6 +26,7 @@ const SHADOW: &str = "/etc/shadow";
 const HOMES: &str = "/home";
 const SESSIONS: &str = "/run/user";
 const PRINTS: &str = "/var/lib/fprint";
+const NEXT: &str = "/var/lib/solanum/next-person";
 const ADMINS: &str = "sudo";
 const GROUPS: &str = "video";
 const FIRST: u32 = 1000;
@@ -249,7 +250,12 @@ impl Computer<'_> {
             let words = "%s/%s is there already, so move it away or choose another name";
             return Err(t(words, &[&HOMES, &login]));
         }
-        let args = ["--disabled-password", "--comment", name, "--", login];
+        let next = self.next().map(|next| next.to_string());
+        let mut args = vec!["--disabled-password", "--comment", name];
+        if let Some(next) = &next {
+            args.extend(["--firstuid", next]);
+        }
+        args.extend(["--", login]);
         (self.run)("adduser", &args, None)?;
         let groups = match kind {
             STANDARD => GROUPS.to_string(),
@@ -264,6 +270,23 @@ impl Computer<'_> {
                 Some(more) => format!("{why}; {more}"),
             },
             Err(more) => format!("{why}; {more}"),
+        })
+    }
+
+    fn next(&self) -> Option<u32> {
+        let text = fs::read_text(&self.at(NEXT), MOST).ok()?;
+        let next = text.trim().parse::<u32>().ok();
+        next.filter(|next| (FIRST..ENDS).contains(next))
+    }
+
+    fn never_again(&self, number: u32) -> Result<(), String> {
+        let next = self.next().unwrap_or(FIRST).max(number + 1);
+        let path = self.at(NEXT);
+        let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+        let done = folder.and_then(|()| fs::install(&path, format!("{next}\n").as_bytes(), 0o644));
+        done.map_err(|error| {
+            let words = "The next person added may get their number, and with it what they left outside /home: %s";
+            t(words, &[&error])
         })
     }
 
@@ -319,8 +342,10 @@ impl Computer<'_> {
         let book = self.book()?;
         let person = book.person(login)?;
         let home = self.home(person);
+        let reused = self.never_again(person.id).err();
         (self.run)("deluser", &[login], None)?;
         let mut problems = self.forget(login);
+        problems.extend(reused);
         match (home, files) {
             (Ok(home), DELETE) => problems.extend(gone(std::fs::remove_dir_all(&home), &home)),
             (Ok(home), _) => problems.extend(gone((self.shut)(&home), &home)),
