@@ -57,7 +57,7 @@ fn key(key: &Key, running: bool) -> Item {
         words.push(t("its private half isn't here", &[]));
     }
     let kind = match key.held {
-        true => t("%s, in the agent", &[&key.kind]),
+        true => t("%s, in the SSH agent", &[&key.kind]),
         false => key.kind.clone(),
     };
     let item = Item::new(&key.file, name)
@@ -65,13 +65,13 @@ fn key(key: &Key, running: bool) -> Item {
         .value(&kind)
         .does(Action::new("copy", &t("Copy the public half", &[])));
     match running && key.whole && !key.held && on_path(TERMINAL) {
-        true => item.does(Action::new("add", &t("Give it to the agent", &[]))),
+        true => item.does(Action::new("add", &t("Give it to the SSH agent", &[]))),
         false => item,
     }
 }
 
 fn agent(held: Option<&[String]>) -> Item {
-    let item = Item::new(AGENT, &t("The agent", &[]));
+    let item = Item::new(AGENT, &t("The SSH agent", &[]));
     let (value, words) = match held {
         Some(_) => (
             "Running",
