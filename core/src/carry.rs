@@ -19,7 +19,7 @@ mod live;
 pub mod pack;
 pub mod place;
 
-use find::Found;
+use find::{Found, Kept as Way};
 use pack::{About, Carried};
 use place::{Places, Plan, Step};
 
@@ -212,7 +212,25 @@ fn say(call: &Call, kind: Kind, words: &str) {
     (call.talk.say)(Event::new(kind, words));
 }
 
-fn told(call: &Call, plan: &Plan, about: &About, here: &Found, theme: bool) {
+pub fn without_missing(
+    carried: &mut Carried,
+    staged: &Path,
+    there: impl Fn(&Path) -> bool,
+) -> Vec<String> {
+    let missing = carried.kept.iter().filter(|(_, way)| match way {
+        Way::Link(target) => !there(target),
+        Way::File(_) => false,
+    });
+    let missing: Vec<String> = missing.map(|(rel, _)| rel.clone()).collect();
+    for rel in &missing {
+        carried.kept.remove(rel);
+        let _ = std::fs::remove_file(staged.join(rel));
+    }
+    missing
+}
+
+fn told(call: &Call, loading: &Loading) {
+    let (plan, about) = (&loading.plan, &loading.carried.about);
     let when = t("Saved on %s", &[&clock::day(about.at)]);
     let from = [about.system.as_str(), when.as_str()];
     let from: Vec<&str> = from.into_iter().filter(|word| !word.is_empty()).collect();
@@ -223,9 +241,11 @@ fn told(call: &Call, plan: &Plan, about: &About, here: &Found, theme: bool) {
         "Put aside, as they aren't in it (%d): %s",
         &plan.aside,
     ));
-    let left: Vec<String> = here.left.iter().cloned().collect();
+    let left: Vec<String> = loading.here.left.iter().cloned().collect();
     lines.extend(named("Left as they are (%d): %s", &left));
-    if theme {
+    let words = "Left out, as what they turn on isn't installed here (%d): %s";
+    lines.extend(named(words, &loading.missing));
+    if live::changes_theme(&loading.before, about) {
         lines.push(t("The theme becomes %s", &[&about.theme]));
     }
     say(call, Kind::Text, &lines.join("\n"));
@@ -273,6 +293,7 @@ struct Loading {
     root: PathBuf,
     here: Found,
     carried: Carried,
+    missing: Vec<String>,
     plan: Plan,
     kept: Kept,
     before: About,
@@ -285,11 +306,13 @@ impl Loading {
         let kept = Kept::start(home, clock::now())?;
         let staged = kept.next();
         let read = pack::read(from, &staged, &stays);
-        let carried = read.inspect_err(|_| kept.forget())?;
+        let mut carried = read.inspect_err(|_| kept.forget())?;
+        let missing = without_missing(&mut carried, &staged, Path::exists);
         let here = find::found(&root, &stays);
         Ok(Loading {
             plan: place::plan(&root, &here, &staged, &carried),
             before: live::about(),
+            missing,
             root,
             here,
             carried,
@@ -298,8 +321,7 @@ impl Loading {
     }
 
     fn agreed(&self, call: &Call) -> bool {
-        let theme = live::changes_theme(&self.before, &self.carried.about);
-        told(call, &self.plan, &self.carried.about, &self.here, theme);
+        told(call, self);
         let question = "Load these settings? What's yours now is put aside first";
         call.pick(&t(question, &[]), &[("load", "Load")]).is_some()
     }
