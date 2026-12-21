@@ -54,6 +54,7 @@ mod radios;
 pub mod root;
 pub mod row;
 pub mod runtimes;
+pub mod sealed;
 pub mod sharing;
 pub mod shipped;
 pub mod ssh;

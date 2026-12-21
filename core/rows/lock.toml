@@ -190,6 +190,17 @@ kind = "choice"
 whose = "computer"
 own = true
 
+[[list]]
+name = "lock.login-disk"
+page = "lock"
+section = "Login screen"
+after = "lock.login"
+label = "Before someone logs in by themselves"
+help = "What an encrypted disk keeps from whoever finds the computer"
+keywords = ["automatic login", "encryption", "luks", "disk password", "theft"]
+hide = true
+own = true
+
 [[row]]
 name = "lock.login-theme"
 page = "lock"

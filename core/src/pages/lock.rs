@@ -1,11 +1,13 @@
 use solanum_common::config::Conf;
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::here::on_path;
-use crate::own::Own;
+use crate::list::Item;
+use crate::own::{Live, Own};
 use crate::values::{NO, YES};
 use crate::words::sentence;
-use crate::{json, login, outside, root};
+use crate::{json, login, outside, root, sealed};
 
 const FILE: &str = "lock.conf";
 const SAVER: &str = "solanum-screen-saver";
@@ -39,6 +41,34 @@ pub const ROWS: &[Own] = &[
         choices: Some(effects),
     },
 ];
+
+pub const LISTS: &[Live] = &[Live {
+    name: "lock.login-disk",
+    here: login::here,
+    read: || Ok(warning().into_iter().collect()),
+    inside: None,
+    act: |_| Ok(()),
+}];
+
+fn warning() -> Option<Item> {
+    if sealed::yours() {
+        return None;
+    }
+    let item = Item::new("disk", &t("This disk isn't encrypted", &[]));
+    let (words, mark) = match login::who().as_str() {
+        login::NOBODY => (
+            "With someone logging in by themselves, whoever has the computer would have their files as soon as it's on",
+            Status::NotRun,
+        ),
+        _ => (
+            "Someone logs in with no password, so whoever has the computer has their files as soon as it's on",
+            Status::Warn,
+        ),
+    };
+    let mut item = item.detail(&t(words, &[]));
+    item.mark = Some(mark);
+    Some(item)
+}
 
 fn conf() -> Conf {
     Conf::load("lock", FILE)
