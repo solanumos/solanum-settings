@@ -21,12 +21,20 @@ const TRASH: &str = "trash";
 const THUMBNAILS: &str = "thumbnails";
 const CACHES: &str = "caches";
 const DELETE: &str = "delete ";
+const CLEAN: &str = "clean";
 const JOURNALS: &str = "/var/log/journal";
 const KEPT: Duration = Duration::from_secs(5 * 60);
 const LEAST: u64 = 1_000_000;
 const MANY: usize = 40;
 
-type Found = Result<(u64, Vec<String>), String>;
+type Found = Result<Held, String>;
+
+#[derive(Clone, Default)]
+struct Held {
+    size: u64,
+    shown: Vec<String>,
+    names: Vec<String>,
+}
 
 struct Kind {
     id: &'static str,
@@ -42,7 +50,7 @@ const KINDS: [Kind; 7] = [
     Kind {
         id: clean::PACKAGES,
         here: || on_path("apt-get"),
-        find: || Ok((clean::apt_size(), Vec::new())),
+        find: || Ok(sized_at(clean::apt_size())),
         label: "Downloaded packages",
         help: "Debian packages apt kept after installing them; it downloads one again if it needs it",
         press: "Delete",
@@ -51,7 +59,7 @@ const KINDS: [Kind; 7] = [
     Kind {
         id: clean::JOURNAL,
         here: || Path::new(JOURNALS).is_dir(),
-        find: || Ok((clean::journal_size(), Vec::new())),
+        find: || Ok(sized_at(clean::journal_size())),
         label: "Old logs",
         help: "The system's logs from more than 14 days ago; newer ones stay, for when something goes wrong",
         press: "Delete",
@@ -62,7 +70,11 @@ const KINDS: [Kind; 7] = [
         here: || on_path("apt-get"),
         find: || {
             let names = clean::old_kernels()?;
-            Ok((clean::kernels_size(&names), names))
+            Ok(Held {
+                size: clean::kernels_size(&names),
+                shown: names.clone(),
+                names,
+            })
         },
         label: "Old kernels",
         help: "The ones apt no longer needs; the one running, the newest and one you keep stay",
@@ -75,7 +87,11 @@ const KINDS: [Kind; 7] = [
         find: || {
             let unused = unused();
             let name = |each: &Ref| format!("{} {}", each.id, each.branch);
-            Ok((runtimes::size(&unused), unused.iter().map(name).collect()))
+            Ok(Held {
+                size: runtimes::size(&unused),
+                shown: unused.iter().map(name).collect(),
+                names: unused.iter().map(Ref::whole).collect(),
+            })
         },
         label: "Unused Flatpak runtimes",
         help: "What no Flatpak app needs any more",
@@ -85,7 +101,7 @@ const KINDS: [Kind; 7] = [
     Kind {
         id: TRASH,
         here: || true,
-        find: || Ok((clean::trash_size(&usage::trash()), Vec::new())),
+        find: || Ok(sized_at(clean::trash_size(&usage::trash()))),
         label: "The trash",
         help: "What you deleted in the file manager",
         press: "Empty",
@@ -97,7 +113,7 @@ const KINDS: [Kind; 7] = [
         find: || {
             let folder = thumbnails();
             let size = folder.map(|folder| Walk::new(&never, None).within(&folder));
-            Ok((size.unwrap_or(0), Vec::new()))
+            Ok(sized_at(size.unwrap_or(0)))
         },
         label: "Thumbnails",
         help: "Small pictures of your files; the file manager makes them again when it needs them",
@@ -109,7 +125,7 @@ const KINDS: [Kind; 7] = [
         here: || true,
         find: || {
             let kept = kept_by_apps();
-            Ok((kept.iter().map(|(_, size)| size).sum(), Vec::new()))
+            Ok(sized_at(kept.iter().map(|(_, size)| size).sum()))
         },
         label: "Your apps' caches",
         help: "What each app keeps to be quicker, one by one",
@@ -138,6 +154,13 @@ pub const LISTS: &[Live] = &[Live {
 type Seen = Vec<(&'static Kind, Found)>;
 
 static FOUND: Fresh<Seen> = Fresh::new();
+
+fn sized_at(size: u64) -> Held {
+    Held {
+        size,
+        ..Held::default()
+    }
+}
 
 fn unused() -> Vec<Ref> {
     let [system, yours] = usage::flatpaks();
@@ -191,32 +214,35 @@ fn found() -> Seen {
 fn item(kind: &Kind, found: &Found) -> Item {
     let item = Item::new(kind.id, &t(kind.label, &[]));
     let help = t(kind.help, &[]);
-    let (size, names) = match found {
-        Ok(found) => found,
+    let held = match found {
+        Ok(held) => held,
         Err(why) => {
             let mut item = item.detail(why);
             item.mark = Some(Status::Warn);
             return item;
         }
     };
-    let detail = match names.as_slice() {
-        [] => help,
-        names => format!("{help}: {}", names.join(", ")),
-    };
-    let item = item.detail(&detail);
-    if *size == 0 && names.is_empty() {
+    let shown = held.shown.join(", ");
+    let item = item.detail(&match shown.as_str() {
+        "" => help,
+        shown => format!("{help}: {shown}"),
+    });
+    if held.size == 0 && shown.is_empty() {
         return item.value(&t("Nothing", &[]));
     }
     let press = t(kind.press, &[]);
     let action = match kind.question {
         "" => Action::inside(&press),
         question => {
-            let mut action = Action::new("clean", &press).sure(&t(question, &[]));
+            let name = [CLEAN.to_string()].into_iter().chain(held.names.clone());
+            let name = name.collect::<Vec<_>>().join(" ");
+            let question = format!("{} {shown}", t(question, &[]));
+            let mut action = Action::new(&name, &press).sure(question.trim_end());
             action.steps = true;
             action
         }
     };
-    item.value(&sized(*size)).does(action)
+    item.value(&sized(held.size)).does(action)
 }
 
 fn within(id: &str) -> Result<Vec<Item>, String> {
@@ -236,12 +262,18 @@ fn within(id: &str) -> Result<Vec<Item>, String> {
     Ok(kept_by_apps().into_iter().take(MANY).map(item).collect())
 }
 
-fn remove_unused(call: &Call) -> Result<(), String> {
-    let unused = unused();
+fn remove_unused(call: &Call, shown: &[String]) -> Result<(), String> {
+    let now: Vec<String> = unused().iter().map(Ref::whole).collect();
+    if !clean::same(shown, &now) {
+        return Err(clean::changed());
+    }
     for (system, scope) in [(true, "--system"), (false, "--user")] {
-        if unused.iter().any(|each| each.system == system) {
+        let names = runtimes::placed(shown, system);
+        if !names.is_empty() {
             call.busy(&t("Removing the unused runtimes", &[]));
-            let args = ["uninstall", scope, "--unused", "--assumeyes"];
+            let mut args = vec!["uninstall", scope, "--runtime", "--no-related"];
+            args.push("--assumeyes");
+            args.extend(names);
             job::plain(&json::command(FLATPAK, &args), None)?;
         }
     }
@@ -256,11 +288,15 @@ fn act(call: &Call) -> Result<(), String> {
     if let Some(name) = call.action.strip_prefix(DELETE) {
         return clean::empty_cache(&usage::caches(), &paths::home(), name);
     }
+    let names = call.action.strip_prefix(CLEAN).unwrap_or_default();
+    let names: Vec<String> = names.split_whitespace().map(str::to_string).collect();
     match call.item {
         clean::PACKAGES | clean::JOURNAL | clean::KERNELS => {
-            root::steps(clean::VERB, &[call.item], call.talk)
+            let names = names.iter().map(String::as_str);
+            let args: Vec<&str> = std::iter::once(call.item).chain(names).collect();
+            root::steps(clean::VERB, &args, call.talk)
         }
-        FLATPAK => remove_unused(call),
+        FLATPAK => remove_unused(call, &names),
         TRASH => {
             call.busy(&t("Emptying the trash", &[]));
             clean::empty_trash(&usage::trash())

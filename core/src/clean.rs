@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs::Metadata;
 use std::io;
@@ -19,6 +20,8 @@ pub const WHATS: &str = "packages|journal|kernels";
 pub const PACKAGES: &str = "packages";
 pub const JOURNAL: &str = "journal";
 pub const KERNELS: &str = "kernels";
+pub const NAMES: &str = "linux-[a-z]{1,16}-[0-9][a-z0-9.+~-]{0,100}(?::[a-z0-9]{1,16})?";
+pub const MANY: usize = 64;
 pub const DAYS: u64 = 14;
 const APT: &str = "/var/cache/apt";
 const JOURNALS: &str = "/var/log/journal";
@@ -115,6 +118,18 @@ pub fn kernels_size(names: &[String]) -> u64 {
             .sum::<u64>()
 }
 
+pub fn same(shown: &[String], now: &[String]) -> bool {
+    let sorted = |names: &[String]| names.iter().cloned().collect::<BTreeSet<String>>();
+    !shown.is_empty() && sorted(shown) == sorted(now)
+}
+
+pub fn changed() -> String {
+    t(
+        "This changed since it was shown, so nothing was removed: look again",
+        &[],
+    )
+}
+
 pub fn beyond(names: &[String], removed: &[String]) -> Vec<String> {
     let others = removed.iter().filter(|name| !names.contains(name));
     others.cloned().collect()
@@ -122,23 +137,19 @@ pub fn beyond(names: &[String], removed: &[String]) -> Vec<String> {
 
 type Done = Result<(), Box<dyn Error>>;
 
-fn remove_kernels() -> Done {
+fn remove_kernels(shown: &[String]) -> Done {
     if Path::new(WENT_BACK).exists() {
         let words = "You went back to a restore point, so restart before removing kernels";
         return Err(t(words, &[]).into());
     }
-    let names = old_kernels()?;
-    if names.is_empty() {
-        let words = t("There are no old kernels to remove", &[]);
-        events::send(&Event::new(Kind::Ok, &words));
-        return Ok(());
+    if !same(shown, &old_kernels()?) {
+        return Err(changed().into());
     }
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let names: Vec<&str> = shown.iter().map(String::as_str).collect();
     let run = Run::new().remove(&names);
     let plan = run.simulate()?;
-    let named: Vec<String> = names.iter().map(|name| name.to_string()).collect();
     let more = [
-        beyond(&named, &plan.remove),
+        beyond(shown, &plan.remove),
         plan.install.clone(),
         plan.upgrade.clone(),
     ];
@@ -162,14 +173,18 @@ fn trim_journal() -> Done {
     Ok(())
 }
 
-pub fn as_root(what: &str) -> Done {
+pub fn as_root(what: &str, names: &[String]) -> Done {
+    if (what == KERNELS) == names.is_empty() {
+        let words = "The kernels go by name, and nothing else does";
+        return Err(t(words, &[]).into());
+    }
     let _held = lock::changing("settings")?;
     match what {
         PACKAGES => Ok(Run::new()
             .clean()
             .run(|event| events::send(&event), events::stopped)?),
         JOURNAL => trim_journal(),
-        KERNELS => remove_kernels(),
+        KERNELS => remove_kernels(names),
         _ => Err(t("%s isn't something to clean up", &[&what]).into()),
     }
 }

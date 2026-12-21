@@ -136,8 +136,10 @@ fn main() -> ExitCode {
             "Letting others log in over the network needs an administrator",
         )
         .verb(clean::VERB, clean::WHATS, |call| {
-            clean::as_root(&call.args[0])
+            clean::as_root(&call.args[0], &call.args[1..])
         })
+        .then(clean::NAMES)
+        .takes(1..=1 + clean::MANY)
         .describe(
             "Clean up packages, logs or kernels",
             "Deleting what the system keeps needs an administrator",

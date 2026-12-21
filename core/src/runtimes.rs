@@ -12,6 +12,8 @@ const ACTIVE: &str = "active";
 const EXTENSION: &str = "Extension ";
 const MOST: u64 = 1 << 20;
 const SHARED: u64 = 2;
+const SYSTEM: &str = "system:";
+const USER: &str = "user:";
 
 type Groups = BTreeMap<String, BTreeMap<String, String>>;
 
@@ -57,6 +59,11 @@ fn names(folder: &Path) -> Vec<String> {
 impl Ref {
     fn name(&self) -> String {
         format!("{}/{}/{}/{}", self.kind, self.id, self.arch, self.branch)
+    }
+
+    pub fn whole(&self) -> String {
+        let place = if self.system { SYSTEM } else { USER };
+        format!("{place}{}", self.name())
     }
 
     fn value(&self, group: &str, key: &str) -> &str {
@@ -173,6 +180,12 @@ pub fn unused(refs: &[Ref], pinned: &[String]) -> Vec<Ref> {
     }
     let left = refs.iter().zip(used).filter(|(_, used)| !used);
     left.map(|(each, _)| each.clone()).collect()
+}
+
+pub fn placed(names: &[String], system: bool) -> Vec<&str> {
+    let place = if system { SYSTEM } else { USER };
+    let ours = names.iter().filter_map(|name| name.strip_prefix(place));
+    ours.collect()
 }
 
 pub fn size(refs: &[Ref]) -> u64 {
