@@ -1,8 +1,9 @@
 use std::collections::BTreeSet;
 use std::error::Error;
-use std::fs::Metadata;
+use std::fs::{File, Metadata, OpenOptions};
 use std::io;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -189,72 +190,90 @@ pub fn as_root(what: &str, names: &[String]) -> Done {
     }
 }
 
-fn open_up(folder: &Path) {
-    let Ok(info) = folder.symlink_metadata() else {
-        return;
-    };
-    let mode = info.permissions().mode();
-    if info.is_dir() && mode & OPEN != OPEN {
-        let _ = std::fs::set_permissions(folder, PermissionsExt::from_mode(mode | OPEN));
+fn hold(folder: &Path, links: i32) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH | libc::O_DIRECTORY | links)
+        .open(folder)
+}
+
+fn within(held: &File) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", held.as_raw_fd()))
+}
+
+fn open_up(held: &File) {
+    let mode = held.metadata().map(|info| info.permissions().mode());
+    if let Some(mode) = mode.ok().filter(|mode| mode & OPEN != OPEN) {
+        let _ = std::fs::set_permissions(within(held), PermissionsExt::from_mode(mode | OPEN));
     }
 }
 
-fn removed(path: &Path, device: u64, problems: &mut Vec<String>) {
-    let mut failed = |error: io::Error| {
-        problems.push(t("%s stays: %s", &[&path.display(), &error]));
-    };
-    let info = match path.symlink_metadata() {
-        Ok(info) => info,
+fn stays(shown: &Path, error: &io::Error) -> String {
+    t("%s stays: %s", &[&shown.display(), error])
+}
+
+fn another_disk(shown: &Path) -> String {
+    let words = "%s stays: another disk is mounted there";
+    t(words, &[&shown.display()])
+}
+
+fn removed(path: &Path, shown: &Path, device: u64, problems: &mut Vec<String>) {
+    let folder = match path.symlink_metadata() {
+        Ok(info) if info.is_dir() => hold(path, libc::O_NOFOLLOW),
+        Ok(_) => {
+            let done = std::fs::remove_file(path);
+            return problems.extend(done.err().map(|error| stays(shown, &error)));
+        }
         Err(error) if error.kind() == io::ErrorKind::NotFound => return,
-        Err(error) => return failed(error),
+        Err(error) => Err(error),
     };
-    if !info.is_dir() {
-        if let Err(error) = std::fs::remove_file(path) {
-            failed(error);
-        }
-        return;
-    }
-    if info.dev() != device {
-        let words = "%s stays: another disk is mounted there";
-        problems.push(t(words, &[&path.display()]));
-        return;
-    }
-    open_up(path);
+    let held = folder.and_then(|held| Ok((held.metadata()?.dev(), held)));
+    let held = match held {
+        Ok((own, held)) if own == device => held,
+        Ok(_) => return problems.push(another_disk(shown)),
+        Err(error) => return problems.push(stays(shown, &error)),
+    };
     let before = problems.len();
-    empty(path, device, problems);
+    empty(&held, shown, device, problems);
     if problems.len() == before {
-        if let Err(error) = std::fs::remove_dir(path) {
-            problems.push(t("%s stays: %s", &[&path.display(), &error]));
-        }
+        let done = std::fs::remove_dir(path);
+        problems.extend(done.err().map(|error| stays(shown, &error)));
     }
 }
 
-fn empty(folder: &Path, device: u64, problems: &mut Vec<String>) {
-    match std::fs::read_dir(folder) {
+fn empty(held: &File, shown: &Path, device: u64, problems: &mut Vec<String>) {
+    open_up(held);
+    match std::fs::read_dir(within(held)) {
         Ok(entries) => {
             for entry in entries.flatten() {
-                removed(&entry.path(), device, problems);
+                let shown = shown.join(entry.file_name());
+                removed(&entry.path(), &shown, device, problems);
             }
         }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => problems.push(t("%s stays: %s", &[&folder.display(), &error])),
+        Err(error) => problems.push(stays(shown, &error)),
     }
 }
 
-pub fn emptied(folder: &Path) -> Vec<String> {
+fn emptied_at(folder: &Path, shown: &Path) -> Vec<String> {
     let info = match folder.symlink_metadata() {
         Ok(info) => info,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Vec::new(),
-        Err(error) => return vec![t("%s stays: %s", &[&folder.display(), &error])],
+        Err(error) => return vec![stays(shown, &error)],
     };
     if !info.is_dir() {
         let words = "%s stays: it's a link, not a folder of its own";
-        return vec![t(words, &[&folder.display()])];
+        return vec![t(words, &[&shown.display()])];
     }
     let mut problems = Vec::new();
-    open_up(folder);
-    empty(folder, info.dev(), &mut problems);
+    match hold(folder, libc::O_NOFOLLOW) {
+        Ok(held) => empty(&held, shown, info.dev(), &mut problems),
+        Err(error) => problems.push(stays(shown, &error)),
+    }
     problems
+}
+
+pub fn emptied(folder: &Path) -> Vec<String> {
+    emptied_at(folder, folder)
 }
 
 pub fn said(problems: Vec<String>) -> Result<(), String> {
@@ -292,22 +311,21 @@ pub fn caches_ok(caches: &Path, home: &Path) -> bool {
 
 pub fn empty_cache(caches: &Path, home: &Path, name: &str) -> Result<(), String> {
     let plain = !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\0']);
-    if !plain || !caches_ok(caches, home) {
-        return Err(t("%s isn't a cache of yours", &[&name]));
-    }
-    let path = caches.join(name);
+    let held = hold(caches, 0).ok().filter(|_| plain);
+    let held = held.filter(|held| caches_ok(caches, home) && caches_ok(&within(held), home));
+    let held = held.ok_or_else(|| t("%s isn't a cache of yours", &[&name]))?;
+    let (path, shown) = (within(&held).join(name), caches.join(name));
     let info = path.symlink_metadata();
-    let info = info.map_err(|_| t("%s isn't there any more", &[&path.display()]))?;
+    let info = info.map_err(|_| t("%s isn't there any more", &[&shown.display()]))?;
     if info.is_dir() {
-        if caches.metadata().is_ok_and(|own| own.dev() != info.dev()) {
-            let words = "%s stays: another disk is mounted there";
-            return Err(t(words, &[&path.display()]));
+        if held.metadata().is_ok_and(|own| own.dev() != info.dev()) {
+            return Err(another_disk(&shown));
         }
-        said(emptied(&path))?;
+        said(emptied_at(&path, &shown))?;
     }
     let done = match info.is_dir() {
         true => std::fs::remove_dir(&path),
         false => std::fs::remove_file(&path),
     };
-    done.map_err(|error| t("%s stays: %s", &[&path.display(), &error]))
+    done.map_err(|error| stays(&shown, &error))
 }
