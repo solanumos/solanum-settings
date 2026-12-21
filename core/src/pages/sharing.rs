@@ -14,6 +14,8 @@ use crate::question::Asks;
 use crate::{device, media, root, sharing, ssh_server, words};
 
 const SOFTWARE: &str = "solanum-software";
+const CASTER: &str = "gnome-network-displays";
+const RECEIVER: &str = "uxplay";
 const MOST: u64 = 1 << 20;
 
 const fn row(
@@ -60,6 +62,18 @@ pub const ROWS: &[Own] = &[
         || offered(media::here()),
         nothing,
         |_| add("packages", "rygel"),
+    ),
+    row(
+        "sharing.cast-add",
+        || offered(on_path(CASTER)),
+        nothing,
+        |_| add("apps", "networkdisplays"),
+    ),
+    row(
+        "sharing.receive-add",
+        || offered(on_path(RECEIVER)),
+        nothing,
+        |_| add("apps", RECEIVER),
     ),
 ];
 

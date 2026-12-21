@@ -97,3 +97,47 @@ label = "A password or a key"
 [[row.choice]]
 value = "keys"
 label = "A key alone"
+
+[[row]]
+name = "sharing.cast"
+page = "sharing"
+section = "Screens"
+label = "Cast this screen"
+help = "To a TV or a display that takes Miracast or Chromecast; it asks which screen or window to show"
+keywords = ["cast", "tv", "miracast", "chromecast", "wireless display", "mirror"]
+kind = "button"
+needs = ["/usr/bin/gnome-network-displays"]
+run = ["gnome-network-displays"]
+
+[[row]]
+name = "sharing.cast-add"
+page = "sharing"
+section = "Screens"
+label = "Cast this screen"
+help = "To a TV or a display that takes Miracast or Chromecast; it needs Network Displays, from Debian"
+keywords = ["cast", "tv", "miracast", "chromecast", "wireless display", "mirror"]
+kind = "button"
+press = "Add it"
+own = true
+
+[[row]]
+name = "sharing.receive"
+page = "sharing"
+section = "Screens"
+label = "Show an iPhone's screen here"
+help = "An iPhone, an iPad or a Mac on a network you trust mirrors its screen or plays its sound here, over AirPlay, until you turn this off or log out"
+keywords = ["airplay", "iphone", "ipad", "mac", "mirror", "uxplay", "receiver"]
+kind = "toggle"
+program = "uxplay"
+start = ["uxplay", "-p"]
+
+[[row]]
+name = "sharing.receive-add"
+page = "sharing"
+section = "Screens"
+label = "Show an iPhone's screen here"
+help = "An iPhone's, an iPad's or a Mac's, over AirPlay; it needs UxPlay, from Debian"
+keywords = ["airplay", "iphone", "ipad", "mac", "mirror", "uxplay", "receiver"]
+kind = "button"
+press = "Add UxPlay"
+own = true
