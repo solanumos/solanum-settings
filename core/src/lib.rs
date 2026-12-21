@@ -21,6 +21,7 @@ pub mod drives;
 mod dunst;
 mod entries;
 pub mod firewall;
+pub mod fresh;
 mod here;
 pub mod job;
 mod json;

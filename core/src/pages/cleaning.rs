@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use solanum_common::paths;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::fresh::Fresh;
 use crate::here::on_path;
 use crate::job::{self, Call};
 use crate::json;
@@ -130,14 +130,14 @@ pub const LISTS: &[Live] = &[Live {
     inside: Some(within),
     act: |call| {
         let done = act(call);
-        FOUND.lock().unwrap_or_else(PoisonError::into_inner).take();
+        FOUND.forget();
         done
     },
 }];
 
 type Seen = Vec<(&'static Kind, Found)>;
 
-static FOUND: Mutex<Option<(Instant, Seen)>> = Mutex::new(None);
+static FOUND: Fresh<Seen> = Fresh::new();
 
 fn unused() -> Vec<Ref> {
     let [system, yours] = usage::flatpaks();
@@ -173,23 +173,19 @@ fn kept_by_apps() -> Vec<(String, u64)> {
 }
 
 fn found() -> Seen {
-    let mut kept = FOUND.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((_, seen)) = kept.as_ref().filter(|(at, _)| at.elapsed() < KEPT) {
-        return seen.clone();
-    }
-    let here = KINDS.iter().filter(|kind| (kind.here)());
-    let seen: Seen = thread::scope(|scope| {
-        let looking: Vec<_> = here
-            .map(|kind| (kind, scope.spawn(|| (kind.find)())))
-            .collect();
-        let done = looking.into_iter().map(|(kind, look)| {
-            let failed = || Err(t("It can't be measured", &[]));
-            (kind, look.join().unwrap_or_else(|_| failed()))
-        });
-        done.collect()
-    });
-    *kept = Some((Instant::now(), seen.clone()));
-    seen
+    FOUND.get(KEPT, || {
+        let here = KINDS.iter().filter(|kind| (kind.here)());
+        thread::scope(|scope| {
+            let looking: Vec<_> = here
+                .map(|kind| (kind, scope.spawn(|| (kind.find)())))
+                .collect();
+            let done = looking.into_iter().map(|(kind, look)| {
+                let failed = || Err(t("It can't be measured", &[]));
+                (kind, look.join().unwrap_or_else(|_| failed()))
+            });
+            done.collect()
+        })
+    })
 }
 
 fn item(kind: &Kind, found: &Found) -> Item {
