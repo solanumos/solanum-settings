@@ -9,6 +9,8 @@ ConditionPathExists=/etc/samba/solanum.conf
 Type=notify
 ExecStart=/usr/sbin/smbd --foreground --no-process-group --configfile=/etc/samba/solanum.conf
 ExecReload=/bin/kill -HUP $MAINPID
+RuntimeDirectory=samba
+RuntimeDirectoryPreserve=yes
 LimitNOFILE=16384
 Restart=on-failure
 
