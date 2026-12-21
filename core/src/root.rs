@@ -1,8 +1,9 @@
-use solanum_common::events::Kind;
+use solanum_common::events::{Events, Kind};
 use solanum_common::privilege;
 use solanum_common::words::t;
 
-use crate::{battery, computer, job, xkb};
+use crate::job::{self, Talk};
+use crate::{battery, computer, xkb};
 
 pub const HELPER: &str = "settings";
 pub const KEYBOARD: &str = "keyboard";
@@ -45,11 +46,19 @@ pub fn set(verb: &str, value: &str) -> Result<(), String> {
     }
 }
 
-pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {
-    let mut events = privilege::root(HELPER)
-        .verb(verb, args)
+fn start(verb: &str, args: &[&str]) -> Result<Events, String> {
+    let helper = privilege::root(HELPER).verb(verb, args);
+    helper
         .run()
-        .map_err(|error| t("settings-helper didn't start: %s", &[&error]))?;
+        .map_err(|error| t("settings-helper didn't start: %s", &[&error]))
+}
+
+pub fn steps(verb: &str, args: &[&str], talk: &Talk) -> Result<(), String> {
+    job::follow(start(verb, args)?, talk)
+}
+
+pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {
+    let mut events = start(verb, args)?;
     let mut said = Vec::new();
     for event in events.by_ref() {
         if event.kind == Kind::Fail {

@@ -103,8 +103,12 @@ pub(crate) fn ended(ending: &Ending) -> String {
 
 pub fn steps(command: &[String], talk: &Talk) -> Result<(), String> {
     let args: Vec<&str> = command[1..].iter().map(String::as_str).collect();
-    let mut events = Events::spawn(&command[0], &args, LONGEST)
+    let events = Events::spawn(&command[0], &args, LONGEST)
         .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))?;
+    follow(events, talk)
+}
+
+pub fn follow(mut events: Events, talk: &Talk) -> Result<(), String> {
     let (mut stopping, mut failed, mut last) = (false, None, None);
     while !events.ended() {
         if !stopping && (talk.stopped)() {
