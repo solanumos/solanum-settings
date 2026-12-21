@@ -72,6 +72,7 @@ pub mod steps;
 mod strong;
 pub mod sudo_minutes;
 pub mod swap;
+pub mod tailscale;
 mod themes;
 pub mod time_servers;
 mod tones;

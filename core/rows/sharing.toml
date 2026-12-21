@@ -141,3 +141,24 @@ keywords = ["airplay", "iphone", "ipad", "mac", "mirror", "uxplay", "receiver"]
 kind = "button"
 press = "Add UxPlay"
 own = true
+
+[[list]]
+name = "sharing.tailscale"
+page = "sharing"
+section = "From anywhere"
+label = "Tailscale"
+help = "Your own devices reach this computer wherever they are; connecting needs an administrator"
+keywords = ["tailscale", "vpn", "mesh", "tailnet", "remote", "wireguard"]
+every = 5
+own = true
+
+[[row]]
+name = "sharing.tailscale-add"
+page = "sharing"
+section = "From anywhere"
+label = "Reach this computer from anywhere"
+help = "With Tailscale, a private network between your own devices, from its maker's repository; it needs an account there"
+keywords = ["tailscale", "vpn", "mesh", "tailnet", "remote", "wireguard"]
+kind = "button"
+press = "Add Tailscale"
+own = true

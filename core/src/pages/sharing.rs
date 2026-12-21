@@ -7,15 +7,20 @@ use solanum_common::words::t;
 
 use crate::folders::{self, Share, shares_in};
 use crate::here::on_path;
-use crate::job::Call;
+use crate::job::{self, Call};
+use crate::json;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
+use crate::tailscale::{self, State};
 use crate::{device, media, root, sharing, ssh_server, words};
 
 const SOFTWARE: &str = "solanum-software";
+const TERMINAL: &str = "solanum-terminal";
 const CASTER: &str = "gnome-network-displays";
 const RECEIVER: &str = "uxplay";
+const PKEXEC: &str = "pkexec";
+const TAILSCALE: &str = "/usr/bin/tailscale";
 const MOST: u64 = 1 << 20;
 
 const fn row(
@@ -75,15 +80,30 @@ pub const ROWS: &[Own] = &[
         nothing,
         |_| add("apps", RECEIVER),
     ),
+    row(
+        "sharing.tailscale-add",
+        || offered(on_path(tailscale::PROGRAM)),
+        nothing,
+        |_| add("apps", tailscale::PROGRAM),
+    ),
 ];
 
-pub const LISTS: &[Live] = &[Live {
-    name: "sharing.folders",
-    here: || Path::new(folders::PROGRAM).exists(),
-    read: shared,
-    inside: None,
-    act: folders_act,
-}];
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "sharing.folders",
+        here: || Path::new(folders::PROGRAM).exists(),
+        read: shared,
+        inside: None,
+        act: folders_act,
+    },
+    Live {
+        name: "sharing.tailscale",
+        here: || on_path(tailscale::PROGRAM),
+        read: || Ok(vec![tailnet(&tailscale::now()?)]),
+        inside: None,
+        act: tailscale_act,
+    },
+];
 
 fn offered(there: bool) -> bool {
     !there && on_path(SOFTWARE)
@@ -147,4 +167,32 @@ fn folders_act(call: &Call) -> Result<(), String> {
         folders::REMOVE => root::run(folders::VERB, &[folders::REMOVE, call.item]),
         _ => root::steps(folders::VERB, &[folders::PASSWORD], call.talk),
     }
+}
+
+fn tailnet(now: &tailscale::Tailscale) -> Item {
+    let place = [now.name.as_str(), now.address.as_str()];
+    let place: Vec<&str> = place.into_iter().filter(|word| !word.is_empty()).collect();
+    let label = t("This computer", &[]);
+    let (value, action) = match now.state {
+        State::On => ("Connected", Some(("down", "Disconnect"))),
+        State::Off => ("Disconnected", Some(("up", "Connect"))),
+        State::LoggedOut => ("Not signed in", Some(("login", "Sign in"))),
+        State::Starting => ("Connecting", None),
+    };
+    let item = Item::new("this", &label)
+        .detail(&place.join(", "))
+        .value(&t(value, &[]));
+    match action {
+        Some((name, label)) => item.does(Action::new(name, &t(label, &[]))),
+        None => item,
+    }
+}
+
+fn tailscale_act(call: &Call) -> Result<(), String> {
+    if call.action == "login" {
+        return run::detach(TERMINAL, &[PKEXEC, TAILSCALE, "up"])
+            .map_err(|error| t("%s didn't start: %s", &[&TERMINAL, &error]));
+    }
+    let word = if call.action == "up" { "up" } else { "down" };
+    job::plain(&json::command(PKEXEC, &[TAILSCALE, word]), None)
 }
