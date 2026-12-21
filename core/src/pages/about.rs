@@ -8,12 +8,14 @@ use crate::here::on_path;
 use crate::list::{Action, Item};
 use crate::own::Live;
 use crate::parts::read;
-use crate::shipped::{self, Package};
+use crate::shipped::{self, Package, Work};
 
 const DEBIAN: &str = "/etc/debian_version";
 const KERNEL: &str = "/proc/sys/kernel/osrelease";
 const COPIER: &str = "wl-copy";
+const BUILT: &str = "built";
 const LICENSE: &str = "license ";
+const CREDITS: &str = "credits ";
 const DPKG: &str = "dpkg-query";
 
 pub const LISTS: &[Live] = &[
@@ -29,6 +31,19 @@ pub const LISTS: &[Live] = &[
         here: || on_path(DPKG),
         read: || Ok(shipped::packages()?.iter().map(package).collect()),
         inside: None,
+        act: |call| open(call.action),
+    },
+    Live {
+        name: "about.credits",
+        here: || on_path(DPKG),
+        read: credits,
+        inside: Some(|id| match id {
+            BUILT => Ok(shipped::built_on()?
+                .iter()
+                .map(|name| program(name))
+                .collect()),
+            other => Err(t("%s has nothing inside", &[&other])),
+        }),
         act: |call| open(call.action),
     },
 ];
@@ -72,8 +87,58 @@ fn package(package: &Package) -> Item {
     }
 }
 
+fn program(name: &str) -> Item {
+    let license = shipped::license(name);
+    let item = Item::new(name, name);
+    match shipped::copyright(name) {
+        Some(_) if license.is_empty() => item.value(&t("In its file", &[])).does(licence(name)),
+        Some(_) => item.value(&license).does(licence(name)),
+        None => item,
+    }
+}
+
+fn work(package: &str, at: usize, work: &Work) -> Item {
+    Item::new(&format!("{package} {at}"), &work.holder)
+        .detail(&work.what)
+        .value(&work.license)
+        .does(licence(package))
+}
+
+fn credits() -> Result<Vec<Item>, String> {
+    let own = Item::new("solanum", &t("Solanum, made by Ahmad", &[]));
+    let mut items = vec![own.value("GPL-3.0")];
+    for (package, works) in shipped::works()? {
+        let each = works.iter().enumerate();
+        for item in each.map(|(at, each)| work(&package, at, each)) {
+            let same = |other: &Item| other.label == item.label && other.detail == item.detail;
+            if !items.iter().any(same) {
+                items.push(item);
+            }
+        }
+    }
+    for package in shipped::packages()? {
+        if shipped::credits(&package.name).is_some() {
+            let label = t("More credits, from %s", &[&package.name]);
+            let open = Action::new(&format!("{CREDITS}{}", package.name), &t("Open", &[]));
+            items.push(Item::new(&format!("{} more", package.name), &label).does(open));
+        }
+    }
+    let count = shipped::built_on()?.len();
+    let built = Item::new(BUILT, &t("The programs Solanum is built on", &[]));
+    let words = "%d of them, each with its licence";
+    items.push(
+        built
+            .detail(&t(words, &[&count]))
+            .does(Action::inside(&t("Show", &[]))),
+    );
+    Ok(items)
+}
+
 fn file(action: &str) -> Option<PathBuf> {
-    shipped::copyright(action.strip_prefix(LICENSE)?)
+    if let Some(name) = action.strip_prefix(LICENSE) {
+        return shipped::copyright(name);
+    }
+    shipped::credits(action.strip_prefix(CREDITS)?).filter(|path| path.is_file())
 }
 
 fn open(action: &str) -> Result<(), String> {

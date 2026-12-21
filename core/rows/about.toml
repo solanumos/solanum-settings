@@ -43,3 +43,12 @@ keywords = ["welcome", "first start", "tour", "guide", "help"]
 kind = "button"
 needs = ["/usr/bin/solanum-welcome"]
 run = ["solanum-welcome"]
+
+[[list]]
+name = "about.credits"
+page = "about"
+section = "Credits"
+label = "Who made it"
+help = "Solanum, the work it includes, and the programs it's built on"
+keywords = ["credits", "licences", "licenses", "authors", "open source", "copyright"]
+own = true
