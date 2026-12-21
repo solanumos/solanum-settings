@@ -10,4 +10,5 @@ solanum-common = { workspace = true, features = ["bus"] }
 libc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tar.workspace = true
 toml.workspace = true

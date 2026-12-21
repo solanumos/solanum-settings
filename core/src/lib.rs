@@ -4,6 +4,7 @@ mod apps;
 mod audio;
 pub mod battery;
 mod buses;
+pub mod carry;
 mod check;
 pub mod chords;
 pub mod clean;

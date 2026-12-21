@@ -45,6 +45,32 @@ needs = ["/usr/bin/solanum-welcome"]
 run = ["solanum-welcome"]
 
 [[list]]
+name = "about.settings"
+page = "about"
+section = "Your settings"
+label = "Your settings, in one file"
+help = "Everything of yours in ~/.config/solanum, with the theme and the fonts, to keep or to take to another computer; passwords and keys stay out"
+keywords = ["export", "import", "save", "load", "backup", "move", "another computer", "dotfiles"]
+own = true
+
+[[list.action]]
+name = "save"
+label = "Save"
+whole = true
+asks = "folder"
+question = "Which folder does the file go in?"
+events = true
+
+[[list.action]]
+name = "load"
+label = "Load from a file"
+whole = true
+asks = "file"
+question = "Which file has your settings?"
+files = ["*.tar"]
+events = true
+
+[[list]]
 name = "about.credits"
 page = "about"
 section = "Credits"

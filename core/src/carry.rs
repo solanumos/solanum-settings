@@ -1,0 +1,340 @@
+use std::collections::BTreeMap;
+use std::fs::{DirBuilder, File, OpenOptions};
+use std::io;
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use solanum_common::events::{Event, Kind};
+use solanum_common::words::t;
+use solanum_common::{fs, log};
+
+use crate::clock;
+use crate::job::Call;
+
+pub mod find;
+mod live;
+pub mod pack;
+pub mod place;
+
+use find::Found;
+use pack::{About, Carried};
+use place::{Places, Plan, Step};
+
+const OWN: &str = ".config/solanum";
+const RESET: &str = ".local/share/solanum/reset";
+const RESETTER: &str = "solanum-reset";
+const RECORD: &str = "record.json";
+const LOCK: &str = ".lock";
+const NEXT: &str = "next";
+const HOME: &str = "home";
+const TRIES: u32 = 100;
+const NAMED: usize = 12;
+const DESKTOP: [&str; 2] = ["sway", "env.d"];
+
+type Look = BTreeMap<String, String>;
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+pub struct Record {
+    pub at: i64,
+    pub tools: Vec<String>,
+    pub moved: Vec<String>,
+    pub units: Vec<String>,
+    pub theme: String,
+    pub settings: Vec<[String; 3]>,
+    pub replaced: bool,
+}
+
+pub struct Kept {
+    pub folder: PathBuf,
+    _lock: File,
+}
+
+fn failed(folder: &Path) -> impl Fn(io::Error) -> String {
+    move |error| t("%s can't be written: %s", &[&folder.display(), &error])
+}
+
+fn yours(folder: &Path) -> io::Result<()> {
+    DirBuilder::new().recursive(true).mode(0o700).create(folder)
+}
+
+fn stamp(at: i64) -> String {
+    let parts = clock::local(at);
+    format!(
+        "{:04}-{:02}-{:02}-{:02}{:02}{:02}",
+        parts.tm_year + 1900,
+        parts.tm_mon + 1,
+        parts.tm_mday,
+        parts.tm_hour,
+        parts.tm_min,
+        parts.tm_sec
+    )
+}
+
+impl Kept {
+    pub fn start(home: &Path, at: i64) -> Result<Kept, String> {
+        let reset = home.join(RESET);
+        let lock = yours(&reset).and_then(|()| {
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .mode(0o600)
+                .open(reset.join(LOCK))
+        });
+        let lock = lock.map_err(failed(&reset))?;
+        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            return Err(t("A reset is running, so nothing changed", &[]));
+        }
+        for copy in 1..=TRIES {
+            let name = match copy {
+                1 => stamp(at),
+                _ => format!("{}-{copy}", stamp(at)),
+            };
+            let folder = reset.join(name);
+            match DirBuilder::new().mode(0o700).create(&folder) {
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                done => done.map_err(failed(&folder))?,
+            }
+            let _lock = lock;
+            return Ok(Kept { folder, _lock });
+        }
+        Err(t("%s is full", &[&reset.display()]))
+    }
+
+    pub fn next(&self) -> PathBuf {
+        self.folder.join(NEXT)
+    }
+
+    pub fn aside(&self) -> PathBuf {
+        self.folder.join(HOME).join(OWN)
+    }
+
+    pub fn note(&self, record: &Record) -> Result<(), String> {
+        let path = self.folder.join(RECORD);
+        let text = serde_json::to_vec_pretty(record).map_err(|error| error.to_string())?;
+        fs::install(&path, &text, 0o600).map_err(failed(&path))
+    }
+
+    fn failed(&self, why: String) -> String {
+        if !holds(&self.folder.join(HOME)) {
+            self.forget();
+            return why;
+        }
+        let words = "%s; what was yours is in %s";
+        t(words, &[&why, &self.folder.display()])
+    }
+
+    pub fn forget(&self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.folder) {
+            log::warn(format_args!("{} stays: {error}", self.folder.display()));
+        }
+    }
+}
+
+pub fn holds(folder: &Path) -> bool {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    entries.into_iter().any(|entry| {
+        let folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        !folder || holds(&entry.path())
+    })
+}
+
+pub fn root(home: &Path) -> Result<PathBuf, String> {
+    let root = home.join(OWN);
+    let linked = |path: &&Path| {
+        let info = path.symlink_metadata();
+        info.is_ok_and(|info| info.file_type().is_symlink())
+    };
+    let config = home.join(".config");
+    match [root.as_path(), config.as_path()]
+        .iter()
+        .find(|path| linked(path))
+    {
+        Some(link) => {
+            let words = "%s is a link, and settings are loaded only into a folder of its own";
+            Err(t(words, &[&link.display()]))
+        }
+        None => Ok(root),
+    }
+}
+
+pub fn tools(plan: &Plan) -> Vec<String> {
+    let tool = |top: &str| match DESKTOP.contains(&top) {
+        true => "desktop".to_string(),
+        false => top.to_string(),
+    };
+    let mut tools: Vec<String> = plan.tops().into_iter().map(tool).collect();
+    tools.sort();
+    tools.dedup();
+    tools
+}
+
+pub fn put_in(kept: &Kept, root: &Path, steps: &[Step], record: &Record) -> Result<(), String> {
+    let moved = steps.iter().filter(|step| step.old || step.whole);
+    let record = Record {
+        moved: moved.map(|step| format!("{OWN}/{}", step.path)).collect(),
+        ..record.clone()
+    };
+    let places = Places {
+        root: root.to_path_buf(),
+        staged: kept.next(),
+        aside: kept.aside(),
+    };
+    std::fs::create_dir_all(root).map_err(failed(root))?;
+    kept.note(&record)?;
+    places.apply(steps)
+}
+
+fn named(words: &str, paths: &[String]) -> Option<String> {
+    let shown: Vec<&str> = paths.iter().take(NAMED).map(String::as_str).collect();
+    let more = paths.len().saturating_sub(NAMED);
+    let shown = match more {
+        0 => shown.join(", "),
+        more => t("%s and %d more", &[&shown.join(", "), &more]),
+    };
+    (!paths.is_empty()).then(|| t(words, &[&paths.len(), &shown]))
+}
+
+fn say(call: &Call, kind: Kind, words: &str) {
+    (call.talk.say)(Event::new(kind, words));
+}
+
+fn told(call: &Call, plan: &Plan, about: &About, here: &Found, theme: bool) {
+    let when = t("Saved on %s", &[&clock::when(about.at)]);
+    let from = [about.system.as_str(), when.as_str()];
+    let from: Vec<&str> = from.into_iter().filter(|word| !word.is_empty()).collect();
+    let mut lines = vec![from.join(", ")];
+    lines.extend(named("%d change: %s", &plan.changed));
+    lines.extend(named("%d are new: %s", &plan.new));
+    lines.extend(named(
+        "%d aren't in it, so they're put aside: %s",
+        &plan.aside,
+    ));
+    let left: Vec<String> = here.left.iter().cloned().collect();
+    lines.extend(named("%d stay as they are: %s", &left));
+    if theme {
+        lines.push(t("The theme becomes %s", &[&about.theme]));
+    }
+    say(call, Kind::Text, &lines.join("\n"));
+}
+
+pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
+    call.busy(&t("Gathering your settings", &[]));
+    let root = home.join(OWN);
+    let found = find::found(&root, &find::stays());
+    let at = clock::now();
+    let about = About {
+        at,
+        ..live::about()
+    };
+    let to = free(to, at)?;
+    pack::write(&root, &found, &about, &to)?;
+    let left: Vec<String> = found.left.into_iter().collect();
+    let words = "%d were left out, as they may hold a password or a key, or can't be read: %s";
+    if let Some(words) = named(words, &left) {
+        say(call, Kind::Text, &words);
+    }
+    let words = t("Your settings are in %s", &[&to.display()]);
+    say(call, Kind::Ok, &words);
+    Ok(())
+}
+
+fn free(to: &Path, at: i64) -> Result<PathBuf, String> {
+    if !to.is_dir() {
+        return match to.symlink_metadata().is_ok() {
+            true => Err(t("%s is there already", &[&to.display()])),
+            false => Ok(to.to_path_buf()),
+        };
+    }
+    let day = stamp(at).chars().take(10).collect::<String>();
+    let name = |copy: u32| match copy {
+        1 => format!("solanum-settings-{day}.tar"),
+        _ => format!("solanum-settings-{day}-{copy}.tar"),
+    };
+    let mut paths = (1..=TRIES).map(|copy| to.join(name(copy)));
+    let free = paths.find(|path| path.symlink_metadata().is_err());
+    free.ok_or_else(|| t("%s is full", &[&to.display()]))
+}
+
+struct Loading {
+    root: PathBuf,
+    here: Found,
+    carried: Carried,
+    plan: Plan,
+    kept: Kept,
+    before: About,
+}
+
+impl Loading {
+    fn begin(home: &Path, from: &Path) -> Result<Loading, String> {
+        let root = root(home)?;
+        let stays = find::stays();
+        let kept = Kept::start(home, clock::now())?;
+        let staged = kept.next();
+        let read = pack::read(from, &staged, &stays);
+        let carried = read.inspect_err(|_| kept.forget())?;
+        let here = find::found(&root, &stays);
+        Ok(Loading {
+            plan: place::plan(&root, &here, &staged, &carried),
+            before: live::about(),
+            root,
+            here,
+            carried,
+            kept,
+        })
+    }
+
+    fn agreed(&self, call: &Call) -> bool {
+        let theme = live::changes_theme(&self.before, &self.carried.about);
+        told(call, &self.plan, &self.carried.about, &self.here, theme);
+        let question = "Load these settings? What's yours now is put aside first";
+        call.pick(&t(question, &[]), &[("load", "Load")]).is_some()
+    }
+
+    fn finish(&self, call: &Call) -> Result<(), String> {
+        call.busy(&t("Putting them in place", &[]));
+        let steps = self.plan.steps(&self.here, &self.carried);
+        let tools = tools(&self.plan);
+        let record = Record {
+            at: clock::now(),
+            tools: tools.clone(),
+            theme: self.before.theme.clone(),
+            settings: live::settings(),
+            ..Record::default()
+        };
+        put_in(&self.kept, &self.root, &steps, &record)?;
+        let problems = live::follow(&self.before, &self.carried.about, &tools);
+        for problem in &problems {
+            say(call, Kind::Warn, problem);
+        }
+        Ok(())
+    }
+}
+
+pub fn load(call: &Call, home: &Path, from: &Path) -> Result<(), String> {
+    call.busy(&t("Reading %s", &[&from.display()]));
+    let loading = Loading::begin(home, from)?;
+    let about = &loading.carried.about;
+    if loading.plan.empty() && !live::changes(&loading.before, about) {
+        loading.kept.forget();
+        let words = "Nothing to change: your settings are the file's already";
+        say(call, Kind::Ok, &t(words, &[]));
+        return Ok(());
+    }
+    if !loading.agreed(call) {
+        loading.kept.forget();
+        say(call, Kind::Skip, &t("Nothing changed", &[]));
+        return Ok(());
+    }
+    if let Err(why) = loading.finish(call) {
+        return Err(loading.kept.failed(why));
+    }
+    let _ = std::fs::remove_dir_all(loading.kept.next());
+    let words = match crate::here::on_path(RESETTER) {
+        true => "Your settings are loaded; the ones from before are a click away, under Reset",
+        false => "Your settings are loaded; the ones from before are in %s",
+    };
+    say(call, Kind::Ok, &t(words, &[&loading.kept.folder.display()]));
+    Ok(())
+}

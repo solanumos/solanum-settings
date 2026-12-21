@@ -1,14 +1,16 @@
 use std::path::{Path, PathBuf};
 
-use solanum_common::run;
 use solanum_common::words::t;
+use solanum_common::{paths, run};
 
 use super::home;
 use crate::here::on_path;
+use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::Live;
 use crate::parts::read;
 use crate::shipped::{self, Package, Work};
+use crate::{carry, words};
 
 const DEBIAN: &str = "/etc/debian_version";
 const KERNEL: &str = "/proc/sys/kernel/osrelease";
@@ -45,6 +47,20 @@ pub const LISTS: &[Live] = &[
             other => Err(t("%s has nothing inside", &[&other])),
         }),
         act: |call| open(call.action),
+    },
+    Live {
+        name: "about.settings",
+        here: || true,
+        read: || Ok(Vec::new()),
+        inside: None,
+        act: |call: &Call| {
+            let path = words::unfolded(call.text.trim());
+            let path = Path::new(&path);
+            match call.action {
+                "save" => carry::save(call, &paths::home(), path),
+                _ => carry::load(call, &paths::home(), path),
+            }
+        },
     },
 ];
 
