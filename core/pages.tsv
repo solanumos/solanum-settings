@@ -30,6 +30,6 @@ restore	Restore points	System	The restore points, what changed since each, going
 backups	Backups	System	File history, the backup disk and its password
 check	Check	System	The system check, its safe fixes, and the report you can send
 storage	Storage	System	What uses the disk, cleaning up, drives, swap and zram
-startup	Startup and boot	System	The computer's name, the boot splash, the boot menu and kernel options
+startup	Startup and boot	System	The computer's name	This computer|Splash|Boot menu|Kernel options|Restart
 developer	Developer	System	SSH keys and the logs
 about	About	System	The version, credits and licences, the guide, and saving your settings

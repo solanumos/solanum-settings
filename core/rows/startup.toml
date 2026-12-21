@@ -1,0 +1,10 @@
+[[row]]
+name = "startup.name"
+page = "startup"
+section = "This computer"
+label = "This computer's name"
+help = "What other computers and Bluetooth devices see: small letters, digits and hyphens; changing it needs an administrator"
+keywords = ["hostname", "device name", "computer name", "rename", "network name"]
+kind = "text"
+whose = "computer"
+own = true

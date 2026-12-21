@@ -5,6 +5,7 @@ use settings_core::battery::{self, LIMITS};
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
 use settings_core::debuggers;
+use settings_core::device;
 use settings_core::firewall::{self, ON, PORTS};
 use settings_core::language;
 use settings_core::login;
@@ -17,6 +18,13 @@ use solanum_common::privilege::Helper;
 
 fn main() -> ExitCode {
     Helper::new(HELPER)
+        .verb(device::VERB, device::NAMES, |call| {
+            Ok(device::rename(&call.args[0])?)
+        })
+        .describe(
+            "Change the computer's name",
+            "Changing this computer's name needs an administrator",
+        )
         .verb("time-zone", ZONE, |call| {
             Ok(computer::write_zone(&call.args[0])?)
         })
