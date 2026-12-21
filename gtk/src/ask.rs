@@ -3,7 +3,7 @@ use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gio, glib};
 
-use crate::{chord, many};
+use crate::{chord, long, many};
 
 type Found<T> = Result<T, glib::Error>;
 
@@ -63,6 +63,7 @@ pub fn ask(
     let first = items.first().map_or("", String::as_str);
     match question.asks {
         Asks::Sure if items.len() > many::FEW => many::ask(window, question, answered),
+        Asks::Sure if long::fits(question) => long::ask(window, question, answered),
         Asks::Sure => {
             let words: Vec<&str> = question.items.iter().map(String::as_str).collect();
             look::choose(window, &question.text, &words, move |at| {

@@ -5,6 +5,8 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
+const WIDE: i32 = 60;
+
 pub type Answer = Rc<dyn Fn(Option<String>)>;
 
 pub fn caption(text: &str, class: &str) -> gtk::Label {
@@ -36,8 +38,11 @@ pub fn window(
             window.close();
         }
     });
+    let heading = caption(title, "title");
+    heading.set_wrap(true);
+    heading.set_max_width_chars(WIDE);
     let column = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    column.append(&caption(title, "title"));
+    column.append(&heading);
     column.append(content);
     column.append(&back);
     window.set_child(Some(&column));
