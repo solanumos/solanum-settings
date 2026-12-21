@@ -54,6 +54,7 @@ mod programs;
 pub mod question;
 pub mod quiet;
 mod radios;
+pub mod recent;
 pub mod root;
 pub mod row;
 pub mod runtimes;

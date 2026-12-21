@@ -65,3 +65,12 @@ keywords = ["recent files", "history", "recently used", "privacy"]
 kind = "toggle"
 gsettings = "org.gnome.desktop.privacy remember-recent-files"
 needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.privacy.gschema.xml"]
+
+[[list]]
+name = "privacy.kept"
+page = "privacy"
+section = "What's kept"
+label = "What this computer remembers"
+help = "Each with its size; forgetting asks first"
+keywords = ["recent files", "clipboard", "logs", "journal", "history", "clear", "forget", "privacy", "delete"]
+own = true

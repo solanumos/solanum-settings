@@ -14,6 +14,7 @@ pub(crate) mod hardware;
 pub mod home;
 pub(crate) mod hotspot;
 pub(crate) mod icons;
+pub(crate) mod kept;
 pub(crate) mod keyboard;
 pub(crate) mod known;
 pub(crate) mod language;
