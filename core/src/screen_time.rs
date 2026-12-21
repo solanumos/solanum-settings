@@ -171,6 +171,16 @@ pub fn add(folder: &Path, date: &str, more: &Day) -> io::Result<Day> {
     Ok(day)
 }
 
+pub fn forget() -> Result<(), String> {
+    let folder = folder();
+    match std::fs::remove_dir_all(&folder) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            Err(t("%s stays: %s", &[&folder.display(), &error]))
+        }
+        _ => Ok(()),
+    }
+}
+
 pub fn last_days(today: &str, many: i64) -> Vec<String> {
     let Some(noon) = noon(today) else {
         return Vec::new();

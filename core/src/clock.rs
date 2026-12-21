@@ -47,6 +47,10 @@ pub fn minutes(text: &str) -> Option<i32> {
     Some(part(hours, 24)? * HOUR + part(minutes, HOUR)?)
 }
 
+pub fn shown(minute: i32) -> String {
+    format!("{:02}:{:02}", minute / HOUR, minute % HOUR)
+}
+
 pub fn inside(minute: i32, start: i32, end: i32) -> bool {
     if start <= end {
         (start..end).contains(&minute)
