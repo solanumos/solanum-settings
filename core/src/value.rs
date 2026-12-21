@@ -9,7 +9,7 @@ use solanum_common::words::t;
 use crate::job::{self, Talk};
 use crate::row::{Keep, Kind, Row, VALUE};
 use crate::values::{NO, YES};
-use crate::{json, lines, links, live, outside, programs, radios, root};
+use crate::{json, lines, links, live, outside, own, programs, radios, root};
 
 fn yes_no(on: bool) -> String {
     if on { YES } else { NO }.to_string()
@@ -141,7 +141,13 @@ pub fn press(row: &Row) -> Result<(), String> {
 
 pub fn change(row: &Row, value: Option<&str>, talk: &Talk) -> Result<(), String> {
     match (row.events, value) {
-        (false, Some(value)) => set(row, value),
+        (false, Some(value)) => match own::steps(&row.name).filter(|_| row.own) {
+            Some(steps) => {
+                row.allows(value)?;
+                steps(value, talk)
+            }
+            None => set(row, value),
+        },
         (false, None) => press(row),
         (true, None) => job::steps(button(row)?, talk),
         (true, Some(value)) => {

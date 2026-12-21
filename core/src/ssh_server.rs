@@ -1,14 +1,19 @@
+use std::error::Error;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use solanum_common::events::{self, Answer, Event, Kind};
 use solanum_common::fs;
 use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::people::{PASSWD, people_in};
+use crate::people::{PASSWD, Person, people_in};
 use crate::values::{NO, YES};
-use crate::{firewall, outside};
+use crate::{accounts, firewall, outside};
+
+pub mod keys;
+pub mod rules;
 
 pub const VERB: &str = "ssh-policy";
 pub const POLICIES: &str = "yes|no|keys|passwords";
@@ -23,7 +28,14 @@ const SOCKET: &str = "ssh.socket";
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
 const SSHD: &str = "/usr/sbin/sshd";
 const RUNS: &str = "/run/sshd";
-const AUTHORIZED: [&str; 2] = [".ssh/authorized_keys", ".ssh/authorized_keys2"];
+const ROOT: &str = "root";
+const FROM_HERE: &str = "host=localhost,addr=127.0.0.1,laddr=127.0.0.1,lport=22,rdomain=";
+const AS_KEYS_ALONE: [&str; 4] = [
+    "-o",
+    "PasswordAuthentication=no",
+    "-o",
+    "KbdInteractiveAuthentication=no",
+];
 const TRUSTED: &str = "ssh";
 const USUAL: &str = "22/tcp";
 const MODE: u32 = 0o644;
@@ -36,6 +48,13 @@ pub struct Server<'a> {
     pub root: &'a Path,
     pub run: Said<'a>,
     pub trust: &'a dyn Fn(&str) -> Result<(), String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Everyone {
+    pub people: Vec<String>,
+    pub still: Vec<String>,
+    pub keyless: Vec<String>,
 }
 
 pub fn here() -> bool {
@@ -113,19 +132,46 @@ impl Server<'_> {
         })
     }
 
-    fn anyone_has_a_key(&self) -> bool {
-        let people = fs::read_text(&self.at(PASSWD), MOST).unwrap_or_default();
-        let key = |line: &str| {
-            let line = line.trim();
-            !line.is_empty() && !line.starts_with('#')
+    fn who(&self) -> Result<Vec<Person>, String> {
+        let people = fs::read_text(&self.at(PASSWD), MOST)
+            .map_err(|error| t("%s couldn't be read: %s", &[&PASSWD, &error]))?;
+        let root = Person {
+            login: ROOT.to_string(),
+            home: PathBuf::from("/root"),
+            ..Person::default()
         };
-        people_in(&people).iter().any(|person| {
-            let home = self.at(&person.home.display().to_string());
-            AUTHORIZED.iter().any(|file| {
-                let text = fs::read_text(&home.join(file), MOST).unwrap_or_default();
-                text.lines().any(key)
-            })
-        })
+        Ok(people_in(&people).into_iter().chain([root]).collect())
+    }
+
+    pub fn everyone(&self, over: &[&str]) -> Result<Everyone, String> {
+        let mut found = Everyone::default();
+        for person in self.who()? {
+            if person.login.contains([',', '=']) {
+                return Err(t("%s can't be asked about", &[&person.login]));
+            }
+            let from = format!("user={},{FROM_HERE}", person.login);
+            let said = (self.run)(SSHD, &[&["-T", "-C", &from], over].concat())?;
+            if person.login == ROOT && rules::value(&said, "permitrootlogin") != YES {
+                continue;
+            }
+            if rules::lets_passwords_in(&said) {
+                found.still.push(person.login.clone());
+            } else if !keys::has(self.root, &person, &said) {
+                found.keyless.push(person.login.clone());
+            }
+            found.people.push(person.login);
+        }
+        Ok(found)
+    }
+
+    pub fn left_out(&self) -> Result<Vec<String>, String> {
+        self.effective()?;
+        let after = self.everyone(&AS_KEYS_ALONE)?;
+        if after.keyless.len() == after.people.len() {
+            let words = "Nobody could log in: no one here has a key in ~/.ssh/authorized_keys yet";
+            return Err(t(words, &[]));
+        }
+        Ok(after.keyless)
     }
 
     fn write(&self, rules: Option<&[u8]>) -> Result<(), String> {
@@ -143,31 +189,51 @@ impl Server<'_> {
         done.map_err(|error| t("%s couldn't be changed: %s", &[&RULES, &error]))
     }
 
-    fn follows(&self, only_keys: bool) -> Result<(), String> {
-        let effective = self.effective()?;
-        let says = |line: &str| effective.lines().any(|own| own.eq_ignore_ascii_case(line));
-        let shut = says("passwordauthentication no") && says("kbdinteractiveauthentication no");
-        if only_keys && !shut {
-            let words =
-                "Another file in /etc/ssh lets passwords in all the same, so nothing changed";
+    fn shuts(&self) -> Result<Vec<String>, String> {
+        let words = "Another file in /etc/ssh lets passwords in all the same, so nothing changed";
+        if !rules::shut(&self.effective()?) {
             return Err(t(words, &[]));
         }
+        let after = self.everyone(&[])?;
+        match after.still.len() == after.people.len() {
+            true => Err(t(words, &[])),
+            false => Ok(after.still),
+        }
+    }
+
+    fn follows(&self) -> Result<(), String> {
         match self.state("is-active") {
             true => self.systemctl(&["reload", SERVER]),
             false => Ok(()),
         }
     }
 
-    pub fn accept(&self, what: &str) -> Result<(), String> {
-        let only_keys = what == KEYS;
-        if only_keys && !self.anyone_has_a_key() {
-            let words = "Nobody could log in: no one here has a key in ~/.ssh/authorized_keys yet";
+    fn after(&self, rules: Option<&[u8]>) -> Result<Vec<String>, String> {
+        self.write(rules)?;
+        let still = match rules {
+            Some(_) => self.shuts()?,
+            None => self.effective().map(|_| Vec::new())?,
+        };
+        self.follows().map(|()| still)
+    }
+
+    fn replaced(&self, rules: Option<&[u8]>) -> Result<Vec<String>, String> {
+        let before = fs::read(&self.at(RULES), MOST).ok();
+        let done = self.after(rules);
+        done.map_err(|why| also(why, self.write(before.as_deref())))
+    }
+
+    pub fn keys_alone(&self, known: &[String]) -> Result<Vec<String>, String> {
+        let left_out = self.left_out()?;
+        if left_out.iter().any(|login| !known.contains(login)) {
+            let words = "Someone else has no key now, so nothing changed: look again";
             return Err(t(words, &[]));
         }
-        let before = fs::read(&self.at(RULES), MOST).ok();
-        self.write(only_keys.then_some(ONLY_KEYS.as_bytes()))?;
-        self.follows(only_keys)
-            .map_err(|why| also(why, self.write(before.as_deref())))
+        self.replaced(Some(ONLY_KEYS.as_bytes()))
+    }
+
+    pub fn passwords_too(&self) -> Result<(), String> {
+        self.replaced(None).map(drop)
     }
 }
 
@@ -199,18 +265,62 @@ pub fn accepted() -> Result<String, String> {
     Ok(if rules == ONLY_KEYS { KEYS } else { PASSWORDS }.to_string())
 }
 
-pub fn change(policy: &str) -> Result<(), String> {
-    let _held = lock::changing("settings").map_err(|error| error.to_string())?;
-    let server = Server {
+fn server<'a>() -> Server<'a> {
+    Server {
         root: Path::new("/"),
         run: &said,
         trust: &|ports| match ports.is_empty() || firewall::refreshes() {
             true => firewall::trust(TRUSTED, ports),
             false => Ok(()),
         },
-    };
+    }
+}
+
+fn locked() -> Result<lock::Held, String> {
+    lock::changing("settings").map_err(|error| error.to_string())
+}
+
+fn agreed(left_out: &[String]) -> bool {
+    if left_out.is_empty() {
+        return true;
+    }
+    let words = "No key works yet for %s, so without a password they couldn't log in over SSH. Take keys alone all the same?";
+    let question = t(words, &[&left_out.join(", ")]);
+    let go = t("Take keys alone", &[]);
+    let asked = Event::new(Kind::Choose, &question).with(&[&go]);
+    events::ask(&asked) == Answer::Given(go)
+}
+
+pub fn passes(block: &rules::Block) -> String {
+    let words = "Match %s lets passwords in for those it names: %s, line %d";
+    t(words, &[&block.words, &block.file, &block.line])
+}
+
+fn keys_alone() -> Result<(), Box<dyn Error>> {
+    let server = server();
+    let left_out = server.left_out()?;
+    if !agreed(&left_out) {
+        return Err(accounts::stopped());
+    }
+    let _held = locked()?;
+    let still = server.keys_alone(&left_out)?;
+    if !still.is_empty() {
+        let words = t("Still let in with a password: %s", &[&still.join(", ")]);
+        events::send(&Event::new(Kind::Warn, &words));
+    }
+    for block in rules::blocks(server.root) {
+        events::send(&Event::new(Kind::Warn, &passes(&block)));
+    }
+    Ok(())
+}
+
+pub fn change(policy: &str) -> Result<(), Box<dyn Error>> {
+    if policy == KEYS {
+        return keys_alone();
+    }
+    let _held = locked()?;
     match policy {
-        KEYS | PASSWORDS => server.accept(policy),
-        on => server.serve(on),
+        PASSWORDS => Ok(server().passwords_too()?),
+        on => Ok(server().serve(on)?),
     }
 }

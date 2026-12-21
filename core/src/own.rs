@@ -1,4 +1,4 @@
-use crate::job::Call;
+use crate::job::{Call, Talk};
 use crate::list::Item;
 use crate::pages::{
     about, accounts, appearance, apps, bar, bluetooth, capture, cleaning, clipboard, developer,
@@ -8,6 +8,7 @@ use crate::pages::{
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
+pub type Steps = fn(&str, &Talk) -> Result<(), String>;
 pub type Inside = fn(&str) -> Result<Vec<Item>, String>;
 
 pub struct Own {
@@ -50,6 +51,7 @@ const ROWS: [&[Own]; 22] = [
     swap::ROWS,
     time::ROWS,
 ];
+const STEPS: [(&str, Steps); 1] = [(sharing::SSH_KEYS, sharing::take_keys)];
 const LISTS: [&[Live]; 29] = [
     accounts::LISTS,
     language::LISTS,
@@ -84,6 +86,11 @@ const LISTS: [&[Live]; 29] = [
 
 pub fn row(name: &str) -> Option<&'static Own> {
     ROWS.into_iter().flatten().find(|own| own.name == name)
+}
+
+pub fn steps(name: &str) -> Option<Steps> {
+    let found = STEPS.iter().find(|(own, _)| *own == name);
+    found.map(|(_, steps)| *steps)
 }
 
 pub fn list(name: &str) -> Option<&'static Live> {

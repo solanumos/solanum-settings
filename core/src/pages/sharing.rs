@@ -3,18 +3,21 @@ use std::path::Path;
 use solanum_common::events::{Event, Kind};
 use solanum_common::fs;
 use solanum_common::run;
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::folders::{self, Share, shares_in};
 use crate::here::on_path;
-use crate::job::{self, Call};
+use crate::job::{self, Call, Talk};
 use crate::json;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
+use crate::ssh_server::rules::{self, Block};
 use crate::tailscale::{self, State};
 use crate::{device, media, root, sharing, software, ssh_server, words};
 
+pub const SSH_KEYS: &str = "sharing.ssh-keys";
 const TERMINAL: &str = "solanum-terminal";
 const CASTER: &str = "gnome-network-displays";
 const RECEIVER: &str = "uxplay";
@@ -48,12 +51,9 @@ pub const ROWS: &[Own] = &[
     row("sharing.ssh", ssh_server::here, ssh_server::now, |on| {
         root::run(ssh_server::VERB, &[on])
     }),
-    row(
-        "sharing.ssh-keys",
-        ssh_server::here,
-        ssh_server::accepted,
-        |what| root::run(ssh_server::VERB, &[what]),
-    ),
+    row(SSH_KEYS, ssh_server::here, ssh_server::accepted, |what| {
+        root::run(ssh_server::VERB, &[what])
+    }),
     row("sharing.media", media::here, media::now, media::set),
     row(
         "sharing.folders-add",
@@ -96,6 +96,13 @@ pub const LISTS: &[Live] = &[
         act: folders_act,
     },
     Live {
+        name: "sharing.ssh-still",
+        here: ssh_server::here,
+        read: still_let_in,
+        inside: None,
+        act: |_| Ok(()),
+    },
+    Live {
         name: "sharing.tailscale",
         here: || on_path(tailscale::PROGRAM),
         read: || Ok(vec![tailnet(&tailscale::now()?)]),
@@ -127,6 +134,23 @@ fn shared() -> Result<Vec<Item>, String> {
         item.detail(&t("%s, at %s", &[&place, &address])).does(stop)
     };
     Ok(shares_in(&text).iter().map(item).collect())
+}
+
+pub fn take_keys(what: &str, talk: &Talk) -> Result<(), String> {
+    root::steps(ssh_server::VERB, &[what], talk)
+}
+
+fn still_let_in() -> Result<Vec<Item>, String> {
+    if ssh_server::accepted()? != ssh_server::KEYS {
+        return Ok(Vec::new());
+    }
+    let item = |block: &Block| {
+        let place = t("%s, line %d", &[&block.file, &block.line]);
+        let mut item = Item::new(&place, &format!("Match {}", block.words)).detail(&place);
+        item.mark = Some(Status::Warn);
+        item
+    };
+    Ok(rules::blocks(Path::new("/")).iter().map(item).collect())
 }
 
 fn skipped(call: &Call) -> Result<(), String> {

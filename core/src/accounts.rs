@@ -64,7 +64,7 @@ fn say(kind: Kind, words: &str) {
     events::send(&Event::new(kind, words));
 }
 
-fn stopped() -> Box<dyn Error> {
+pub fn stopped() -> Box<dyn Error> {
     say(Kind::Skip, &t("Stopped, so nothing changed", &[]));
     let ending = Ending {
         code: Some(1),

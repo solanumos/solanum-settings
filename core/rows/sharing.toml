@@ -83,7 +83,7 @@ name = "sharing.ssh-keys"
 page = "sharing"
 section = "SSH"
 label = "Log in over SSH with"
-help = "With a key alone, no one can guess a password; it takes effect once someone here has one in ~/.ssh/authorized_keys"
+help = "With a key alone, no one can guess a password; it names whoever has no key in ~/.ssh/authorized_keys before it changes anything"
 keywords = ["ssh", "password", "key", "authorized_keys", "public key"]
 kind = "choice"
 whose = "computer"
@@ -97,6 +97,17 @@ label = "A password or a key"
 [[row.choice]]
 value = "keys"
 label = "A key alone"
+
+[[list]]
+name = "sharing.ssh-still"
+page = "sharing"
+section = "SSH"
+after = "sharing.ssh-keys"
+label = "Passwords still get in"
+help = "These lines in sshd's own files let some people in with a password; take them out there for keys alone"
+keywords = ["ssh", "password", "match", "sshd_config"]
+hide = true
+own = true
 
 [[row]]
 name = "sharing.cast"

@@ -198,7 +198,7 @@ fn main() -> ExitCode {
             "Sharing what's on this computer with others needs an administrator",
         )
         .verb(ssh_server::VERB, ssh_server::POLICIES, |call| {
-            Ok(ssh_server::change(&call.args[0])?)
+            ssh_server::change(&call.args[0])
         })
         .describe(
             "Change the SSH server",
