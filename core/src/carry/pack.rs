@@ -44,6 +44,22 @@ pub struct Carried {
     pub left: BTreeSet<String>,
 }
 
+pub type Stopped<'a> = &'a dyn Fn() -> bool;
+
+struct Watched<'a, R> {
+    from: R,
+    stopped: Stopped<'a>,
+}
+
+impl<R: Read> Read for Watched<'_, R> {
+    fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+        match (self.stopped)() {
+            true => Err(io::Error::other(t("Stopped", &[]))),
+            false => self.from.read(into),
+        }
+    }
+}
+
 fn failed(error: io::Error) -> String {
     error.to_string()
 }
@@ -56,7 +72,13 @@ fn header(kind: EntryType, size: u64, mode: u32) -> Header {
     header
 }
 
-fn packed(root: &Path, found: &Found, about: &About, into: File) -> Result<(), String> {
+fn packed(
+    root: &Path,
+    found: &Found,
+    about: &About,
+    into: File,
+    stopped: Stopped,
+) -> Result<(), String> {
     let mut into = Builder::new(into);
     let about = About {
         solanum: FORMAT,
@@ -68,6 +90,9 @@ fn packed(root: &Path, found: &Found, about: &About, into: File) -> Result<(), S
         .map_err(failed)?;
     let mut whole = 0;
     for (rel, kept) in &found.kept {
+        if stopped() {
+            return Err(t("Stopped", &[]));
+        }
         let name = format!("{FILES}{rel}");
         match kept {
             Kept::Link(target) => {
@@ -97,7 +122,13 @@ fn packed(root: &Path, found: &Found, about: &About, into: File) -> Result<(), S
     file.flush().and_then(|()| file.sync_all()).map_err(failed)
 }
 
-pub fn write(root: &Path, found: &Found, about: &About, to: &Path) -> Result<(), String> {
+pub fn write(
+    root: &Path,
+    found: &Found,
+    about: &About,
+    to: &Path,
+    stopped: Stopped,
+) -> Result<(), String> {
     let written = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -105,7 +136,7 @@ pub fn write(root: &Path, found: &Found, about: &About, to: &Path) -> Result<(),
         .open(to)
         .map_err(failed)
         .and_then(|file| {
-            packed(root, found, about, file).inspect_err(|_| {
+            packed(root, found, about, file, stopped).inspect_err(|_| {
                 let _ = std::fs::remove_file(to);
             })
         });
@@ -233,7 +264,7 @@ impl Taking<'_> {
     }
 }
 
-fn taken(from: &Path, into: &Path, stays: &[String]) -> Result<Carried, String> {
+fn taken(from: &Path, into: &Path, stays: &[String], stopped: Stopped) -> Result<Carried, String> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NONBLOCK)
@@ -243,7 +274,8 @@ fn taken(from: &Path, into: &Path, stays: &[String]) -> Result<Carried, String> 
     if !info.is_file() || info.len() > LARGEST + (LARGEST >> 3) {
         return Err(strange());
     }
-    let mut archive = Archive::new(file.take(info.len()));
+    let from = file.take(info.len());
+    let mut archive = Archive::new(Watched { from, stopped });
     let mut entries = archive.entries().map_err(|_| strange())?;
     let mut first = entries.next().and_then(Result::ok).ok_or_else(strange)?;
     let mut taking = Taking {
@@ -265,7 +297,12 @@ fn taken(from: &Path, into: &Path, stays: &[String]) -> Result<Carried, String> 
     Ok(taking.carried)
 }
 
-pub fn read(from: &Path, into: &Path, stays: &[String]) -> Result<Carried, String> {
-    let taken = taken(from, into, stays);
+pub fn read(
+    from: &Path,
+    into: &Path,
+    stays: &[String],
+    stopped: Stopped,
+) -> Result<Carried, String> {
+    let taken = taken(from, into, stays, stopped);
     taken.map_err(|why| t("%s can't be loaded: %s", &[&from.display(), &why]))
 }

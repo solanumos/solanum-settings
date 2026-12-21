@@ -311,6 +311,14 @@ pub fn without_commands(
     leave(here, carried, staged, mine.iter())
 }
 
+fn or_stopped(call: &Call, why: String) -> Result<(), String> {
+    if !(call.talk.stopped)() {
+        return Err(why);
+    }
+    say(call, Kind::Skip, &t("Stopped, so nothing changed", &[]));
+    Ok(())
+}
+
 pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
     call.busy(&t("Gathering your settings", &[]));
     let root = home.join(OWN);
@@ -321,7 +329,9 @@ pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
         ..live::about()
     };
     let to = free(to, at)?;
-    pack::write(&root, &found, &about, &to)?;
+    if let Err(why) = pack::write(&root, &found, &about, &to, call.talk.stopped) {
+        return or_stopped(call, why);
+    }
     let secret = "Left out, as they may hold a password or a key, or can't be read (%d): %s";
     let odd = "Left out, as they aren't text that can be looked through (%d): %s";
     let left = [
@@ -366,12 +376,12 @@ struct Loading {
 }
 
 impl Loading {
-    fn begin(home: &Path, from: &Path) -> Result<Loading, String> {
+    fn begin(call: &Call, home: &Path, from: &Path) -> Result<Loading, String> {
         let root = root(home)?;
         let stays = find::stays();
         let kept = Kept::start(home, clock::now())?;
         let staged = kept.next();
-        let read = pack::read(from, &staged, &stays);
+        let read = pack::read(from, &staged, &stays, call.talk.stopped);
         let mut carried = read.inspect_err(|_| kept.forget())?;
         let missing = without_missing(&mut carried, &staged, Path::exists);
         let mut here = find::found(&root, &stays);
@@ -447,7 +457,10 @@ impl Loading {
 
 pub fn load(call: &Call, home: &Path, from: &Path) -> Result<(), String> {
     call.busy(&t("Reading %s", &[&from.display()]));
-    let mut loading = Loading::begin(home, from)?;
+    let mut loading = match Loading::begin(call, home, from) {
+        Ok(loading) => loading,
+        Err(why) => return or_stopped(call, why),
+    };
     let settled = loading.settled(call);
     if !settled.inspect_err(|_| loading.kept.forget())? {
         loading.dropped(call);
