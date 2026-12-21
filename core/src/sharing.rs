@@ -8,14 +8,8 @@ use crate::outside;
 use crate::values::{NO, YES};
 
 pub const PRINTERS: &str = "printer-sharing";
-pub const SSH: &str = "ssh-policy";
 pub const ON: &str = "yes|no";
 const PROGRAM: &str = "/usr/sbin/cupsctl";
-const SYSTEMCTL: &str = "/usr/bin/systemctl";
-const SERVER: &str = "ssh.service";
-const SOCKET: &str = "ssh.socket";
-const UNIT: &str = "/usr/lib/systemd/system/ssh.service";
-const SOCKET_UNIT: &str = "/usr/lib/systemd/system/ssh.socket";
 const SHARED: &str = "_share_printers=1";
 const PORTS: &str = "631/tcp 5353/udp";
 const TRUSTED: &str = "printing";
@@ -59,46 +53,4 @@ pub fn share_printers(on: &str) -> Result<(), String> {
     shared
         .map(|_| ())
         .map_err(|why| also(why, firewall::trust(TRUSTED, "")))
-}
-
-pub fn ssh_here() -> bool {
-    Path::new(UNIT).exists()
-}
-
-fn systemctl(args: &[&str]) -> Result<String, String> {
-    let output = Limit::secs(PATIENCE)
-        .capture(SYSTEMCTL, args)
-        .map_err(|error| t("%s didn't run: %s", &[&"systemctl", &error]))?;
-    let said = output.text().trim().to_string();
-    match output.ok() || (args[0] == "is-enabled" && !said.is_empty()) {
-        true => Ok(said),
-        false => Err(outside::why("systemctl", &output)),
-    }
-}
-
-fn with_units(first: &[&'static str]) -> Vec<&'static str> {
-    let mut args = first.to_vec();
-    if Path::new(SOCKET_UNIT).exists() {
-        args.push(SOCKET);
-    }
-    args.push(SERVER);
-    args
-}
-
-pub fn ssh() -> Result<String, String> {
-    let said = systemctl(&with_units(&["is-enabled"]))?;
-    let on = said.lines().any(|state| state.trim() == "enabled");
-    Ok(if on { YES } else { NO }.to_string())
-}
-
-pub fn serve_ssh(on: &str) -> Result<(), String> {
-    if on != YES {
-        return systemctl(&with_units(&["disable", "--now"])).map(|_| ());
-    }
-    let before = systemctl(&["is-enabled", SERVER])?;
-    let started = systemctl(&["enable", "--now", SERVER]).map(|_| ());
-    started.map_err(|why| match before.as_str() {
-        "enabled" => why,
-        _ => also(why, systemctl(&["disable", SERVER]).map(|_| ())),
-    })
 }

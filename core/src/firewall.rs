@@ -98,6 +98,10 @@ fn refresh() -> Result<(), String> {
     }
 }
 
+pub fn refreshes() -> bool {
+    Path::new(REFRESH).exists()
+}
+
 pub fn forget(name: &str) -> Result<(), String> {
     let path = Path::new(TRUSTED).join(name);
     match std::fs::remove_file(&path) {

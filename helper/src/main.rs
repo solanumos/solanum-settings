@@ -16,6 +16,7 @@ use settings_core::people::{self, NEW};
 use settings_core::picture;
 use settings_core::root::HELPER;
 use settings_core::sharing;
+use settings_core::ssh_server;
 use settings_core::stealth;
 use settings_core::sudo_minutes;
 use settings_core::swap;
@@ -164,11 +165,11 @@ fn main() -> ExitCode {
             "Share the printers, or stop",
             "Sharing this computer's printers needs an administrator",
         )
-        .verb(sharing::SSH, sharing::ON, |call| {
-            Ok(sharing::serve_ssh(&call.args[0])?)
+        .verb(ssh_server::VERB, ssh_server::POLICIES, |call| {
+            Ok(ssh_server::change(&call.args[0])?)
         })
         .describe(
-            "Start the SSH server, or stop it",
+            "Change the SSH server",
             "Letting others log in over the network needs an administrator",
         )
         .verb(clean::VERB, clean::WHATS, |call| {

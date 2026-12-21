@@ -62,6 +62,7 @@ pub mod sealed;
 pub mod sharing;
 pub mod shipped;
 pub mod ssh;
+pub mod ssh_server;
 pub mod stack;
 mod startup;
 pub mod stealth;

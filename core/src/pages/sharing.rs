@@ -1,5 +1,5 @@
 use crate::own::Own;
-use crate::{root, sharing};
+use crate::{root, sharing, ssh_server};
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -11,9 +11,16 @@ pub const ROWS: &[Own] = &[
     },
     Own {
         name: "sharing.ssh",
-        here: sharing::ssh_here,
-        get: sharing::ssh,
-        set: |on| root::run(sharing::SSH, &[on]),
+        here: ssh_server::here,
+        get: ssh_server::now,
+        set: |on| root::run(ssh_server::VERB, &[on]),
+        choices: None,
+    },
+    Own {
+        name: "sharing.ssh-keys",
+        here: ssh_server::here,
+        get: ssh_server::accepted,
+        set: |what| root::run(ssh_server::VERB, &[what]),
         choices: None,
     },
 ];

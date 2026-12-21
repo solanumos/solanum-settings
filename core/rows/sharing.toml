@@ -14,8 +14,28 @@ name = "sharing.ssh"
 page = "sharing"
 section = "SSH"
 label = "SSH server"
-help = "Others can log in to this computer over the network, now and after each start; with the firewall on, open 22/tcp on networks you trust"
+help = "Others can log in to this computer, now and after each start; with the firewall on, only from networks you trust"
 keywords = ["ssh", "sshd", "openssh", "remote login", "server"]
 kind = "toggle"
 whose = "computer"
 own = true
+
+[[row]]
+name = "sharing.ssh-keys"
+page = "sharing"
+section = "SSH"
+label = "Log in over SSH with"
+help = "With a key alone, no one can guess a password; it takes effect once someone here has one in ~/.ssh/authorized_keys"
+keywords = ["ssh", "password", "key", "authorized_keys", "public key"]
+kind = "choice"
+whose = "computer"
+own = true
+when = ["sharing.ssh=yes"]
+
+[[row.choice]]
+value = "passwords"
+label = "A password or a key"
+
+[[row.choice]]
+value = "keys"
+label = "A key alone"
