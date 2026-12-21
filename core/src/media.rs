@@ -45,7 +45,9 @@ pub fn set(on: &str) -> Result<(), String> {
         return root::run(VERB, &[NO]);
     }
     guarded()?;
-    let started = units::enable(UNIT).and_then(|()| units::restart(UNIT));
+    let started = units::enable(UNIT)
+        .and_then(|()| units::restart(UNIT))
+        .and_then(|()| units::stays_up(UNIT));
     let opened = started.and_then(|()| root::run(VERB, &[YES]));
     opened.map_err(|why| match units::disable(UNIT) {
         Ok(()) => why,
