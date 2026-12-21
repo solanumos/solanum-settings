@@ -65,6 +65,7 @@ pub mod stack;
 mod startup;
 pub mod steps;
 mod strong;
+pub mod sudo_minutes;
 pub mod swap;
 mod themes;
 pub mod time_servers;

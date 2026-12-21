@@ -16,6 +16,7 @@ use settings_core::people::{self, NEW};
 use settings_core::picture;
 use settings_core::root::HELPER;
 use settings_core::sharing;
+use settings_core::sudo_minutes;
 use settings_core::swap;
 use settings_core::time_servers;
 use settings_core::u2f::{self, KEYS};
@@ -140,6 +141,13 @@ fn main() -> ExitCode {
         .describe(
             "Open ports on networks you trust",
             "Opening ports in the firewall needs an administrator",
+        )
+        .verb(sudo_minutes::VERB, sudo_minutes::MINUTES, |call| {
+            Ok(sudo_minutes::change(&call.args[0])?)
+        })
+        .describe(
+            "Change how long sudo goes on without asking",
+            "Changing when sudo asks for the password needs an administrator",
         )
         .verb(sharing::PRINTERS, sharing::ON, |call| {
             Ok(sharing::share_printers(&call.args[0])?)

@@ -19,7 +19,7 @@ clipboard	Clipboard	You	How long what you copy is kept, and forgetting it	Histor
 capture	Screenshots and recording	You	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|More apps|By kind of file
 accounts	Accounts	You	Your name, picture and password, the people on this computer, fingerprints, security keys and what they unlock	You|People|Fingerprints|Security keys|Passwords and keys|Switch user
-privacy	Privacy and security	You	The firewall, the ports open on networks you trust, debuggers, and what's kept	Firewall|Debuggers|What's kept
+privacy	Privacy and security	You	The firewall, the ports open on networks you trust, sudo, debuggers, and what's kept	Firewall|sudo|Debuggers|What's kept
 sharing	Sharing	You	Sharing this computer's printers on networks you trust, and the SSH server	Printers|SSH
 time	Date and time	You	The time zone, automatic time and its servers, and your location
 language	Language and region	You	The language, and how dates and numbers are written	Language

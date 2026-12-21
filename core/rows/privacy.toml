@@ -22,6 +22,17 @@ own = true
 needs = ["/usr/lib/solanum/trust-refresh"]
 
 [[row]]
+name = "privacy.sudo"
+page = "privacy"
+section = "sudo"
+label = "sudo asks for the password again"
+help = "How long a terminal goes on without asking after the last sudo; changing it needs an administrator"
+keywords = ["sudo", "minutes", "timeout", "password", "terminal", "administrator", "timestamp"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
 name = "privacy.debuggers"
 page = "privacy"
 section = "Debuggers"

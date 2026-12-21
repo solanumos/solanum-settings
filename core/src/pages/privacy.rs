@@ -1,5 +1,5 @@
 use crate::own::Own;
-use crate::{debuggers, firewall, root};
+use crate::{debuggers, firewall, root, sudo_minutes};
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -18,6 +18,13 @@ pub const ROWS: &[Own] = &[
             root::run(firewall::OPEN, &[words])
         },
         choices: None,
+    },
+    Own {
+        name: "privacy.sudo",
+        here: sudo_minutes::here,
+        get: sudo_minutes::now,
+        set: |minutes| root::run(sudo_minutes::VERB, &[minutes]),
+        choices: Some(sudo_minutes::choices),
     },
     Own {
         name: "privacy.debuggers",
