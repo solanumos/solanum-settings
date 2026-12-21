@@ -32,4 +32,4 @@ check	Check	System	The system check, its safe fixes, and the report you can send
 storage	Storage	System	What uses the disk, cleaning up, the drives you plug in, swap and zram	Disk|Clean up|Drives|Swap
 startup	Startup and boot	System	The computer's name, and how it starts	This computer|Splash|Boot menu|Kernel options|Restart
 developer	Developer	System	SSH keys, the logs, and the way to dev tools	SSH keys|Logs|Tools
-about	About	System	The version of the system and of each of its packages	Solanum|The guide|Your settings|Reset|Credits
+about	About	System	The version of the system and of each of its packages, and the guide	Solanum|The guide|Your settings|Reset|Credits

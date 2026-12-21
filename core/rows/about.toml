@@ -21,3 +21,25 @@ help = "Each tool is a package of its own, and updates on its own"
 keywords = ["version", "packages", "licence", "license", "gpl"]
 empty = "None"
 own = true
+
+[[row]]
+name = "about.keys"
+page = "about"
+section = "The guide"
+label = "Every key"
+help = "The key sheet: what each key does, yours too; Super+K opens it anywhere"
+keywords = ["keys", "shortcuts", "help", "guide", "cheat sheet"]
+kind = "button"
+needs = ["/usr/bin/solanum-keys"]
+run = ["solanum-keys"]
+
+[[row]]
+name = "about.welcome"
+page = "about"
+section = "The guide"
+label = "The welcome"
+help = "What you saw at your first login"
+keywords = ["welcome", "first start", "tour", "guide", "help"]
+kind = "button"
+needs = ["/usr/bin/solanum-welcome"]
+run = ["solanum-welcome"]
