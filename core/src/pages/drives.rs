@@ -1,20 +1,26 @@
+use std::collections::BTreeMap;
+use std::sync::{Mutex, PoisonError};
+
 use solanum_common::run;
 use solanum_common::words::t;
 
-use crate::buses;
 use crate::drives::{self, Asked, Out, Volume};
 use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::Live;
 use crate::walk::sized;
+use crate::{buses, needed};
 
 const OBJECTS: &str = "/org/freedesktop/UDisks2/block_devices/";
+
+static SHOWN: Mutex<BTreeMap<String, Option<String>>> = Mutex::new(BTreeMap::new());
 
 pub const LISTS: &[Live] = &[Live {
     name: "storage.drives",
     here: drives::here,
     read: || {
         let volumes = drives::now(&buses::system()?)?;
+        remember(&volumes);
         Ok(volumes.iter().map(item).collect())
     },
     inside: None,
@@ -24,6 +30,18 @@ pub const LISTS: &[Live] = &[Live {
 fn id(volume: &Volume) -> &str {
     let path = &volume.block.path;
     path.strip_prefix(OBJECTS).unwrap_or(path)
+}
+
+fn remember(volumes: &[Volume]) {
+    let order = |volume: &Volume| (id(volume).to_string(), needed::order(&volume.block.number));
+    let orders = volumes.iter().map(order).collect();
+    *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = orders;
+}
+
+fn another(volume: &Volume) -> bool {
+    let shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let shown = shown.get(id(volume));
+    shown.is_some_and(|order| *order != needed::order(&volume.block.number))
 }
 
 fn label(volume: &Volume) -> String {
@@ -95,6 +113,10 @@ fn act(call: &Call) -> Result<(), String> {
     let volumes = drives::now(&bus)?;
     let volume = volumes.iter().find(|volume| id(volume) == call.item);
     let volume = volume.ok_or_else(|| t("%s isn't plugged in any more", &[&call.item]))?;
+    if another(volume) {
+        let words = "Another drive is %s now, so nothing changed: look again";
+        return Err(t(words, &[&call.item]));
+    }
     let asked = Asked::on(&bus);
     let path = &volume.block.path;
     let writing = || call.busy(&t("Writing what's left to it", &[]));
