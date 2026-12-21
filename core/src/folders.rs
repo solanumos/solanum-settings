@@ -40,6 +40,8 @@ const START: &str = "[global]
    load printers = no
    printcap name = /dev/null
    disable spoolss = yes
+   wide links = no
+   allow insecure wide links = no
    usershare max shares = 0
    logging = systemd
 ";
