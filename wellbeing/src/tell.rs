@@ -51,8 +51,12 @@ impl Once {
         }
     }
 
+    pub fn said(&self, what: &str) -> bool {
+        self.said == what
+    }
+
     pub fn first(&mut self, what: &str) -> bool {
-        if self.said == what {
+        if self.said(what) {
             return false;
         }
         self.said = what.to_string();

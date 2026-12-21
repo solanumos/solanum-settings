@@ -144,24 +144,31 @@ impl Watch {
                 tell::night_again();
             }
         }
-        let Some(night) = night.filter(|_| self.there && self.shown) else {
+        let from = clock::shown(bedtime.from);
+        let words = match bedtime.quiet {
+            true => t(
+                "It's past %s. Notifications wait until %s.",
+                &[&from, &clock::shown(bedtime.to)],
+            ),
+            false => t("It's past %s.", &[&from]),
+        };
+        let Some(night) = night.filter(|night| self.there && !self.night.said(night)) else {
             return;
         };
-        if self.night.first(&night) {
-            let from = clock::shown(bedtime.from);
-            let words = match bedtime.quiet {
-                true => t(
-                    "It's past %s. Notifications wait until %s.",
-                    &[&from, &clock::shown(bedtime.to)],
-                ),
-                false => t("It's past %s.", &[&from]),
-            };
+        if !self.looks() {
+            self.look();
+        }
+        if self.shown && self.night.first(&night) {
             tell::say(&t("It's bedtime", &[]), &words);
         }
     }
 
+    fn looks(&self) -> bool {
+        self.plan.counts || self.plan.breaks > 0
+    }
+
     pub fn tick(&mut self) {
-        if self.there {
+        if self.there && self.looks() {
             self.look();
         }
         self.step();
