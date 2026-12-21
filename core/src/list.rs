@@ -14,6 +14,7 @@ use crate::{own, pages};
 pub const ID: &str = "{id}";
 pub const TEXT: &str = "{text}";
 pub const SET: &str = "set";
+pub const WHOLE: u16 = 1000;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(untagged)]
@@ -128,6 +129,7 @@ pub struct Item {
     pub value: String,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
+    pub share: Option<u16>,
     pub picture: Option<PathBuf>,
     pub keywords: String,
     pub control: Option<Control>,
@@ -229,6 +231,13 @@ impl Item {
 
     pub fn value(mut self, value: &str) -> Item {
         self.value = value.to_string();
+        self
+    }
+
+    pub fn share(mut self, part: u64, whole: u64) -> Item {
+        let most = u128::from(WHOLE);
+        let share = u128::from(part) * most / u128::from(whole.max(1));
+        self.share = Some(share.min(most) as u16);
         self
     }
 

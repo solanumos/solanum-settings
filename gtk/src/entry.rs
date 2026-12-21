@@ -11,6 +11,7 @@ use crate::find::{classed, labels, search_in_many};
 use crate::graph::Graph;
 use crate::line::Line;
 use crate::preview::Preview;
+use crate::share::Share;
 
 const SHORT: usize = 40;
 
@@ -30,6 +31,7 @@ pub struct Entry {
     pub open: bool,
     pub inside: Vec<Entry>,
     graph: Option<Graph>,
+    share: Option<Share>,
     preview: Option<Preview>,
 }
 
@@ -123,6 +125,7 @@ impl Entry {
     pub fn new(list: &List, item: &Item, key: Key, press: &Press) -> Entry {
         let widget = widget(list, item, &key, press);
         let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
+        let share = item.share.map(|_| Share::below(&widget));
         let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
         let mut entry = Entry {
             key,
@@ -131,6 +134,7 @@ impl Entry {
             open: false,
             inside: Vec::new(),
             graph,
+            share,
             preview,
         };
         entry.show(item, false);
@@ -146,6 +150,7 @@ impl Entry {
             && self.item.control == item.control
             && names(&self.item) == names(item)
             && self.item.graph.is_empty() == item.graph.is_empty()
+            && self.item.share.is_none() == item.share.is_none()
             && self.item.picture.is_none() == item.picture.is_none()
     }
 
@@ -171,6 +176,9 @@ impl Entry {
         }
         if let Some(graph) = &self.graph {
             graph.draw(&item.graph);
+        }
+        if let (Some(share), Some(part)) = (&self.share, item.share) {
+            share.draw(part);
         }
         if let (Some(preview), Some(picture)) = (&self.preview, &item.picture) {
             preview.show(picture);

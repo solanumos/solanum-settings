@@ -15,6 +15,7 @@ mod notice;
 mod preview;
 mod rows;
 mod run;
+mod share;
 mod sheet;
 mod strip;
 mod window;

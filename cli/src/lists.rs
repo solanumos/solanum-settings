@@ -52,6 +52,7 @@ fn item(item: &Item) -> Value {
         "value": item.value,
         "mark": item.mark.map(mark),
         "graph": levels.collect::<Vec<_>>(),
+        "share": item.share,
         "picture": item.picture,
         "keywords": item.keywords,
         "control": item.control.as_ref().map(control),
