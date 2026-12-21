@@ -16,6 +16,7 @@ const PROGRAM: &str = "/usr/sbin/ufw";
 const CONF: &str = "/etc/ufw/ufw.conf";
 const TRUSTED: &str = "/etc/solanum/trusted.d";
 const OPENED: &str = "open";
+const GUARDED: [&str; 2] = ["folders", "media"];
 const REFRESH: &str = "/usr/lib/solanum/trust-refresh";
 const MOST: u64 = 64 * 1024;
 const PATIENCE: u64 = 60;
@@ -56,6 +57,10 @@ fn run(program: &str, args: &[&str]) -> Result<(), String> {
 pub fn turn(on: &str) -> Result<(), String> {
     match on {
         YES => run(PROGRAM, &["--force", "enable"]),
+        _ if GUARDED.iter().any(|name| trusts(name)) => {
+            let words = "Stop sharing folders, music and videos first: without the firewall, every network would reach them";
+            Err(t(words, &[]))
+        }
         _ => run(PROGRAM, &["disable"]),
     }
 }
