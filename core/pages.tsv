@@ -29,7 +29,7 @@ updates	Updates	System	Waiting updates, updating now, automatic updates, the mir
 restore	Restore points	System	The restore points, what changed since each, going back, and how many are kept
 backups	Backups	System	File history, the backup disk and its password
 check	Check	System	The system check, its safe fixes, and the report you can send
-storage	Storage	System	What uses the disk	Disk|Clean up|Drives|Swap
+storage	Storage	System	What uses the disk, and cleaning up	Disk|Clean up|Drives|Swap
 startup	Startup and boot	System	The computer's name, and how it starts	This computer|Splash|Boot menu|Kernel options|Restart
 developer	Developer	System	SSH keys and the logs
 about	About	System	The version, credits and licences, the guide, and saving your settings

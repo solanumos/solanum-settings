@@ -6,6 +6,7 @@ pub mod battery;
 mod buses;
 mod check;
 pub mod chords;
+pub mod clean;
 mod clock;
 pub mod computer;
 pub mod cups;

@@ -2,6 +2,7 @@ use std::process::ExitCode;
 
 use settings_core::account;
 use settings_core::battery::{self, LIMITS};
+use settings_core::clean;
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
 use settings_core::cups;
 use settings_core::debuggers;
@@ -132,6 +133,13 @@ fn main() -> ExitCode {
         .describe(
             "Start the SSH server, or stop it",
             "Letting others log in over the network needs an administrator",
+        )
+        .verb(clean::VERB, clean::WHATS, |call| {
+            clean::as_root(&call.args[0])
+        })
+        .describe(
+            "Clean up packages, logs or kernels",
+            "Deleting what the system keeps needs an administrator",
         )
         .group("accounts")
         .verb(account::VERB, account::NAMES, |call| {

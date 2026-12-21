@@ -14,6 +14,15 @@ whole = true
 events = true
 
 [[list]]
+name = "storage.clean"
+page = "storage"
+section = "Clean up"
+label = "What can go"
+help = "Each with what it frees; restore points and file history keep a copy of what was there until they go"
+keywords = ["clean", "cleanup", "free space", "cache", "trash", "logs", "kernels", "thumbnails", "flatpak"]
+own = true
+
+[[list]]
 name = "storage.big"
 page = "storage"
 section = "Clean up"

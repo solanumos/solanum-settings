@@ -33,12 +33,9 @@ pub const LISTS: &[Live] = &[
         name: "storage.big",
         here: || true,
         read: || {
-            Ok(usage::last()
-                .unwrap_or_default()
-                .big
-                .iter()
-                .map(big)
-                .collect())
+            let report = usage::last().unwrap_or_default();
+            let here = report.big.iter().filter(|big| big.path.is_file());
+            Ok(here.map(big).collect())
         },
         inside: None,
         act: |call| put_away(Path::new(call.item)),
