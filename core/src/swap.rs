@@ -1,6 +1,6 @@
 use std::fs::OpenOptions;
 use std::io;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use solanum_common::run::Limit;
@@ -130,6 +130,30 @@ pub fn in_fstab(text: &str, file: &Path) -> bool {
     let lines = text.lines().map(str::trim);
     let mut named = lines.filter(|line| !line.starts_with('#'));
     named.any(|line| line.split_whitespace().next() == Some(file.as_str()))
+}
+
+pub fn active<'a>(file: &Path, swaps: &'a [Swap]) -> Result<Option<&'a Swap>, String> {
+    let own = |path: &Path| path.metadata().map(|info| (info.dev(), info.ino()));
+    let name = file.display().to_string();
+    if let Some(swap) = swaps.iter().find(|swap| swap.name == name) {
+        return Ok(Some(swap));
+    }
+    let ours = match own(file) {
+        Ok(ours) => ours,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(t("%s couldn't be read: %s", &[&name, &error])),
+    };
+    for swap in swaps.iter().filter(|swap| swap.kind == FILE) {
+        match own(Path::new(&swap.name)) {
+            Ok(theirs) if theirs == ours => return Ok(Some(swap)),
+            Ok(_) => {}
+            Err(_) => {
+                let words = "Whether %s is in use can't be told: %s is swap too, and can't be read";
+                return Err(t(words, &[&name, &swap.name]));
+            }
+        }
+    }
+    Ok(None)
 }
 
 fn gone(path: &Path) -> Result<(), String> {
@@ -290,8 +314,14 @@ fn resize(size: &str) -> Result<(), String> {
         return Err(t(words, &[&FSTAB, &file.display()]));
     }
     let name = file.display().to_string();
-    let swaps = disks::swaps();
-    let on = swaps.iter().any(|swap| swap.name == name);
+    let swaps = disks::swaps_told()?;
+    let on = match active(&file, &swaps)? {
+        Some(swap) if swap.name != name => {
+            let words = "%s is in use as %s, so turn it off there first";
+            return Err(t(words, &[&name, &swap.name]));
+        }
+        found => found.is_some(),
+    };
     if on {
         fits_in_memory(&name, &swaps, free_memory())?;
     }
@@ -328,9 +358,9 @@ pub fn here() -> bool {
 
 pub fn now() -> Result<String, String> {
     let file = place(&disks::mounts())?.folder.join(NAME);
-    let name = file.display().to_string();
-    let swap = disks::swaps().into_iter().find(|swap| swap.name == name);
-    let gib = swap.map(|swap| swap.size.div_ceil(GIB));
+    let swaps = disks::swaps_told()?;
+    let on = active(&file, &swaps).unwrap_or_default();
+    let gib = on.map(|swap| swap.size.div_ceil(GIB));
     Ok(gib.map_or_else(|| NO.to_string(), |gib| gib.to_string()))
 }
 
