@@ -114,7 +114,7 @@ pub fn remove(caller: &str, login: &str, files: &str) -> Done {
     }
     let words = match files {
         people::DELETE => "%s is removed, and their files with them",
-        _ => "%s is removed; their files stay in /home, where only an administrator opens them",
+        _ => "%s is removed, and an administrator can still open their files",
     };
     say(Kind::Ok, &t(words, &[&login]));
     Ok(())
