@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fs::Metadata;
 use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -11,7 +12,7 @@ use solanum_common::run::Limit;
 use solanum_common::words::t;
 
 use crate::outside;
-use crate::walk::{BLOCK, Walk, never};
+use crate::walk::{BLOCK, Walk, With, never};
 
 pub const VERB: &str = "clean";
 pub const WHATS: &str = "packages|journal|kernels";
@@ -38,8 +39,23 @@ const KIB: u64 = 1024;
 const PATIENCE: u64 = 30 * 60;
 const ASKING: u64 = 30;
 
+pub fn files_size(folder: &Path) -> u64 {
+    let mut total = 0;
+    let mut each = |_: &Path, info: &Metadata| {
+        if info.is_file() {
+            total += info.blocks() * BLOCK;
+        }
+    };
+    let mut with = With {
+        skip: &[],
+        each: &mut each,
+    };
+    Walk::new(&never, None).with(folder, &mut with);
+    total
+}
+
 pub fn apt_size() -> u64 {
-    Walk::new(&never, None).within(Path::new(APT))
+    files_size(Path::new(APT))
 }
 
 pub fn archived(name: &str) -> bool {

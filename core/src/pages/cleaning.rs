@@ -95,8 +95,9 @@ const KINDS: [Kind; 7] = [
         id: THUMBNAILS,
         here: || true,
         find: || {
-            let folder = usage::caches().join(THUMBNAILS);
-            Ok((Walk::new(&never, None).within(&folder), Vec::new()))
+            let folder = thumbnails();
+            let size = folder.map(|folder| Walk::new(&never, None).within(&folder));
+            Ok((size.unwrap_or(0), Vec::new()))
         },
         label: "Thumbnails",
         help: "Small pictures of your files; the file manager makes them again when it needs them",
@@ -144,6 +145,11 @@ fn unused() -> Vec<Ref> {
     refs.extend(runtimes::installed(&yours, false));
     let pinned = [runtimes::pinned(&system), runtimes::pinned(&yours)].concat();
     runtimes::unused(&refs, &pinned)
+}
+
+fn thumbnails() -> Option<PathBuf> {
+    let caches = usage::caches();
+    clean::caches_ok(&caches, &paths::home()).then(|| caches.join(THUMBNAILS))
 }
 
 fn kept_by_apps() -> Vec<(String, u64)> {
@@ -251,9 +257,8 @@ fn emptied(folder: &Path) -> Result<(), String> {
 }
 
 fn act(call: &Call) -> Result<(), String> {
-    let caches: PathBuf = usage::caches();
     if let Some(name) = call.action.strip_prefix(DELETE) {
-        return clean::empty_cache(&caches, &paths::home(), name);
+        return clean::empty_cache(&usage::caches(), &paths::home(), name);
     }
     match call.item {
         clean::PACKAGES | clean::JOURNAL | clean::KERNELS => {
@@ -266,7 +271,7 @@ fn act(call: &Call) -> Result<(), String> {
         }
         THUMBNAILS => {
             call.busy(&t("Deleting the thumbnails", &[]));
-            emptied(&caches.join(THUMBNAILS))
+            thumbnails().map_or(Ok(()), |folder| emptied(&folder))
         }
         other => Err(t("%s isn't something to clean up", &[&other])),
     }
