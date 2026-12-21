@@ -13,6 +13,7 @@ pub const FOLDER: &str = "/usr/share/solanum/settings.d";
 const MOST: u64 = 1024 * 1024;
 const HEADING: &str = "heading";
 const OWN: &[(&str, &str)] = &[
+    ("about", include_str!("../rows/about.toml")),
     ("accounts", include_str!("../rows/accounts.toml")),
     ("appearance", include_str!("../rows/appearance.toml")),
     ("apps", include_str!("../rows/apps.toml")),

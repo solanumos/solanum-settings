@@ -1,3 +1,4 @@
+pub(crate) mod about;
 pub(crate) mod accounts;
 pub(crate) mod appearance;
 pub(crate) mod apps;

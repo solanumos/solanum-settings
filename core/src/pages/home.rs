@@ -124,10 +124,13 @@ fn disk() -> String {
     t("%s free of %s", &[&free, &whole])
 }
 
+pub(crate) fn system() -> String {
+    field(&read("/etc/os-release"), "PRETTY_NAME", '=')
+}
+
 fn facts() -> Vec<Item> {
-    let release = read("/etc/os-release");
     let facts = [
-        ("system", "System", field(&release, "PRETTY_NAME", '=')),
+        ("system", "System", system()),
         ("name", "Name", read("/proc/sys/kernel/hostname")),
         ("model", "Model", model()),
         ("processor", "Processor", processor()),

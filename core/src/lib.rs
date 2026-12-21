@@ -53,6 +53,7 @@ pub mod root;
 pub mod row;
 pub mod runtimes;
 pub mod sharing;
+pub mod shipped;
 pub mod ssh;
 mod startup;
 pub mod steps;

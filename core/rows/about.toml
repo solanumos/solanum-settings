@@ -1,0 +1,23 @@
+[[list]]
+name = "about.system"
+page = "about"
+section = "Solanum"
+label = "This system"
+help = "Copy the details to paste them where someone helps you; Hardware has what's inside"
+keywords = ["version", "release", "debian", "kernel", "about"]
+own = true
+
+[[list.action]]
+name = "copy"
+label = "Copy the details"
+whole = true
+
+[[list]]
+name = "about.packages"
+page = "about"
+section = "Solanum"
+label = "Solanum's packages"
+help = "Each tool is a package of its own, and updates on its own"
+keywords = ["version", "packages", "licence", "license", "gpl"]
+empty = "None"
+own = true
