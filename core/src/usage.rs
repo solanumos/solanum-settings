@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs::Metadata;
 use std::io;
 use std::os::unix::fs::MetadataExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -381,4 +381,28 @@ pub fn measure(talk: &Talk) -> Result<(), String> {
     }
     (talk.say)(Event::new(Kind::Ok, &t("Measured", &[])));
     Ok(())
+}
+
+pub fn forget(path: &Path) {
+    let Some(mut report) = last() else {
+        return;
+    };
+    report.big.retain(|big| big.path != path);
+    if let Err(error) = keep(&report) {
+        log::warn(format_args!("{} isn't kept: {error}", kept().display()));
+    }
+}
+
+pub fn put_away(path: &Path, home: &Path) -> Result<(), String> {
+    let info = path.symlink_metadata();
+    let fits = info.is_ok_and(|info| big_and_old(&info, clock::now()));
+    let plain = path.is_absolute() && !path.components().any(|part| part == Component::ParentDir);
+    if !plain || !in_the_open(path, home) || !fits {
+        let words =
+            "%s isn't a file of 100 MB or more in your home that hasn't changed in six months";
+        return Err(t(words, &[&path.display()]));
+    }
+    fs::trash(path)
+        .map(drop)
+        .map_err(|error| t("%s stays where it is: %s", &[&path.display(), &error]))
 }

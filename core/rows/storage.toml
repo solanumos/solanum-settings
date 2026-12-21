@@ -12,3 +12,13 @@ name = "measure"
 label = "Measure"
 whole = true
 events = true
+
+[[list]]
+name = "storage.big"
+page = "storage"
+section = "Clean up"
+label = "Big files you haven't changed in six months"
+help = "100 MB or more each, in your home and outside its hidden folders, as last measured"
+keywords = ["large files", "old files", "biggest", "space", "trash"]
+hide = true
+own = true

@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use solanum_common::paths;
 use solanum_common::run;
 use solanum_common::status::Status;
 use solanum_common::words::t;
@@ -9,24 +10,40 @@ use crate::job::Call;
 use crate::json;
 use crate::list::{Action, Item};
 use crate::own::Live;
-use crate::usage::{self, Disk, Part, Place, Report};
+use crate::usage::{self, Big, Disk, Part, Place, Report};
 use crate::walk::sized;
-use crate::{clock, disks};
+use crate::{clock, disks, words};
 
 const RESTORE: &str = "solanum-restore";
 const OPEN: &str = "open ";
 const FULL: u64 = 85;
 
-pub const LISTS: &[Live] = &[Live {
-    name: "storage.use",
-    here: || true,
-    read: || Ok(used()),
-    inside: Some(within),
-    act: |call: &Call| match call.action.strip_prefix(OPEN) {
-        Some(path) => open(path),
-        None => usage::measure(call.talk),
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "storage.use",
+        here: || true,
+        read: || Ok(used()),
+        inside: Some(within),
+        act: |call: &Call| match call.action.strip_prefix(OPEN) {
+            Some(path) => open(path),
+            None => usage::measure(call.talk),
+        },
     },
-}];
+    Live {
+        name: "storage.big",
+        here: || true,
+        read: || {
+            Ok(usage::last()
+                .unwrap_or_default()
+                .big
+                .iter()
+                .map(big)
+                .collect())
+        },
+        inside: None,
+        act: |call| put_away(Path::new(call.item)),
+    },
+];
 
 const PARTS: [(&str, &str, &str); 6] = [
     (
@@ -177,4 +194,24 @@ fn open(path: &str) -> Result<(), String> {
     }
     run::detach("xdg-open", &[path])
         .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+}
+
+fn big(big: &Big) -> Item {
+    let name = words::home(&big.path);
+    let trash = Action::new("trash", &t("Move to the Trash", &[]));
+    let changed = t("Changed on %s", &[&clock::day(big.changed)]);
+    Item::new(&big.path.display().to_string(), &name)
+        .detail(&changed)
+        .value(&sized(big.size))
+        .does(trash.sure(&t("Move %s to the Trash?", &[&name])))
+}
+
+fn put_away(path: &Path) -> Result<(), String> {
+    let report = usage::last().unwrap_or_default();
+    if !report.big.iter().any(|big| big.path == path) {
+        return Err(t("%s isn't there any more", &[&path.display()]));
+    }
+    usage::put_away(path, &paths::home())?;
+    usage::forget(path);
+    Ok(())
 }

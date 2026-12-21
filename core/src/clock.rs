@@ -60,6 +60,16 @@ fn month(parts: &libc::tm) -> String {
     t(MONTHS[month], &[])
 }
 
+pub fn day(at: i64) -> String {
+    let parts = local(at);
+    format!(
+        "{} {} {}",
+        parts.tm_mday,
+        month(&parts),
+        parts.tm_year + 1900
+    )
+}
+
 pub fn when(at: i64) -> String {
     let parts = local(at);
     let day = format!("{} {}", parts.tm_mday, month(&parts));
