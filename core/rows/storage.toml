@@ -31,3 +31,14 @@ help = "100 MB or more each, in your home and outside its hidden folders, as las
 keywords = ["large files", "old files", "biggest", "space", "trash"]
 hide = true
 own = true
+
+[[list]]
+name = "storage.drives"
+page = "storage"
+section = "Drives"
+label = "Drives"
+help = "USB drives, cards and discs, and this computer's other partitions"
+keywords = ["usb", "stick", "mount", "unmount", "eject", "external drive", "partition", "sd card", "power off", "encrypted"]
+empty = "None plugged in"
+every = 3
+own = true

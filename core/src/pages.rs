@@ -7,6 +7,7 @@ pub(crate) mod capture;
 pub(crate) mod cleaning;
 pub(crate) mod clipboard;
 pub(crate) mod display;
+pub(crate) mod drives;
 pub(crate) mod hardware;
 pub mod home;
 pub(crate) mod hotspot;

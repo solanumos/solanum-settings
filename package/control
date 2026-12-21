@@ -2,7 +2,7 @@ Package: solanum-settings
 Architecture: any
 Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
 Depends: ${shlibs:Depends}, solanum-desktop, pkexec, procps, libglib2.0-bin, gsettings-desktop-schemas, fontconfig, libnotify-bin, xkb-data, wdisplays, kanshi, wlsunset, ufw, wvkbd
-Recommends: orca, cups, cups-ipp-utils, pciutils, bolt, v4l-utils, fprintd, power-profiles-daemon, upower
+Recommends: orca, cups, cups-ipp-utils, pciutils, bolt, v4l-utils, fprintd, power-profiles-daemon, upower, udisks2
 Section: x11
 Priority: optional
 Homepage: https://github.com/solanumos/solanum-settings

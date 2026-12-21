@@ -1,9 +1,9 @@
 use crate::job::Call;
 use crate::list::Item;
 use crate::pages::{
-    accounts, appearance, apps, bar, bluetooth, capture, cleaning, clipboard, display, hardware,
-    home, hotspot, icons, keyboard, language, lock, mouse, network, notifications, phone, power,
-    printers, privacy, proxy, sharing, sound, startup, storage, time, vpn, wallpaper,
+    accounts, appearance, apps, bar, bluetooth, capture, cleaning, clipboard, display, drives,
+    hardware, home, hotspot, icons, keyboard, language, lock, mouse, network, notifications, phone,
+    power, printers, privacy, proxy, sharing, sound, startup, storage, time, vpn, wallpaper,
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
@@ -48,7 +48,7 @@ const ROWS: [&[Own]; 21] = [
     startup::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 20] = [
+const LISTS: [&[Live]; 21] = [
     accounts::LISTS,
     home::LISTS,
     wallpaper::LISTS,
@@ -69,6 +69,7 @@ const LISTS: [&[Live]; 20] = [
     startup::LISTS,
     storage::LISTS,
     cleaning::LISTS,
+    drives::LISTS,
 ];
 
 pub fn row(name: &str) -> Option<&'static Own> {

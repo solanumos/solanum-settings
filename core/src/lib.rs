@@ -16,6 +16,7 @@ pub mod debuggers;
 pub mod device;
 mod devices;
 pub mod disks;
+pub mod drives;
 mod dunst;
 mod entries;
 pub mod firewall;
