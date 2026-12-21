@@ -2,5 +2,6 @@
 set -e
 
 if [ "$1" = remove ] && [ "${DPKG_MAINTSCRIPT_PACKAGE_REFCOUNT:-1}" = 1 ]; then
-  pam-auth-update --package --remove solanum-finger-sudo solanum-finger-login solanum-key-sudo solanum-key-login
+  pam-auth-update --package --remove solanum-finger-sudo solanum-finger-login solanum-key-sudo solanum-key-login ||
+    echo "solanum-settings: pam-auth-update failed: run it once more by hand" >&2
 fi
