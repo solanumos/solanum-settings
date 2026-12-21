@@ -75,11 +75,11 @@ fn label(name: &str) -> String {
 }
 
 pub fn choices() -> Vec<(String, String)> {
-    let names = supported().into_iter();
-    names
-        .map(|name| (label(&name), name))
-        .map(|(label, name)| (name, label))
-        .collect()
+    let named = |name: String| {
+        let label = label(&name);
+        (name, label)
+    };
+    supported().into_iter().map(named).collect()
 }
 
 fn enable(name: &str) -> Result<(), String> {
