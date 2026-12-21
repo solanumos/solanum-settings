@@ -4,7 +4,7 @@ use std::process::Command;
 use solanum_common::config::Conf;
 use solanum_common::words::t;
 
-use crate::{clock, place, programs, units};
+use crate::{bedtime, clock, place, programs, units};
 
 const FILE: &str = "night.conf";
 pub const PROGRAM: &str = "wlsunset";
@@ -58,11 +58,15 @@ fn hours() -> Result<Vec<String>, String> {
         .to_vec())
 }
 
+fn abed() -> bool {
+    bedtime::now().is_some_and(|bedtime| bedtime.warm)
+}
+
 pub fn args() -> Result<Vec<String>, String> {
     let conf = conf();
     let warmth = conf.number("warmth", WARMEST..=DAYLIGHT - 1);
     let warmth = warmth.ok_or_else(|| t("%s has no warmth for night light", &[&FILE]))?;
-    let when = conf.text("when").unwrap_or_default();
+    let when = conf.text("when").filter(|_| !abed()).unwrap_or_default();
     let place = place::here().ok().filter(|_| when == "sun");
     let (day, more) = match (when, place) {
         (_, Some(place)) => {
@@ -80,7 +84,7 @@ pub fn args() -> Result<Vec<String>, String> {
 }
 
 pub fn start() -> Result<(), String> {
-    if conf().yes(ON) != Some(true) {
+    if conf().yes(ON) != Some(true) && !abed() {
         return Ok(());
     }
     let error = Command::new(PROGRAM).args(args()?).exec();

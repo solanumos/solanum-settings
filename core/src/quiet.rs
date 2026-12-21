@@ -6,6 +6,7 @@ use solanum_common::config::Conf;
 use solanum_common::words::t;
 use solanum_common::{fs, log, paths};
 
+use crate::bedtime::{self, Bedtime};
 use crate::{clock, outside};
 
 const RULE: &str = "do-not-disturb";
@@ -16,12 +17,11 @@ pub const MUTE: &str = "x-solanum-mute";
 const BAR: [&str; 3] = ["-RTMIN+9", "-x", "waybar"];
 const MINUTE: i64 = 60;
 
-fn inside(conf: &Conf) -> bool {
+fn inside(conf: &Conf, now: i32) -> bool {
     let at = |key: &str| conf.text(key).and_then(clock::minutes);
     let (Some(from), Some(to)) = (at("from"), at("to")) else {
         return false;
     };
-    let now = clock::minute(&clock::local(clock::now()));
     from != to && clock::inside(now, from, to)
 }
 
@@ -54,8 +54,11 @@ pub fn follow() {
     let mut last = None;
     loop {
         let conf = Conf::load("settings", FILE);
-        let on = conf.yes("hours").unwrap_or(false);
-        let wanted = on && inside(&conf);
+        let hours = conf.yes("hours").unwrap_or(false);
+        let bedtime = Bedtime::in_conf(&bedtime::conf()).filter(|bedtime| bedtime.quiet);
+        let now = clock::minute(&clock::local(clock::now()));
+        let abed = bedtime.as_ref().is_some_and(|bedtime| bedtime.hushed(now));
+        let wanted = abed || (hours && inside(&conf, now));
         if last != Some(wanted) && (wanted || held().exists()) {
             let done = if wanted { begin() } else { hold(false) };
             match done {
@@ -63,7 +66,7 @@ pub fn follow() {
                 Err(why) => log::warn(format_args!("quiet hours didn't change: {why}")),
             }
         }
-        if !on {
+        if !hours && bedtime.is_none() {
             return;
         }
         let left = MINUTE - clock::now().rem_euclid(MINUTE);
