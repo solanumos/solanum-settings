@@ -11,8 +11,7 @@ use crate::values::{NO, YES};
 pub const VERB: &str = "firewall";
 pub const ON: &str = "yes|no";
 pub const OPEN: &str = "firewall-open";
-pub const PORTS: &str =
-    r"(?:[0-9]{1,5}(?::[0-9]{1,5})?/(?:tcp|udp)(?: [0-9]{1,5}(?::[0-9]{1,5})?/(?:tcp|udp)){0,31})?";
+pub const PORTS: &str = r"(?:[1-9][0-9]{0,4}(?::[1-9][0-9]{0,4})?/(?:tcp|udp)(?: [1-9][0-9]{0,4}(?::[1-9][0-9]{0,4})?/(?:tcp|udp)){0,31})?";
 const PROGRAM: &str = "/usr/sbin/ufw";
 const CONF: &str = "/etc/ufw/ufw.conf";
 const TRUSTED: &str = "/etc/solanum/trusted.d";
@@ -71,7 +70,8 @@ fn port_ok(word: &str) -> Result<(), String> {
     let (range, kind) = word.split_once('/').ok_or_else(refused)?;
     let (low, high) = range.split_once(':').unwrap_or((range, range));
     let number = |text: &str| {
-        let plain = !text.is_empty() && text.len() <= 5 && text.bytes().all(|b| b.is_ascii_digit());
+        let digits = text.bytes().all(|b| b.is_ascii_digit());
+        let plain = !text.is_empty() && text.len() <= 5 && digits && !text.starts_with('0');
         text.parse::<u16>().ok().filter(|port| plain && *port > 0)
     };
     match (number(low), number(high), kind) {
