@@ -22,6 +22,18 @@ own = true
 needs = ["/usr/lib/solanum/trust-refresh"]
 
 [[row]]
+name = "privacy.stealth"
+page = "privacy"
+section = "Firewall"
+label = "Don't answer pings"
+help = "Others on a network can't tell this computer is there by asking; it needs the firewall on, and an administrator to change it"
+keywords = ["stealth", "ping", "icmp", "hidden", "invisible", "ufw"]
+kind = "toggle"
+whose = "computer"
+own = true
+when = ["privacy.firewall=yes"]
+
+[[row]]
 name = "privacy.sudo"
 page = "privacy"
 section = "sudo"

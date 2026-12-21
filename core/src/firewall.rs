@@ -60,6 +60,10 @@ pub fn turn(on: &str) -> Result<(), String> {
     }
 }
 
+pub fn reload() -> Result<(), String> {
+    run(PROGRAM, &["reload"])
+}
+
 pub fn ports() -> Result<String, String> {
     let text = read(&format!("{TRUSTED}/{OPENED}"))?;
     Ok(text.split_whitespace().collect::<Vec<_>>().join(" "))

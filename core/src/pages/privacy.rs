@@ -1,5 +1,5 @@
 use crate::own::Own;
-use crate::{debuggers, firewall, root, sudo_minutes};
+use crate::{debuggers, firewall, root, stealth, sudo_minutes};
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -17,6 +17,13 @@ pub const ROWS: &[Own] = &[
             firewall::ports_ok(words)?;
             root::run(firewall::OPEN, &[words])
         },
+        choices: None,
+    },
+    Own {
+        name: "privacy.stealth",
+        here: stealth::here,
+        get: stealth::on,
+        set: |on| root::run(stealth::VERB, &[on]),
         choices: None,
     },
     Own {

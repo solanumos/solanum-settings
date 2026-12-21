@@ -16,6 +16,7 @@ use settings_core::people::{self, NEW};
 use settings_core::picture;
 use settings_core::root::HELPER;
 use settings_core::sharing;
+use settings_core::stealth;
 use settings_core::sudo_minutes;
 use settings_core::swap;
 use settings_core::time_servers;
@@ -141,6 +142,13 @@ fn main() -> ExitCode {
         .describe(
             "Open ports on networks you trust",
             "Opening ports in the firewall needs an administrator",
+        )
+        .verb(stealth::VERB, stealth::ON, |call| {
+            Ok(stealth::turn(&call.args[0])?)
+        })
+        .describe(
+            "Answer pings, or not",
+            "Changing the firewall for everyone needs an administrator",
         )
         .verb(sudo_minutes::VERB, sudo_minutes::MINUTES, |call| {
             Ok(sudo_minutes::change(&call.args[0])?)

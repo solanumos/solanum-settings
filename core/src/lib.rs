@@ -63,6 +63,7 @@ pub mod shipped;
 pub mod ssh;
 pub mod stack;
 mod startup;
+pub mod stealth;
 pub mod steps;
 mod strong;
 pub mod sudo_minutes;
