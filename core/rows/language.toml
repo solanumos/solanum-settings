@@ -18,3 +18,19 @@ help = "How numbers, money, dates, paper and measures are written, for you, from
 keywords = ["region", "formats", "currency", "decimal", "paper size", "units", "lc_numeric", "locale"]
 kind = "choice"
 own = true
+
+[[list]]
+name = "language.apps"
+page = "language"
+section = "Apps"
+label = "Apps in another language"
+help = "One app in a language of its own, where it has a translation; it takes effect when the app next starts from the menu or the dock"
+keywords = ["language", "one app", "translation", "locale", "different language"]
+empty = "None"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Choose an app"
+whole = true
+events = true

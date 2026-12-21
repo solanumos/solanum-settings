@@ -219,7 +219,7 @@ fn starts(starts: &[Start]) -> Vec<Item> {
         .collect()
 }
 
-fn picked(call: &Call, question: &str, entries: &[Entry]) -> Option<String> {
+pub fn picked(call: &Call, question: &str, entries: &[Entry]) -> Option<String> {
     let labels = entries::labels(entries);
     let words: Vec<&str> = labels.iter().map(|(_, label)| label.as_str()).collect();
     let answer = call.ask(Asks::Sure, question, &words)?;

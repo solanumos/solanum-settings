@@ -1,5 +1,13 @@
-use crate::own::Own;
-use crate::{language, region, root};
+use solanum_common::events::{Event, Kind};
+use solanum_common::words::t;
+
+use super::apps::picked;
+use crate::entries::Entry;
+use crate::job::Call;
+use crate::list::{Action, Item};
+use crate::own::{Live, Own};
+use crate::question::Asks;
+use crate::{language, region, root, speaks};
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -20,3 +28,48 @@ pub const ROWS: &[Own] = &[
         choices: Some(region::formats_choices),
     },
 ];
+
+pub const LISTS: &[Live] = &[Live {
+    name: "language.apps",
+    here: language::here,
+    read: || Ok(spoken()),
+    inside: None,
+    act: speak,
+}];
+
+fn label(name: &str) -> String {
+    let found = language::choices().into_iter().find(|(own, _)| own == name);
+    found.map_or_else(|| name.to_string(), |(_, label)| label)
+}
+
+fn spoken() -> Vec<Item> {
+    let item = |(entry, name): (Entry, String)| {
+        let remove = Action::new("remove", &t("Back to yours", &[]));
+        let item = Item::new(&entry.id, &entry.name()).value(&label(&name));
+        item.does(remove)
+    };
+    speaks::chosen().into_iter().map(item).collect()
+}
+
+fn chosen(call: &Call) -> Option<(String, String)> {
+    let question = t("Which app speaks another language?", &[]);
+    let app = picked(call, &question, &speaks::others())?;
+    let languages = language::choices();
+    let words: Vec<&str> = languages.iter().map(|(_, label)| label.as_str()).collect();
+    let answer = call.ask(Asks::Sure, &t("Which language?", &[]), &words)?;
+    let found = languages.iter().find(|(_, label)| *label == answer);
+    found.map(|(name, _)| (app, name.clone()))
+}
+
+fn speak(call: &Call) -> Result<(), String> {
+    if call.action == "remove" {
+        return speaks::remove(call.item);
+    }
+    match chosen(call) {
+        Some((app, name)) => speaks::add(&app, &name),
+        None => {
+            (call.talk.say)(Event::new(Kind::Skip, &t("Nothing changed", &[])));
+            Ok(())
+        }
+    }
+}
