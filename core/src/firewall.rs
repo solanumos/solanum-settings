@@ -83,8 +83,9 @@ fn port_ok(word: &str) -> Result<(), String> {
         let plain = !text.is_empty() && text.len() <= 5 && digits && !text.starts_with('0');
         text.parse::<u16>().ok().filter(|port| plain && *port > 0)
     };
+    let whole = !range.contains(':');
     match (number(low), number(high), kind) {
-        (Some(low), Some(high), "tcp" | "udp") if low <= high => Ok(()),
+        (Some(low), Some(high), "tcp" | "udp") if whole || low < high => Ok(()),
         _ => Err(refused()),
     }
 }
