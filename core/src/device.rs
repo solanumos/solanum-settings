@@ -21,6 +21,7 @@ const ATTRIBUTES: usize = 4;
 const SETTINGS: u8 = 1;
 const LONGEST: usize = 63;
 const MOST: u64 = 1 << 20;
+const LISTS: u64 = 64 << 20;
 const PATIENCE: u64 = 30;
 
 pub fn here() -> bool {
@@ -121,7 +122,7 @@ pub fn rename(new: &str) -> Result<(), String> {
     name_ok(new)?;
     let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&HOSTS, &error]);
     let hosts = Path::new(HOSTS);
-    let before = match fs::read(hosts, MOST) {
+    let before = match fs::read(hosts, LISTS) {
         Ok(data) => Some(data),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
         Err(error) => return Err(failed(error)),
