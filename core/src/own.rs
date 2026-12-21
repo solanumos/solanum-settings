@@ -48,7 +48,7 @@ const ROWS: [&[Own]; 21] = [
     startup::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 17] = [
+const LISTS: [&[Live]; 18] = [
     accounts::LISTS,
     home::LISTS,
     wallpaper::LISTS,
@@ -66,6 +66,7 @@ const LISTS: [&[Live]; 17] = [
     clipboard::LISTS,
     capture::LISTS,
     apps::LISTS,
+    startup::LISTS,
 ];
 
 pub fn row(name: &str) -> Option<&'static Own> {

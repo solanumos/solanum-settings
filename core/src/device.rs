@@ -15,6 +15,10 @@ const HOSTS: &str = "/etc/hosts";
 const LOCAL: &str = "localhost";
 const OWN: &str = "127.0.1.1";
 const PROGRAM: &str = "/usr/bin/hostnamectl";
+const FIRMWARE: &str =
+    "/sys/firmware/efi/efivars/OsIndicationsSupported-8be4df61-93ca-11d2-aa0d-00e098032b8c";
+const ATTRIBUTES: usize = 4;
+const SETTINGS: u8 = 1;
 const LONGEST: usize = 63;
 const MOST: u64 = 1 << 20;
 const PATIENCE: u64 = 30;
@@ -136,4 +140,13 @@ pub fn rename(new: &str) -> Result<(), String> {
             Err(error) => format!("{why}; {}", failed(error)),
         }
     })
+}
+
+pub fn opens_settings(indications: &[u8]) -> bool {
+    let supported = indications.get(ATTRIBUTES).copied().unwrap_or(0);
+    supported & SETTINGS != 0
+}
+
+pub fn firmware_here() -> bool {
+    std::fs::read(FIRMWARE).is_ok_and(|bytes| opens_settings(&bytes))
 }
