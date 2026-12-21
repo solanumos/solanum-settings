@@ -13,7 +13,7 @@ mod pick;
 mod show;
 mod talk;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound]";
+const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound | region]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -119,6 +119,12 @@ fn service(args: &[&str]) -> Option<ExitCode> {
             Ok(())
         }
         ["sound"] => settings_core::quiet::sound(),
+        ["region"] => {
+            for (key, value) in settings_core::region::now() {
+                println!("{key}={value}");
+            }
+            Ok(())
+        }
         _ => return None,
     };
     Some(ended(done))

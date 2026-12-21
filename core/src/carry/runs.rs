@@ -10,7 +10,7 @@ use super::find::{Kept, shipped, text};
 use super::pack::Carried;
 use crate::dunst;
 
-const SETTINGS: [&str; 16] = [
+const SETTINGS: [&str; 17] = [
     "bar/calendar.conf",
     "bar/weather.conf",
     "clipboard/clipboard.conf",
@@ -25,6 +25,7 @@ const SETTINGS: [&str; 16] = [
     "settings/night.conf",
     "settings/power.conf",
     "settings/quiet.conf",
+    "settings/region.conf",
     "themes/follow.conf",
     "wallpaper/wallpaper.conf",
 ];

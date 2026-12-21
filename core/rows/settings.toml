@@ -338,6 +338,16 @@ value = "12h"
 label = "12, such as 03:30 PM"
 
 [[row]]
+name = "time.dates"
+page = "time"
+section = "Clock"
+label = "Dates look like"
+help = "In apps and in the terminal, from your next login; the last three write the months in English"
+keywords = ["date format", "short date", "lc_time", "dd/mm/yyyy", "mm/dd/yyyy", "iso 8601"]
+kind = "choice"
+own = true
+
+[[row]]
 name = "time.week"
 page = "time"
 section = "Clock"

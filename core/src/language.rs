@@ -8,6 +8,7 @@ use solanum_common::words::t;
 use crate::outside;
 
 pub const VERB: &str = "locale";
+pub const MAKE: &str = "time-locale";
 pub const NAMES: &str = r"[A-Za-z]{1,8}(?:_[A-Z]{2})?\.UTF-8(?:@[a-z]{1,16})?";
 const SUPPORTED: &str = "/usr/share/i18n/SUPPORTED";
 const SOURCES: &str = "/usr/share/i18n/locales";
@@ -130,6 +131,42 @@ pub fn allows(name: &str) -> Result<(), String> {
         true => Ok(()),
         false => Err(t("%s isn't a language this computer has", &[&name])),
     }
+}
+
+pub fn plain(name: &str) -> bool {
+    let letter = |byte: u8| byte.is_ascii_alphanumeric() || b"_.@-".contains(&byte);
+    name.contains(UTF8) && name.bytes().all(letter)
+}
+
+fn listed(name: &str) -> String {
+    let (base, modifier) = name.split_once('@').unwrap_or((name, ""));
+    let base = base.replace(UTF8, "utf8");
+    match modifier {
+        "" => base,
+        modifier => format!("{base}@{modifier}"),
+    }
+}
+
+pub fn among(made: &str, name: &str) -> bool {
+    let wanted = listed(name);
+    made.lines().any(|line| {
+        let line = line.trim();
+        line == name || line.eq_ignore_ascii_case(&wanted)
+    })
+}
+
+pub fn ready(name: &str) -> bool {
+    let made = outside::run("locale", &["-a"]);
+    made.is_ok_and(|made| among(&made.text(), name))
+}
+
+pub fn make(name: &str) -> Result<(), String> {
+    allows(name)?;
+    if name == PLAIN || ready(name) {
+        return Ok(());
+    }
+    enable(name)?;
+    generate()
 }
 
 pub fn choose(name: &str) -> Result<(), String> {

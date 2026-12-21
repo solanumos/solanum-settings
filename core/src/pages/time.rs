@@ -3,7 +3,7 @@ use solanum_common::words::t;
 
 use crate::own::Own;
 use crate::place::{self, FILE, KEY, ZONE};
-use crate::{network_time, root, time_servers};
+use crate::{language, network_time, region, root, time_servers};
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -29,6 +29,13 @@ pub const ROWS: &[Own] = &[
         get: || Ok(String::new()),
         set: |_| root::run(network_time::SYNC, &[]),
         choices: None,
+    },
+    Own {
+        name: "time.dates",
+        here: language::here,
+        get: region::dates,
+        set: region::set_dates,
+        choices: Some(region::dates_choices),
     },
     Own {
         name: "time.servers",

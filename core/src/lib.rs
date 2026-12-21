@@ -57,6 +57,7 @@ pub mod question;
 pub mod quiet;
 mod radios;
 pub mod recent;
+pub mod region;
 pub mod root;
 pub mod row;
 pub mod runtimes;

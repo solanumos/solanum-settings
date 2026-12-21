@@ -64,6 +64,13 @@ fn main() -> ExitCode {
             "Change the language for everyone",
             "Changing the language for everyone needs an administrator",
         )
+        .verb(language::MAKE, language::NAMES, |call| {
+            Ok(language::make(&call.args[0])?)
+        })
+        .describe(
+            "Make another region's formats",
+            "Making the formats of a region this computer doesn't have needs an administrator",
+        )
         .verb(network_time::SYNC, "", |_| Ok(network_time::sync()?))
         .describe(
             "Set the clock now",
