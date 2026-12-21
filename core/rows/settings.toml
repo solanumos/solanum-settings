@@ -294,6 +294,19 @@ whose = "computer"
 own = true
 
 [[row]]
+name = "time.sync"
+page = "time"
+section = "Time"
+label = "Set the clock now"
+help = "From the time servers, at once; it needs an administrator"
+keywords = ["sync", "ntp", "wrong time", "clock"]
+kind = "button"
+whose = "computer"
+press = "Set"
+own = true
+when = ["time.network=yes"]
+
+[[row]]
 name = "time.servers"
 page = "time"
 section = "Time"

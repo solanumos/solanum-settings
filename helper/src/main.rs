@@ -64,6 +64,11 @@ fn main() -> ExitCode {
             "Change the language for everyone",
             "Changing the language for everyone needs an administrator",
         )
+        .verb(network_time::SYNC, "", |_| Ok(network_time::sync()?))
+        .describe(
+            "Set the clock now",
+            "Setting this computer's clock needs an administrator",
+        )
         .verb("keyboard", LAYOUTS, |call| {
             let variants = call.args.get(1).map(String::as_str);
             Ok(computer::write_layouts(&call.args[0], variants)?)
