@@ -8,12 +8,15 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::here::on_path;
-use crate::job::Call;
+use crate::job::{self, Call};
+use crate::json;
 use crate::list::{Action, Item};
 use crate::own::Live;
+use crate::runtimes::{self, Ref};
 use crate::walk::{Walk, never, sized};
 use crate::{clean, root, usage};
 
+const FLATPAK: &str = "flatpak";
 const TRASH: &str = "trash";
 const THUMBNAILS: &str = "thumbnails";
 const CACHES: &str = "caches";
@@ -35,7 +38,7 @@ struct Kind {
     question: &'static str,
 }
 
-const KINDS: [Kind; 6] = [
+const KINDS: [Kind; 7] = [
     Kind {
         id: clean::PACKAGES,
         here: || on_path("apt-get"),
@@ -65,6 +68,19 @@ const KINDS: [Kind; 6] = [
         help: "The ones apt no longer needs; the one running, the newest and one you keep stay",
         press: "Remove",
         question: "Remove the old kernels?",
+    },
+    Kind {
+        id: FLATPAK,
+        here: || on_path(FLATPAK),
+        find: || {
+            let unused = unused();
+            let name = |each: &Ref| format!("{} {}", each.id, each.branch);
+            Ok((runtimes::size(&unused), unused.iter().map(name).collect()))
+        },
+        label: "Unused Flatpak runtimes",
+        help: "What no Flatpak app needs any more",
+        press: "Remove",
+        question: "Remove the runtimes no Flatpak app needs?",
     },
     Kind {
         id: TRASH,
@@ -121,6 +137,14 @@ pub const LISTS: &[Live] = &[Live {
 type Seen = Vec<(&'static Kind, Found)>;
 
 static FOUND: Mutex<Option<(Instant, Seen)>> = Mutex::new(None);
+
+fn unused() -> Vec<Ref> {
+    let [system, yours] = usage::flatpaks();
+    let mut refs = runtimes::installed(&system, true);
+    refs.extend(runtimes::installed(&yours, false));
+    let pinned = [runtimes::pinned(&system), runtimes::pinned(&yours)].concat();
+    runtimes::unused(&refs, &pinned)
+}
 
 fn kept_by_apps() -> Vec<(String, u64)> {
     let folder = usage::caches();
@@ -210,6 +234,18 @@ fn within(id: &str) -> Result<Vec<Item>, String> {
     Ok(kept_by_apps().into_iter().take(MANY).map(item).collect())
 }
 
+fn remove_unused(call: &Call) -> Result<(), String> {
+    let unused = unused();
+    for (system, scope) in [(true, "--system"), (false, "--user")] {
+        if unused.iter().any(|each| each.system == system) {
+            call.busy(&t("Removing the unused runtimes", &[]));
+            let args = ["uninstall", scope, "--unused", "--assumeyes"];
+            job::plain(&json::command(FLATPAK, &args), None)?;
+        }
+    }
+    Ok(())
+}
+
 fn emptied(folder: &Path) -> Result<(), String> {
     clean::said(clean::emptied(folder))
 }
@@ -223,6 +259,7 @@ fn act(call: &Call) -> Result<(), String> {
         clean::PACKAGES | clean::JOURNAL | clean::KERNELS => {
             root::steps(clean::VERB, &[call.item], call.talk)
         }
+        FLATPAK => remove_unused(call),
         TRASH => {
             call.busy(&t("Emptying the trash", &[]));
             clean::empty_trash(&usage::trash())
