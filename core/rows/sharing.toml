@@ -1,3 +1,38 @@
+[[list]]
+name = "sharing.folders"
+page = "sharing"
+section = "Folders"
+label = "Your shared folders"
+help = "For Windows, Macs, phones and other computers on networks you trust; others log in with your account's name and the password you set for it here"
+keywords = ["samba", "smb", "share folder", "network folder", "windows", "files"]
+empty = "None"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Share a folder"
+whole = true
+asks = "folder"
+question = "Which folder do others see?"
+events = true
+
+[[list.action]]
+name = "password"
+label = "Change the password others type"
+whole = true
+events = true
+
+[[row]]
+name = "sharing.folders-add"
+page = "sharing"
+section = "Folders"
+label = "Share folders"
+help = "It needs Samba, from Debian: add it in the app installer, then choose your folders here"
+keywords = ["samba", "smb", "share folder", "network folder", "windows", "files"]
+kind = "button"
+press = "Add Samba"
+own = true
+
 [[row]]
 name = "sharing.printers"
 page = "sharing"

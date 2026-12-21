@@ -172,9 +172,9 @@ pub fn weakness(password: &str) -> Option<String> {
     Some(t(words, &[]))
 }
 
-pub fn chosen(login: &str, ask: Ask) -> Option<String> {
+pub fn chosen(whose: &str, ask: Ask) -> Option<String> {
     let words = "A password for %s: at least 12 characters, with a capital letter and a sign";
-    let mut words = t(words, &[&login]);
+    let mut words = t(words, &[&whose]);
     for _ in 0..TRIES {
         let password = ask(&words)?;
         if let Some(why) = weakness(&password) {

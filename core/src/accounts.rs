@@ -9,8 +9,10 @@ use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::people::{self, Computer, chosen};
-use crate::{clock, disks, outside, picture};
+use crate::folders::{self, Folders, Share};
+use crate::people::{self, Computer, Person, chosen};
+use crate::values::YES;
+use crate::{clock, disks, firewall, outside, picture};
 
 const PATIENCE: u64 = 5 * 60;
 const DAY: i64 = 24 * 60 * 60;
@@ -105,7 +107,8 @@ pub fn admin(caller: &str, login: &str, on: &str) -> Done {
 
 pub fn remove(caller: &str, login: &str, files: &str) -> Done {
     let _held = lock::changing("settings")?;
-    let problems = here().remove(caller, login, files)?;
+    let mut problems = here().remove(caller, login, files)?;
+    problems.extend(shares().forget(login).err());
     for problem in &problems {
         say(Kind::Warn, problem);
     }
@@ -120,10 +123,61 @@ pub fn remove(caller: &str, login: &str, files: &str) -> Done {
 pub fn change_picture(caller: &str, on: &str) -> Done {
     here().book()?.person(caller)?;
     let folder = Path::new(picture::ICONS);
-    if on != crate::values::YES {
+    if on != YES {
         return Ok(picture::forget(folder, caller)?);
     }
     let words = t("The picture, piece by piece", &[]);
     let pixels = picture::joined(|| asked(Kind::Input, &words))?;
     Ok(picture::keep(folder, caller, &pixels)?)
+}
+
+fn shares<'a>() -> Folders<'a> {
+    Folders {
+        root: Path::new("/"),
+        run: &run,
+        trust: &|ports| firewall::trust(folders::TRUSTED, ports),
+        guarded: firewall::on().is_ok_and(|on| on == YES),
+    }
+}
+
+fn share(person: &Person, words: &[String]) -> Done {
+    let [name, path, how] = words else {
+        return Err(t("A folder has a name, a place and who may change it", &[]).into());
+    };
+    let share = Share {
+        name: name.clone(),
+        path: path.clone(),
+        write: how == folders::WRITE,
+        ..Share::default()
+    };
+    shares().fits(person, &share)?;
+    let password = match shares().known(&person.login) {
+        true => None,
+        false => Some(password_for(&t("opening your shared folders", &[]))?),
+    };
+    let _held = lock::changing("settings")?;
+    shares().add(person, &share, password.as_deref())?;
+    let words = "%s is shared on networks you trust; others log in as %s, with the password for it";
+    say(Kind::Ok, &t(words, &[&share.name, &person.login]));
+    Ok(())
+}
+
+pub fn share_folders(caller: &str, act: &str, words: &[String]) -> Done {
+    let book = here().book()?;
+    let person = book.person(caller)?;
+    match (act, words) {
+        (folders::ADD, words) => share(person, words),
+        (folders::REMOVE, [name]) => {
+            let _held = lock::changing("settings")?;
+            Ok(shares().remove(caller, name)?)
+        }
+        (folders::PASSWORD, []) => {
+            let password = password_for(&t("opening your shared folders", &[]))?;
+            let _held = lock::changing("settings")?;
+            shares().password(caller, &password)?;
+            say(Kind::Ok, &t("It's what others type from now on", &[]));
+            Ok(())
+        }
+        _ => Err(t("%s isn't something to do with shared folders", &[&act]).into()),
+    }
 }

@@ -50,8 +50,9 @@ const ROWS: [&[Own]; 22] = [
     swap::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 27] = [
+const LISTS: [&[Live]; 28] = [
     accounts::LISTS,
+    sharing::LISTS,
     kept::LISTS,
     people::LISTS,
     lock::LISTS,

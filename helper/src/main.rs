@@ -9,6 +9,7 @@ use settings_core::cups;
 use settings_core::debuggers;
 use settings_core::device;
 use settings_core::firewall::{self, ON, PORTS};
+use settings_core::folders;
 use settings_core::language;
 use settings_core::login;
 use settings_core::network_time;
@@ -164,6 +165,17 @@ fn main() -> ExitCode {
         .describe(
             "Share the printers, or stop",
             "Sharing this computer's printers needs an administrator",
+        )
+        .verb(folders::VERB, folders::ACTS, |call| {
+            accounts::share_folders(&call.caller.name, &call.args[0], &call.args[1..])
+        })
+        .then(folders::NAMES)
+        .then(folders::PATHS)
+        .then(folders::HOWS)
+        .takes(1..=4)
+        .describe(
+            "Share your folders, or stop",
+            "Sharing folders with others needs an administrator",
         )
         .verb(ssh_server::VERB, ssh_server::POLICIES, |call| {
             Ok(ssh_server::change(&call.args[0])?)

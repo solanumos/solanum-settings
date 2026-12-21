@@ -1,26 +1,129 @@
-use crate::own::Own;
-use crate::{root, sharing, ssh_server};
+use std::path::Path;
+
+use solanum_common::events::{Event, Kind};
+use solanum_common::fs;
+use solanum_common::run;
+use solanum_common::words::t;
+
+use crate::folders::{self, Share, shares_in};
+use crate::here::on_path;
+use crate::job::Call;
+use crate::list::{Action, Item};
+use crate::own::{Live, Own};
+use crate::question::Asks;
+use crate::{device, root, sharing, ssh_server, words};
+
+const SOFTWARE: &str = "solanum-software";
+const MOST: u64 = 1 << 20;
+
+const fn row(
+    name: &'static str,
+    here: fn() -> bool,
+    get: fn() -> Result<String, String>,
+    set: fn(&str) -> Result<(), String>,
+) -> Own {
+    Own {
+        name,
+        here,
+        get,
+        set,
+        choices: None,
+    }
+}
+
+fn nothing() -> Result<String, String> {
+    Ok(String::new())
+}
 
 pub const ROWS: &[Own] = &[
-    Own {
-        name: "sharing.printers",
-        here: sharing::here,
-        get: sharing::printers,
-        set: |on| root::run(sharing::PRINTERS, &[on]),
-        choices: None,
-    },
-    Own {
-        name: "sharing.ssh",
-        here: ssh_server::here,
-        get: ssh_server::now,
-        set: |on| root::run(ssh_server::VERB, &[on]),
-        choices: None,
-    },
-    Own {
-        name: "sharing.ssh-keys",
-        here: ssh_server::here,
-        get: ssh_server::accepted,
-        set: |what| root::run(ssh_server::VERB, &[what]),
-        choices: None,
-    },
+    row("sharing.printers", sharing::here, sharing::printers, |on| {
+        root::run(sharing::PRINTERS, &[on])
+    }),
+    row("sharing.ssh", ssh_server::here, ssh_server::now, |on| {
+        root::run(ssh_server::VERB, &[on])
+    }),
+    row(
+        "sharing.ssh-keys",
+        ssh_server::here,
+        ssh_server::accepted,
+        |what| root::run(ssh_server::VERB, &[what]),
+    ),
+    row(
+        "sharing.folders-add",
+        || offered(Path::new(folders::PROGRAM).exists()),
+        nothing,
+        |_| add("packages", "samba"),
+    ),
 ];
+
+pub const LISTS: &[Live] = &[Live {
+    name: "sharing.folders",
+    here: || Path::new(folders::PROGRAM).exists(),
+    read: shared,
+    inside: None,
+    act: folders_act,
+}];
+
+fn offered(there: bool) -> bool {
+    !there && on_path(SOFTWARE)
+}
+
+fn add(page: &str, thing: &str) -> Result<(), String> {
+    run::detach(SOFTWARE, &["open", page, thing])
+        .map_err(|error| t("%s didn't start: %s", &[&SOFTWARE, &error]))
+}
+
+fn login() -> String {
+    std::env::var("USER").unwrap_or_default()
+}
+
+fn shared() -> Result<Vec<Item>, String> {
+    let text = fs::read_text(Path::new(folders::CONF), MOST).unwrap_or_default();
+    let (me, computer) = (login(), device::name().unwrap_or_default());
+    let item = |share: &Share| {
+        let place = words::home(Path::new(&share.path));
+        let address = format!("smb://{computer}/{}", share.name.replace(' ', "%20"));
+        let value = match share.write {
+            true => t("Others can change it", &[]),
+            false => t("Others can look", &[]),
+        };
+        let item = Item::new(&share.name, &share.name).value(&value);
+        if share.owner != me {
+            return item.detail(&t("%s's, at %s", &[&share.owner, &address]));
+        }
+        let question = t("Stop sharing %s? The folder stays.", &[&share.name]);
+        let stop = Action::new(folders::REMOVE, &t("Stop sharing", &[])).sure(&question);
+        item.detail(&t("%s, at %s", &[&place, &address])).does(stop)
+    };
+    Ok(shares_in(&text).iter().map(item).collect())
+}
+
+fn skipped(call: &Call) -> Result<(), String> {
+    (call.talk.say)(Event::new(Kind::Skip, &t("Nothing changed", &[])));
+    Ok(())
+}
+
+fn share(call: &Call) -> Result<(), String> {
+    let path = words::unfolded(call.text.trim());
+    let usual = Path::new(&path).file_name().unwrap_or_default();
+    let question = t("The name others see", &[]);
+    let name = call.ask(Asks::Text, &question, &[&usual.to_string_lossy()]);
+    let Some(name) = name else {
+        return skipped(call);
+    };
+    folders::name_ok(&name)?;
+    let question = t("May others change what's in %s?", &[&name]);
+    let hows = [("read", "No, they can look"), (folders::WRITE, "Yes")];
+    let Some(how) = call.pick(&question, &hows) else {
+        return skipped(call);
+    };
+    root::steps(folders::VERB, &[folders::ADD, &name, &path, how], call.talk)
+}
+
+fn folders_act(call: &Call) -> Result<(), String> {
+    match call.action {
+        folders::ADD => share(call),
+        folders::REMOVE => root::run(folders::VERB, &[folders::REMOVE, call.item]),
+        _ => root::steps(folders::VERB, &[folders::PASSWORD], call.talk),
+    }
+}
