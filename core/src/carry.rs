@@ -11,6 +11,7 @@ use solanum_common::words::t;
 use solanum_common::{fs, log};
 
 use crate::clock;
+use crate::here::on_path;
 use crate::job::Call;
 
 pub mod find;
@@ -212,7 +213,7 @@ fn say(call: &Call, kind: Kind, words: &str) {
 }
 
 fn told(call: &Call, plan: &Plan, about: &About, here: &Found, theme: bool) {
-    let when = t("Saved on %s", &[&clock::when(about.at)]);
+    let when = t("Saved on %s", &[&clock::day(about.at)]);
     let from = [about.system.as_str(), when.as_str()];
     let from: Vec<&str> = from.into_iter().filter(|word| !word.is_empty()).collect();
     let mut lines = vec![from.join(", ")];
@@ -342,7 +343,7 @@ pub fn load(call: &Call, home: &Path, from: &Path) -> Result<(), String> {
         return Err(loading.kept.failed(why));
     }
     let _ = std::fs::remove_dir_all(loading.kept.next());
-    let words = match crate::here::on_path(RESETTER) {
+    let words = match on_path(RESETTER) {
         true => "Your settings are loaded; the ones from before are a click away, under Reset",
         false => "Your settings are loaded; the ones from before are in %s",
     };
