@@ -1,7 +1,23 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use solanum_common::words::t;
+
 pub const HOUR: i32 = 60;
 pub const DAY: i32 = 24 * HOUR;
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
 pub fn now() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
@@ -37,4 +53,16 @@ pub fn inside(minute: i32, start: i32, end: i32) -> bool {
     } else {
         minute >= start || minute < end
     }
+}
+
+fn month(parts: &libc::tm) -> String {
+    let month = usize::try_from(parts.tm_mon).unwrap_or(0).min(11);
+    t(MONTHS[month], &[])
+}
+
+pub fn when(at: i64) -> String {
+    let parts = local(at);
+    let day = format!("{} {}", parts.tm_mday, month(&parts));
+    let hour = format!("{:02}:{:02}", parts.tm_hour, parts.tm_min);
+    t("%s at %s", &[&day, &hour])
 }

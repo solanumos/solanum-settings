@@ -14,6 +14,7 @@ pub mod daylight;
 pub mod debuggers;
 pub mod device;
 mod devices;
+pub mod disks;
 mod dunst;
 mod entries;
 pub mod firewall;
@@ -56,8 +57,10 @@ pub mod time_servers;
 mod tones;
 pub mod u2f;
 mod units;
+pub mod usage;
 mod value;
 mod values;
+pub mod walk;
 mod words;
 mod xkb;
 

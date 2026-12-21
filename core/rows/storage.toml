@@ -1,0 +1,14 @@
+[[list]]
+name = "storage.use"
+page = "storage"
+section = "Disk"
+label = "What uses the disk"
+help = "The system, your apps, your files and what apps keep to be quicker, measured when you ask"
+keywords = ["disk", "space", "full", "free space", "size", "usage", "folders", "storage"]
+own = true
+
+[[list.action]]
+name = "measure"
+label = "Measure"
+whole = true
+events = true
