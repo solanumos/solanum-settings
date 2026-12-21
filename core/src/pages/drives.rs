@@ -67,6 +67,7 @@ fn item(volume: &Volume) -> Item {
             let question = t("The password for %s", &[&label]);
             item.does(action("unlock", "Unlock").password(&question))
         }
+        (Some(_), Some(_)) if volume.stays => item.does(action("open", "Open")),
         (Some(_), Some(_)) => item
             .does(action("open", "Open"))
             .does(action("unmount", "Unmount")),
@@ -112,7 +113,7 @@ fn act(call: &Call) -> Result<(), String> {
         }
         "lock" => {
             writing();
-            asked.close(volume)
+            asked.lock(volume)
         }
         _ => {
             writing();

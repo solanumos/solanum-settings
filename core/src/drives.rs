@@ -8,6 +8,7 @@ use solanum_common::bus::{Bus, Props};
 use solanum_common::words::t;
 
 use crate::buses;
+use crate::needed::{self, Numbers, numbered, plugged};
 use crate::parts::named;
 
 const DAEMON: &str = "/usr/libexec/udisks2/udisksd";
@@ -19,7 +20,6 @@ const FILESYSTEM: &str = "org.freedesktop.UDisks2.Filesystem";
 const ENCRYPTED: &str = "org.freedesktop.UDisks2.Encrypted";
 const DRIVE: &str = "org.freedesktop.UDisks2.Drive";
 const NONE: &str = "/";
-const PLUGGED: [&str; 3] = ["/media/", "/run/media/", "/mnt/"];
 const LONGEST: Duration = Duration::from_secs(30 * 60);
 
 pub type Objects = HashMap<OwnedObjectPath, HashMap<String, Props>>;
@@ -27,6 +27,7 @@ pub type Objects = HashMap<OwnedObjectPath, HashMap<String, Props>>;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Block {
     pub path: String,
+    pub number: String,
     pub device: String,
     pub label: String,
     pub kind: String,
@@ -43,6 +44,7 @@ pub struct Block {
 pub struct Drive {
     pub path: String,
     pub name: String,
+    pub kin: String,
     pub ejects: bool,
     pub powers_off: bool,
 }
@@ -59,6 +61,7 @@ pub struct Volume {
     pub drive: Option<Drive>,
     pub locks: Option<String>,
     pub out: Option<Out>,
+    pub stays: bool,
 }
 
 fn text(props: &Props, key: &str) -> String {
@@ -99,8 +102,10 @@ fn block(path: &str, faces: &HashMap<String, Props>) -> Option<Block> {
     let device: Vec<u8> = copied(props, "PreferredDevice").unwrap_or_default();
     let labels = [text(props, "IdLabel"), text(props, "HintName")];
     let label = labels.into_iter().find(|label| !label.is_empty());
+    let number: Option<u64> = copied(props, "DeviceNumber");
     Some(Block {
         path: path.to_string(),
+        number: number.map(numbered).unwrap_or_default(),
         device: plain(&device),
         label: label.unwrap_or_default(),
         kind: text(props, "IdType"),
@@ -122,13 +127,10 @@ fn drive(path: &str, faces: &HashMap<String, Props>) -> Option<Drive> {
     Some(Drive {
         path: path.to_string(),
         name,
+        kin: text(props, "SiblingId"),
         ejects: flag(props, "Ejectable") && flag(props, "MediaRemovable"),
         powers_off: flag(props, "CanPowerOff"),
     })
-}
-
-fn plugged(mount: &str) -> bool {
-    PLUGGED.iter().any(|folder| mount.starts_with(folder))
 }
 
 impl Block {
@@ -143,32 +145,54 @@ fn root<'a>(blocks: &'a [Block], block: &'a Block) -> &'a Block {
     under.filter(|_| !block.backing.is_empty()).unwrap_or(block)
 }
 
-fn out(drive: &Drive, blocks: &[Block]) -> Option<Out> {
-    let ours = |block: &&Block| root(blocks, block).drive == drive.path;
-    let mut ours = blocks.iter().filter(ours);
-    if ours.any(|block| block.system() || block.inner) {
-        return None;
-    }
-    match (drive.powers_off, drive.ejects) {
-        (true, _) => Some(Out::PowerOff),
-        (false, true) => Some(Out::Eject),
-        _ => None,
-    }
+fn held(block: &Block, needed: Option<&Numbers>) -> bool {
+    needed.is_none_or(|needed| block.number.is_empty() || needed.contains(&block.number))
 }
 
-pub fn volumes(blocks: &[Block], drives: &[Drive]) -> Vec<Volume> {
+pub fn out(
+    drive: &Drive,
+    blocks: &[Block],
+    drives: &[Drive],
+    needed: Option<&Numbers>,
+) -> Option<Out> {
+    let way = match (drive.powers_off, drive.ejects) {
+        (true, _) => Out::PowerOff,
+        (false, true) => Out::Eject,
+        _ => return None,
+    };
+    let kin = |other: &&Drive| {
+        let one_device = !drive.kin.is_empty() && other.kin == drive.kin;
+        other.path == drive.path || (way == Out::PowerOff && one_device)
+    };
+    let goes: Vec<&str> = drives
+        .iter()
+        .filter(kin)
+        .map(|drive| drive.path.as_str())
+        .collect();
+    let ours = |block: &&Block| goes.contains(&root(blocks, block).drive.as_str());
+    let stays = |block: &Block| block.system() || block.inner || held(block, needed);
+    let mut ours = blocks.iter().filter(ours);
+    (!ours.any(stays)).then_some(way)
+}
+
+pub fn volumes(blocks: &[Block], drives: &[Drive], needed: Option<&Numbers>) -> Vec<Volume> {
+    let known = |block: &Block| needed.is_some_and(|needed| needed.contains(&block.number));
     let shown = |block: &&Block| {
         let locked = block.clear.as_deref() == Some("");
-        !block.hidden && !block.system() && (block.mounts.is_some() || locked)
+        let away = block.mounts.as_ref().is_some_and(Vec::is_empty);
+        let theirs = block.system() || (away && known(block));
+        !block.hidden && !theirs && (block.mounts.is_some() || locked)
     };
     let volume = |block: &Block| {
         let under = root(blocks, block);
         let drive = drives.iter().find(|drive| drive.path == under.drive);
+        let stays = held(block, needed) || held(under, needed);
         Volume {
             block: block.clone(),
-            out: drive.and_then(|drive| out(drive, blocks)),
+            out: drive.and_then(|drive| out(drive, blocks, drives, needed)),
             drive: drive.cloned(),
-            locks: (under.path != block.path).then(|| under.path.clone()),
+            locks: (under.path != block.path && !stays).then(|| under.path.clone()),
+            stays,
         }
     };
     let mut found: Vec<Volume> = blocks.iter().filter(shown).map(volume).collect();
@@ -199,12 +223,22 @@ fn no_files(error: io::Error) -> String {
     buses::why(&error, &t("There's no file system on it", &[]))
 }
 
-pub fn now(bus: &Bus) -> Result<Vec<Volume>, String> {
+fn look(bus: &Bus) -> Result<(Vec<Block>, Vec<Drive>), String> {
     let objects: Objects = bus
         .call(SERVICE, PATH, OBJECTS, "GetManagedObjects", &())
         .map_err(why)?;
-    let (blocks, drives) = read(&objects);
-    Ok(volumes(&blocks, &drives))
+    Ok(read(&objects))
+}
+
+pub fn now(bus: &Bus) -> Result<Vec<Volume>, String> {
+    let (blocks, drives) = look(bus)?;
+    let needed = needed::now().ok();
+    Ok(volumes(&blocks, &drives, needed.as_ref()))
+}
+
+fn stays() -> String {
+    let words = "This drive stays while the computer runs";
+    needed::now().err().unwrap_or_else(|| t(words, &[]))
 }
 
 type Options = HashMap<&'static str, Value<'static>>;
@@ -240,7 +274,7 @@ impl Asked {
         Ok(clear.map_err(why)?.as_str().to_string())
     }
 
-    pub fn close(&self, volume: &Volume) -> Result<(), String> {
+    fn close(&self, volume: &Volume) -> Result<(), String> {
         self.unmount(&volume.block)?;
         let Some(under) = &volume.locks else {
             return Ok(());
@@ -250,13 +284,34 @@ impl Asked {
         done.map_err(why)
     }
 
+    pub fn lock(&self, volume: &Volume) -> Result<(), String> {
+        match volume.locks {
+            Some(_) => self.close(volume),
+            None => Err(stays()),
+        }
+    }
+
     pub fn leave(&self, volume: &Volume) -> Result<(), String> {
-        self.unmount(&volume.block)
+        match volume.stays {
+            true => Err(stays()),
+            false => self.unmount(&volume.block),
+        }
+    }
+
+    fn still_goes(&self, drive: &Drive, out: Out) -> Result<(), String> {
+        let (blocks, drives) = look(&self.0)?;
+        let needed = needed::now()?;
+        let drive = drives.iter().find(|own| own.path == drive.path);
+        let drive = drive.ok_or_else(|| t("It isn't plugged in any more", &[]))?;
+        match self::out(drive, &blocks, &drives, Some(&needed)) == Some(out) {
+            true => Ok(()),
+            false => Err(stays()),
+        }
     }
 
     pub fn take_out(&self, volumes: &[Volume], volume: &Volume) -> Result<(), String> {
         let (Some(drive), Some(out)) = (&volume.drive, volume.out) else {
-            return Err(t("This drive stays while the computer runs", &[]));
+            return Err(stays());
         };
         let beside = |other: &&Volume| {
             let own = other.drive.as_ref();
@@ -266,6 +321,7 @@ impl Asked {
             .iter()
             .filter(beside)
             .try_for_each(|volume| self.close(volume))?;
+        self.still_goes(drive, out)?;
         let method = match out {
             Out::PowerOff => "PowerOff",
             Out::Eject => "Eject",
