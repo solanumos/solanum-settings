@@ -93,15 +93,18 @@ fn folder(package: &str) -> PathBuf {
     Path::new(DOCS).join(package)
 }
 
-pub fn copyright(package: &str) -> Option<PathBuf> {
+fn shipped(package: &str, files: &[&str]) -> Option<PathBuf> {
     let plain = !package.is_empty() && !package.contains('/') && !package.starts_with('.');
-    let path = folder(package).join(COPYRIGHT);
-    (plain && path.is_file()).then_some(path)
+    let mut files = files.iter().map(|file| folder(package).join(file));
+    files.find(|file| plain && file.is_file())
+}
+
+pub fn copyright(package: &str) -> Option<PathBuf> {
+    shipped(package, &[COPYRIGHT])
 }
 
 pub fn credits(package: &str) -> Option<PathBuf> {
-    let mut files = CREDITS.iter().map(|file| folder(package).join(file));
-    files.find(|file| file.is_file())
+    shipped(package, &CREDITS)
 }
 
 fn read(package: &str) -> String {
