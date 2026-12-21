@@ -11,7 +11,7 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
-use crate::{device, root, sharing, ssh_server, words};
+use crate::{device, media, root, sharing, ssh_server, words};
 
 const SOFTWARE: &str = "solanum-software";
 const MOST: u64 = 1 << 20;
@@ -48,11 +48,18 @@ pub const ROWS: &[Own] = &[
         ssh_server::accepted,
         |what| root::run(ssh_server::VERB, &[what]),
     ),
+    row("sharing.media", media::here, media::now, media::set),
     row(
         "sharing.folders-add",
         || offered(Path::new(folders::PROGRAM).exists()),
         nothing,
         |_| add("packages", "samba"),
+    ),
+    row(
+        "sharing.media-add",
+        || offered(media::here()),
+        nothing,
+        |_| add("packages", "rygel"),
     ),
 ];
 

@@ -38,6 +38,7 @@ mod live;
 mod load;
 pub mod login;
 pub mod logs;
+pub mod media;
 mod mime;
 pub mod model;
 mod network;

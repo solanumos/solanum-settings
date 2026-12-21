@@ -12,6 +12,7 @@ use settings_core::firewall::{self, ON, PORTS};
 use settings_core::folders;
 use settings_core::language;
 use settings_core::login;
+use settings_core::media;
 use settings_core::network_time;
 use settings_core::people::{self, NEW};
 use settings_core::picture;
@@ -176,6 +177,13 @@ fn main() -> ExitCode {
         .describe(
             "Share your folders, or stop",
             "Sharing folders with others needs an administrator",
+        )
+        .verb(media::VERB, media::ON, |call| {
+            Ok(media::turn(&call.args[0])?)
+        })
+        .describe(
+            "Share music, videos and pictures, or stop",
+            "Sharing what's on this computer with others needs an administrator",
         )
         .verb(ssh_server::VERB, ssh_server::POLICIES, |call| {
             Ok(ssh_server::change(&call.args[0])?)

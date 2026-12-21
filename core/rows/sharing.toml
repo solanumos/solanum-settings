@@ -34,6 +34,29 @@ press = "Add Samba"
 own = true
 
 [[row]]
+name = "sharing.media"
+page = "sharing"
+section = "Music and videos"
+label = "Share your music, videos and pictures"
+help = "TVs, consoles and players on networks you trust play what's in those three folders, while you're logged in; changing it needs an administrator"
+keywords = ["dlna", "upnp", "tv", "media", "stream", "music", "videos", "rygel"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+
+[[row]]
+name = "sharing.media-add"
+page = "sharing"
+section = "Music and videos"
+label = "Share your music, videos and pictures"
+help = "With TVs, consoles and players on networks you trust; it needs Rygel, from Debian"
+keywords = ["dlna", "upnp", "tv", "media", "stream", "music", "videos", "rygel"]
+kind = "button"
+press = "Add Rygel"
+own = true
+
+[[row]]
 name = "sharing.printers"
 page = "sharing"
 section = "Printers"
