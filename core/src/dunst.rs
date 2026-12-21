@@ -5,7 +5,20 @@ use solanum_common::{fs, paths};
 
 use crate::live;
 
-const FILE: &str = "notifications/00-settings.conf";
+pub const FILE: &str = "notifications/00-settings.conf";
+pub const SOUND: &str = "/usr/lib/solanum/notification-sound";
+const SCRIPT: &str = "script";
+const KEYS: [&str; 9] = [
+    APP,
+    "enabled",
+    "fullscreen",
+    "history_ignore",
+    "origin",
+    "override_dbus_timeout",
+    "set_category",
+    "skip_display",
+    "timeout",
+];
 const RULE: &str = "app ";
 const APP: &str = "appname";
 const SPECIAL: &str = r"\.^$*+?()[]{}|";
@@ -73,6 +86,16 @@ fn parsed(text: &str) -> Ours {
         }
     }
     Ours { sections }
+}
+
+pub fn as_settings_writes_it(text: &str) -> bool {
+    let ours = parsed(text);
+    let mut entries = ours.sections.iter().flat_map(|section| &section.entries);
+    let known = entries.all(|(key, value)| match key.as_str() {
+        SCRIPT => value == SOUND,
+        key => KEYS.contains(&key),
+    });
+    known && ours.text() == text
 }
 
 impl Ours {

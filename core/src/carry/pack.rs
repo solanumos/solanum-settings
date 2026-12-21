@@ -9,6 +9,7 @@ use solanum_common::words::t;
 use tar::{Archive, Builder, Entry, EntryType, Header};
 
 use super::find::{Found, Kept, secret_name, secret_text, shipped, text, within};
+use super::runs::unseen;
 
 const FORMAT: u32 = 1;
 const ABOUT: &str = "solanum-settings/about.json";
@@ -17,6 +18,8 @@ const LARGEST: u64 = 2 << 30;
 const NOTE: u64 = 1 << 20;
 const MANY: usize = 20_000;
 const LONGEST: usize = 255;
+const NAMED: usize = 200;
+const THEME: usize = 64;
 const DEEPEST: usize = 17;
 const PLAIN: u32 = 0o644;
 const MODE: u32 = 0o755;
@@ -119,7 +122,7 @@ fn plain(rel: &str) -> bool {
             && part != "."
             && part != ".."
             && part.len() <= LONGEST
-            && !part.contains(char::is_control)
+            && !part.contains(unseen)
     };
     rel.split('/').all(part) && rel.split('/').count() <= DEEPEST
 }
@@ -129,13 +132,23 @@ fn named(entry: &Entry<impl Read>) -> Result<String, String> {
     path.to_str().map(str::to_string).ok_or_else(strange)
 }
 
+fn theme_named(name: &str) -> bool {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte);
+    name.len() <= THEME && !name.starts_with(['-', '.']) && name.bytes().all(plain)
+}
+
 fn note(entry: &mut Entry<impl Read>) -> Result<About, String> {
     if named(entry)? != ABOUT || !entry.header().entry_type().is_file() || entry.size() > NOTE {
         return Err(strange());
     }
     let mut text = Vec::new();
     entry.read_to_end(&mut text).map_err(|_| strange())?;
-    let about: About = serde_json::from_slice(&text).map_err(|_| strange())?;
+    let mut about: About = serde_json::from_slice(&text).map_err(|_| strange())?;
+    about.system.retain(|letter| !unseen(letter));
+    about.system = about.system.chars().take(NAMED).collect();
+    if !theme_named(&about.theme) {
+        about.theme.clear();
+    }
     match about.solanum {
         FORMAT => Ok(about),
         newer if newer > FORMAT => Err(t("it was saved by a newer Solanum", &[])),

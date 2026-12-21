@@ -58,16 +58,23 @@ fn same(one: (&Path, &Kept), two: (&Path, &Kept)) -> bool {
     }
 }
 
+pub struct Side<'a>(pub &'a Path, pub &'a Found);
+
+impl Side<'_> {
+    pub fn holds(&self, rel: &str, next: &Kept, staged: &Path) -> bool {
+        let before = self.1.kept.get(rel);
+        before.is_some_and(|before| same((&self.0.join(rel), before), (&staged.join(rel), next)))
+    }
+}
+
 pub fn plan(root: &Path, here: &Found, staged: &Path, carried: &Carried) -> Plan {
     let mut plan = Plan::default();
     for (rel, kept) in &carried.kept {
-        let before = here.kept.get(rel);
-        let (now, next) = (root.join(rel), staged.join(rel));
-        match before {
-            Some(before) if same((&now, before), (&next, kept)) => {}
-            Some(_) => plan.changed.push(rel.clone()),
-            None if here.left.iter().any(|left| within(rel, left)) => {}
-            None => plan.new.push(rel.clone()),
+        match here.kept.contains_key(rel) {
+            _ if Side(root, here).holds(rel, kept, staged) => {}
+            true => plan.changed.push(rel.clone()),
+            false if here.left.iter().any(|left| within(rel, left)) => {}
+            false => plan.new.push(rel.clone()),
         }
     }
     let gone = here

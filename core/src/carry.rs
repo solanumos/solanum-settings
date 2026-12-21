@@ -18,10 +18,12 @@ pub mod find;
 mod live;
 pub mod pack;
 pub mod place;
+pub mod runs;
 
 use find::{Found, Kept as Way};
 use pack::{About, Carried};
 use place::{Places, Plan, Step};
+use runs::Commands;
 
 const OWN: &str = ".config/solanum";
 const RESET: &str = ".local/share/solanum/reset";
@@ -250,10 +252,63 @@ fn told(call: &Call, loading: &Loading) {
     lines.extend(named("Left as they are (%d): %s", &left));
     let words = "Left out, as what they turn on isn't installed here (%d): %s";
     lines.extend(named(words, &loading.missing));
+    let shown = loading.commands.shown.iter().map(|(rel, _)| rel);
+    let words = match loading.with_commands {
+        true => "Loaded too, though they may run commands (%d): %s",
+        false => "Left out, as they may run commands (%d): %s",
+    };
+    lines.extend(whole(words, shown));
+    let words = "Left out, as they may run commands and can't be shown whole (%d): %s";
+    lines.extend(whole(words, loading.commands.unshown.iter()));
     if live::changes_theme(&loading.before, about) {
         lines.push(t("The theme becomes %s", &[&about.theme]));
     }
     say(call, Kind::Text, &lines.join("\n"));
+}
+
+pub fn commands_question(commands: &Commands) -> String {
+    let words = "%d of these files may run commands on this computer, so they stay out, and yours stay as they are, unless you load them too. This is all that's in them:";
+    let mut lines = vec![t(words, &[&commands.shown.len()])];
+    for (rel, held) in &commands.shown {
+        lines.push(String::new());
+        lines.push(rel.clone());
+        lines.extend(held.iter().map(|line| format!("    {line}")));
+    }
+    lines.join("\n")
+}
+
+pub fn leave<'a>(
+    here: &mut Found,
+    carried: &mut Carried,
+    staged: &Path,
+    rels: impl Iterator<Item = &'a String>,
+) -> Result<(), String> {
+    for rel in rels {
+        if carried.kept.remove(rel).is_some() {
+            let path = staged.join(rel);
+            std::fs::remove_file(&path).map_err(failed(&path))?;
+        }
+        if here.kept.remove(rel).is_some() {
+            here.left.insert(rel.clone());
+        }
+    }
+    Ok(())
+}
+
+pub fn without_commands(
+    here: &mut Found,
+    carried: &mut Carried,
+    commands: &Commands,
+    staged: &Path,
+    root: &Path,
+) -> Result<(), String> {
+    let shown = commands.shown.iter().map(|(rel, _)| rel);
+    leave(here, carried, staged, shown)?;
+    let replaced = |rel: &String| carried.kept.contains_key(rel);
+    let mine = here.kept.iter().filter(|(rel, _)| !replaced(rel));
+    let mine = mine.filter(|(rel, kept)| !runs::harmless(rel, kept, &root.join(rel)));
+    let mine: Vec<String> = mine.map(|(rel, _)| rel.clone()).collect();
+    leave(here, carried, staged, mine.iter())
 }
 
 pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
@@ -303,6 +358,8 @@ struct Loading {
     here: Found,
     carried: Carried,
     missing: Vec<String>,
+    commands: Commands,
+    with_commands: bool,
     plan: Plan,
     kept: Kept,
     before: About,
@@ -317,16 +374,49 @@ impl Loading {
         let read = pack::read(from, &staged, &stays);
         let mut carried = read.inspect_err(|_| kept.forget())?;
         let missing = without_missing(&mut carried, &staged, Path::exists);
-        let here = find::found(&root, &stays);
+        let mut here = find::found(&root, &stays);
+        let commands = {
+            let now = place::Side(&root, &here);
+            runs::commands(&mut carried, &staged, |rel, next| {
+                now.holds(rel, next, &staged)
+            })
+        };
+        let unshown = commands.unshown.iter();
+        leave(&mut here, &mut carried, &staged, unshown).inspect_err(|_| kept.forget())?;
         Ok(Loading {
-            plan: place::plan(&root, &here, &staged, &carried),
             before: live::about(),
+            plan: Plan::default(),
+            with_commands: false,
+            commands,
             missing,
             root,
             here,
             carried,
             kept,
         })
+    }
+
+    fn settled(&mut self, call: &Call) -> Result<bool, String> {
+        let staged = self.kept.next();
+        if !self.commands.shown.is_empty() {
+            let choices = [("without", "Leave them out"), ("with", "Load them too")];
+            let question = commands_question(&self.commands);
+            let Some(chosen) = call.pick(&question, &choices) else {
+                return Ok(false);
+            };
+            self.with_commands = chosen == "with";
+        }
+        if !self.with_commands && !self.commands.shown.is_empty() {
+            let (here, carried) = (&mut self.here, &mut self.carried);
+            without_commands(here, carried, &self.commands, &staged, &self.root)?;
+        }
+        self.plan = place::plan(&self.root, &self.here, &staged, &self.carried);
+        Ok(true)
+    }
+
+    fn dropped(&self, call: &Call) {
+        self.kept.forget();
+        say(call, Kind::Skip, &t("Nothing changed", &[]));
     }
 
     fn agreed(&self, call: &Call) -> bool {
@@ -357,17 +447,20 @@ impl Loading {
 
 pub fn load(call: &Call, home: &Path, from: &Path) -> Result<(), String> {
     call.busy(&t("Reading %s", &[&from.display()]));
-    let loading = Loading::begin(home, from)?;
-    let about = &loading.carried.about;
-    if loading.plan.empty() && !live::changes(&loading.before, about) {
+    let mut loading = Loading::begin(home, from)?;
+    let settled = loading.settled(call);
+    if !settled.inspect_err(|_| loading.kept.forget())? {
+        loading.dropped(call);
+        return Ok(());
+    }
+    if loading.plan.empty() && !live::changes(&loading.before, &loading.carried.about) {
         loading.kept.forget();
         let words = "Nothing to change: your settings are the file's already";
         say(call, Kind::Ok, &t(words, &[]));
         return Ok(());
     }
     if !loading.agreed(call) {
-        loading.kept.forget();
-        say(call, Kind::Skip, &t("Nothing changed", &[]));
+        loading.dropped(call);
         return Ok(());
     }
     if let Err(why) = loading.finish(call) {

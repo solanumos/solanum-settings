@@ -2,7 +2,7 @@ use solanum_common::log;
 use solanum_common::words::t;
 
 use crate::apps::{self, App};
-use crate::dunst::{Entry, Ours};
+use crate::dunst::{Entry, Ours, SOUND};
 use crate::here::on_path;
 use crate::job::Call;
 use crate::json;
@@ -13,7 +13,6 @@ use crate::quiet::MUTE;
 use crate::values::{NO, YES};
 
 const DUNST: &str = "dunstctl";
-const SOUND: &str = "/usr/lib/solanum/notification-sound";
 const FULL: &str = "fullscreen";
 const PLACE: &str = "top-right";
 const SECONDS: &str = "5";
