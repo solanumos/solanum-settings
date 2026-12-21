@@ -8,3 +8,9 @@ done <<REGION
 $(/usr/bin/solanum-settings region 2>/dev/null)
 REGION
 unset key value
+
+if [ -e "$HOME/.config/systemd/user/solanum-session.target.wants/solanum-typing.service" ]; then
+  XMODIFIERS=@im=fcitx
+  QT_IM_MODULE=fcitx
+  QT_IM_MODULES="wayland;fcitx"
+fi

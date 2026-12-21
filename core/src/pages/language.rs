@@ -7,7 +7,11 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
-use crate::{language, region, root, speaks};
+use crate::typing::{self, ALL, Engine};
+use crate::values::YES;
+use crate::{language, region, root, software, speaks};
+
+const FONTS: &str = "fonts-noto-cjk";
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -29,13 +33,60 @@ pub const ROWS: &[Own] = &[
     },
 ];
 
-pub const LISTS: &[Live] = &[Live {
-    name: "language.apps",
-    here: language::here,
-    read: || Ok(spoken()),
-    inside: None,
-    act: speak,
-}];
+pub const LISTS: &[Live] = &[
+    Live {
+        name: "language.apps",
+        here: language::here,
+        read: || Ok(spoken()),
+        inside: None,
+        act: speak,
+    },
+    Live {
+        name: "language.typing",
+        here: || ALL.iter().any(Engine::installed) || software::offers(false),
+        read: || ALL.iter().map(engine).chain(letters().map(Ok)).collect(),
+        inside: None,
+        act: type_with,
+    },
+];
+
+fn adding(item: Item) -> Item {
+    match software::offers(false) {
+        true => item.does(Action::new("add", &t("Add", &[]))),
+        false => item,
+    }
+}
+
+fn engine(engine: &Engine) -> Result<Item, String> {
+    let label = t(engine.label, &[]);
+    if engine.installed() {
+        return Ok(Item::toggle(engine.id, &label, typing::on(engine)?));
+    }
+    let words = "It needs %s, from Debian";
+    let item = Item::new(engine.id, &label).detail(&t(words, &[&engine.package]));
+    Ok(adding(item))
+}
+
+fn letters() -> impl Iterator<Item = Item> {
+    let mut used = ALL.iter().filter(|engine| engine.installed());
+    let missing = used.find(|engine| !engine.has_letters());
+    let item = missing.map(|engine| {
+        let words = "Without one, %s shows as empty boxes; it's %s, from Debian";
+        let label = t("A font for those letters", &[]);
+        let detail = t(words, &[&t(engine.label, &[]), &FONTS]);
+        adding(Item::new(FONTS, &label).detail(&detail))
+    });
+    item.into_iter()
+}
+
+fn type_with(call: &Call) -> Result<(), String> {
+    let engine = ALL.iter().find(|engine| engine.id == call.item);
+    match engine {
+        Some(engine) if call.action != "add" => typing::turn(engine, call.text == YES),
+        Some(engine) => software::open("packages", engine.package),
+        None => software::open("packages", FONTS),
+    }
+}
 
 fn label(name: &str) -> String {
     let found = language::choices().into_iter().find(|(own, _)| own == name);

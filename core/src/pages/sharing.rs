@@ -13,9 +13,8 @@ use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
 use crate::tailscale::{self, State};
-use crate::{device, media, root, sharing, ssh_server, words};
+use crate::{device, media, root, sharing, software, ssh_server, words};
 
-const SOFTWARE: &str = "solanum-software";
 const TERMINAL: &str = "solanum-terminal";
 const CASTER: &str = "gnome-network-displays";
 const RECEIVER: &str = "uxplay";
@@ -58,33 +57,33 @@ pub const ROWS: &[Own] = &[
     row("sharing.media", media::here, media::now, media::set),
     row(
         "sharing.folders-add",
-        || offered(Path::new(folders::PROGRAM).exists()),
+        || software::offers(Path::new(folders::PROGRAM).exists()),
         nothing,
-        |_| add("packages", "samba"),
+        |_| software::open("packages", "samba"),
     ),
     row(
         "sharing.media-add",
-        || offered(media::here()),
+        || software::offers(media::here()),
         nothing,
-        |_| add("packages", "rygel"),
+        |_| software::open("packages", "rygel"),
     ),
     row(
         "sharing.cast-add",
-        || offered(on_path(CASTER)),
+        || software::offers(on_path(CASTER)),
         nothing,
-        |_| add("apps", "networkdisplays"),
+        |_| software::open("apps", "networkdisplays"),
     ),
     row(
         "sharing.receive-add",
-        || offered(on_path(RECEIVER)),
+        || software::offers(on_path(RECEIVER)),
         nothing,
-        |_| add("apps", RECEIVER),
+        |_| software::open("apps", RECEIVER),
     ),
     row(
         "sharing.tailscale-add",
-        || offered(on_path(tailscale::PROGRAM)),
+        || software::offers(on_path(tailscale::PROGRAM)),
         nothing,
-        |_| add("apps", tailscale::PROGRAM),
+        |_| software::open("apps", tailscale::PROGRAM),
     ),
 ];
 
@@ -104,15 +103,6 @@ pub const LISTS: &[Live] = &[
         act: tailscale_act,
     },
 ];
-
-fn offered(there: bool) -> bool {
-    !there && on_path(SOFTWARE)
-}
-
-fn add(page: &str, thing: &str) -> Result<(), String> {
-    run::detach(SOFTWARE, &["open", page, thing])
-        .map_err(|error| t("%s didn't start: %s", &[&SOFTWARE, &error]))
-}
 
 fn login() -> String {
     std::env::var("USER").unwrap_or_default()

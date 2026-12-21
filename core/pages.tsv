@@ -22,7 +22,7 @@ accounts	Accounts	You	Your name, picture and password, the people on this comput
 privacy	Privacy and security	You	The firewall, the ports open on networks you trust, sudo, debuggers, and what's kept	Firewall|sudo|Debuggers|What's kept
 sharing	Sharing	You	Folders, music and videos, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
 time	Date and time	You	The time zone, automatic time and its servers, 12 or 24 hours, dates, weeks, and your location	Time|Clock|Location
-language	Language and region	You	The language, how numbers and money are written, and an app in another language	Language|Apps
+language	Language and region	You	The language, how numbers and money are written, typing Chinese, Japanese and Korean, and an app in another language	Language|Typing|Apps
 accessibility	Accessibility	You	Text and pointer size, the screen reader, reading aloud, finding the pointer, and the on-screen keyboard
 focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime
 updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history

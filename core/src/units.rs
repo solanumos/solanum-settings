@@ -22,3 +22,8 @@ pub fn restart(unit: &str) -> Result<(), String> {
 pub fn stop(unit: &str) -> Result<(), String> {
     systemctl("stop", unit)
 }
+
+pub fn enabled(unit: &str) -> bool {
+    let asked = outside::run_within(PATIENCE, "systemctl", &["--user", "is-enabled", unit]);
+    asked.is_ok_and(|said| said.text().trim() == "enabled")
+}

@@ -20,6 +20,15 @@ kind = "choice"
 own = true
 
 [[list]]
+name = "language.typing"
+page = "language"
+section = "Typing"
+label = "Typing Chinese, Japanese and Korean"
+help = "With fcitx5; Ctrl+Space switches between it and your keyboard's layout, and apps take it from your next login"
+keywords = ["input method", "ime", "fcitx", "pinyin", "mozc", "hangul", "chinese", "japanese", "korean", "cjk"]
+own = true
+
+[[list]]
 name = "language.apps"
 page = "language"
 section = "Apps"
