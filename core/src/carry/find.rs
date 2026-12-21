@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{File, Metadata};
-use std::io::Read;
+use std::fs::Metadata;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 
@@ -10,7 +9,8 @@ const RESET: &str = "/usr/share/solanum/reset.d";
 const OWN: &str = ".config/solanum/";
 const SHIPPED: &str = "/usr/share/solanum";
 const STAYS: [&str; 2] = ["backup/password", "backup/keys"];
-const NAMES: [&str; 12] = [
+const NAMES: [&str; 13] = [
+    "cookies",
     "credentials",
     "netrc",
     "passphrase",
@@ -25,25 +25,30 @@ const NAMES: [&str; 12] = [
     "id_ed25519",
 ];
 const ENDS: [&str; 8] = ["age", "gpg", "jks", "kdbx", "key", "p12", "pem", "pfx"];
-const WORDS: [&str; 13] = [
+const WORDS: [&str; 16] = [
     "password",
     "passwd",
     "passphrase",
     "secret",
     "token",
     "psk",
-    "api_key",
-    "api-key",
     "apikey",
-    "access_key",
-    "access-key",
-    "private_key",
-    "private-key",
+    "accesskey",
+    "authkey",
+    "privatekey",
+    "presharedkey",
+    "wepkey",
+    "cookie",
+    "bearer",
+    "authorization",
+    "credential",
 ];
-const PRIVATE: &str = "PRIVATE KEY-----";
+const MARKS: [&str; 3] = ["PRIVATE KEY", "AGE-SECRET-KEY-", "Private-Lines:"];
+const BEARER: &str = "bearer";
+const TOKEN: usize = 8;
 const TEMPORARY: &str = ".solanum-";
 const DEEPEST: usize = 16;
-const LOOKED: u64 = 1 << 20;
+const LONGEST: u64 = 8 << 20;
 const MOST: u64 = 64 * 1024;
 const MODE: u32 = 0o755;
 
@@ -57,6 +62,7 @@ pub enum Kept {
 pub struct Found {
     pub kept: BTreeMap<String, Kept>,
     pub left: BTreeSet<String>,
+    pub odd: BTreeSet<String>,
 }
 
 pub fn within(path: &str, folder: &str) -> bool {
@@ -95,21 +101,34 @@ pub fn secret_name(path: &str) -> bool {
     NAMES.contains(&stem) || ENDS.contains(&end)
 }
 
+fn squeezed(text: &str) -> String {
+    let letters = text.chars().filter(|letter| !"_-".contains(*letter));
+    letters.flat_map(char::to_lowercase).collect()
+}
+
+fn full(value: &str) -> bool {
+    let value = value.trim_matches([' ', '\t', ',', ';', '}', ']']);
+    !matches!(value, "" | "\"\"" | "''")
+}
+
 fn given(line: &str) -> bool {
     WORDS.iter().any(|word| {
         line.match_indices(word).any(|(at, _)| {
             let rest = &line[at + word.len()..];
-            let rest = rest.trim_start_matches(|letter: char| {
-                letter.is_ascii_alphanumeric() || "_-".contains(letter)
-            });
+            let rest = rest.trim_start_matches(|letter: char| letter.is_ascii_alphanumeric());
             let rest = rest.trim_start_matches(['"', '\'', ' ', '\t', ')']);
-            let value = rest.strip_prefix(['=', ':']);
-            value.is_some_and(|value| {
-                !value
-                    .trim_matches(['"', '\'', ' ', '\t', ',', ';'])
-                    .is_empty()
-            })
+            rest.strip_prefix(['=', ':']).is_some_and(full)
         })
+    })
+}
+
+fn handed(line: &str) -> bool {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    words.windows(2).any(|pair| {
+        let name = squeezed(pair[0].trim_start_matches(['"', '\'']));
+        let flag = pair[0].starts_with('-') && WORDS.iter().any(|word| name.ends_with(word));
+        let bearer = name == BEARER && pair[1].len() >= TOKEN;
+        bearer || (flag && !pair[1].starts_with('-') && full(pair[1]))
     })
 }
 
@@ -123,28 +142,33 @@ fn signed_in(line: &str) -> bool {
     })
 }
 
-pub fn secret_text(data: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(data);
-    if text.contains(PRIVATE) {
-        return true;
+fn joined(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim) {
+        match lines.last_mut().filter(|last| last.ends_with(':')) {
+            Some(last) => {
+                last.push(' ');
+                last.push_str(line);
+            }
+            None => lines.push(line.to_string()),
+        }
     }
-    if data.contains(&0) {
-        return false;
-    }
-    let mut lines = text.lines().map(str::to_ascii_lowercase);
-    lines.any(|line| given(&line) || signed_in(&line))
+    lines
+}
+
+pub fn secret_text(text: &str) -> bool {
+    let secret = |line: &String| given(&squeezed(line)) || handed(line) || signed_in(line);
+    MARKS.iter().any(|mark| text.contains(mark)) || joined(text).iter().any(secret)
+}
+
+pub fn text(path: &Path) -> Option<String> {
+    let text = String::from_utf8(fs::read(path, LONGEST).ok()?).ok()?;
+    (!text.contains('\0')).then_some(text)
 }
 
 pub fn shipped(target: &Path) -> bool {
     let plain = |part: Component| matches!(part, Component::RootDir | Component::Normal(_));
     target.starts_with(SHIPPED) && target.components().all(plain)
-}
-
-fn start(path: &Path) -> Option<Vec<u8>> {
-    let mut data = Vec::new();
-    let file = File::open(path).ok()?;
-    file.take(LOOKED).read_to_end(&mut data).ok()?;
-    Some(data)
 }
 
 struct Look<'a> {
@@ -154,11 +178,16 @@ struct Look<'a> {
 }
 
 impl Look<'_> {
-    fn file(&self, rel: &str, info: &Metadata) -> Option<Kept> {
-        let open = info.is_file() && !secret_name(rel);
-        let data = open.then(|| start(&self.root.join(rel))).flatten()?;
+    fn file(&mut self, rel: &str, info: &Metadata) -> Option<Kept> {
+        if !info.is_file() || secret_name(rel) {
+            return None;
+        }
+        let Some(text) = text(&self.root.join(rel)) else {
+            self.found.odd.insert(rel.to_string());
+            return None;
+        };
         let mode = info.permissions().mode() & MODE;
-        (!secret_text(&data)).then_some(Kept::File(mode))
+        (!secret_text(&text)).then_some(Kept::File(mode))
     }
 
     fn one(&mut self, rel: String, depth: usize) {

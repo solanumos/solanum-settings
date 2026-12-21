@@ -49,7 +49,7 @@ name = "about.settings"
 page = "about"
 section = "Your settings"
 label = "Your settings, in one file"
-help = "Everything of yours in ~/.config/solanum, with the theme and the fonts, to keep or to take to another computer; passwords and keys stay out"
+help = "What's text in ~/.config/solanum, with the theme's name and the fonts, to keep or to take to another computer; pictures stay out, and so does a file with a line that looks like a password or a key: each is named as you save"
 keywords = ["export", "import", "save", "load", "backup", "move", "another computer", "dotfiles"]
 own = true
 

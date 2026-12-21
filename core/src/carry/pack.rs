@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use solanum_common::words::t;
 use tar::{Archive, Builder, Entry, EntryType, Header};
 
-use super::find::{Found, Kept, secret_name, shipped, within};
+use super::find::{Found, Kept, secret_name, secret_text, shipped, text, within};
 
 const FORMAT: u32 = 1;
 const ABOUT: &str = "solanum-settings/about.json";
@@ -73,8 +73,10 @@ fn packed(root: &Path, found: &Found, about: &About, into: File) -> Result<(), S
                     .map_err(failed)?;
             }
             Kept::File(mode) => {
-                let file = File::open(root.join(rel)).map_err(failed)?;
-                let size = file.metadata().map_err(failed)?.len();
+                let text = text(&root.join(rel)).filter(|text| !secret_text(text));
+                let changed = || t("%s changed meanwhile, so try again", &[rel]);
+                let text = text.ok_or_else(changed)?;
+                let size = text.len() as u64;
                 whole += size;
                 if whole > LARGEST {
                     return Err(t(
@@ -83,8 +85,8 @@ fn packed(root: &Path, found: &Found, about: &About, into: File) -> Result<(), S
                     ));
                 }
                 let mut header = header(EntryType::Regular, size, *mode);
-                let exact = file.chain(io::repeat(0)).take(size);
-                into.append_data(&mut header, name, exact).map_err(failed)?;
+                into.append_data(&mut header, name, text.as_bytes())
+                    .map_err(failed)?;
             }
         }
     }

@@ -198,6 +198,11 @@ pub fn put_in(kept: &Kept, root: &Path, steps: &[Step], record: &Record) -> Resu
     places.apply(steps)
 }
 
+fn whole<'a>(words: &str, paths: impl Iterator<Item = &'a String>) -> Option<String> {
+    let paths: Vec<&str> = paths.map(String::as_str).collect();
+    (!paths.is_empty()).then(|| t(words, &[&paths.len(), &paths.join(", ")]))
+}
+
 fn named(words: &str, paths: &[String]) -> Option<String> {
     let shown: Vec<&str> = paths.iter().take(NAMED).map(String::as_str).collect();
     let more = paths.len().saturating_sub(NAMED);
@@ -262,10 +267,14 @@ pub fn save(call: &Call, home: &Path, to: &Path) -> Result<(), String> {
     };
     let to = free(to, at)?;
     pack::write(&root, &found, &about, &to)?;
-    let left: Vec<String> = found.left.into_iter().collect();
-    let words = "Left out, as they may hold a password or a key, or can't be read (%d): %s";
-    if let Some(words) = named(words, &left) {
-        say(call, Kind::Text, &words);
+    let secret = "Left out, as they may hold a password or a key, or can't be read (%d): %s";
+    let odd = "Left out, as they aren't text that can be looked through (%d): %s";
+    let left = [
+        whole(secret, found.left.difference(&found.odd)),
+        whole(odd, found.odd.iter()),
+    ];
+    for words in left.iter().flatten() {
+        say(call, Kind::Text, words);
     }
     let words = t("Your settings are in %s", &[&to.display()]);
     say(call, Kind::Ok, &words);
