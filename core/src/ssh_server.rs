@@ -94,8 +94,12 @@ impl Server<'_> {
     pub fn serve(&self, on: &str) -> Result<(), String> {
         let socket = self.at(SOCKET_UNIT).exists();
         if on != YES {
-            self.systemctl(&units(&["disable", "--now"], socket))?;
-            return (self.trust)("");
+            let stopped = self.systemctl(&units(&["disable", "--now"], socket));
+            let shut = (self.trust)("");
+            return match stopped {
+                Ok(()) => shut,
+                Err(why) => Err(also(why, shut)),
+            };
         }
         let before = self.state("is-enabled");
         (self.trust)(&ports(&self.effective()?))?;
