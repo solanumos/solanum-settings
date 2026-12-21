@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use solanum_common::fs;
 use solanum_common::words::t;
 
+use crate::people::{PASSWD, people_in};
+
 pub const VERB: &str = "auto-login";
 pub const NAMES: &str = "[a-z_][a-z0-9_-]{0,31}";
 pub const NOBODY: &str = "nobody";
@@ -11,12 +13,8 @@ const PROGRAM: &str = "/usr/bin/sddm";
 const SESSIONS: &str = "/usr/share/wayland-sessions";
 const SESSION: &str = "solanum.desktop";
 const SHIPPED: &str = "/usr/lib/sddm/sddm.conf.d";
-const OURS: &str = "/etc/sddm.conf.d/20-solanum-autologin.conf";
+pub const OURS: &str = "/etc/sddm.conf.d/20-solanum-autologin.conf";
 const LAST: &str = "/etc/sddm.conf";
-const PEOPLE: &str = "/etc/passwd";
-const FIRST: u32 = 1000;
-const ENDS: u32 = 60_000;
-const SHUT: [&str; 2] = ["nologin", "false"];
 const MOST: u64 = 1 << 20;
 
 pub fn here() -> bool {
@@ -24,22 +22,11 @@ pub fn here() -> bool {
 }
 
 pub fn people() -> Vec<(String, String)> {
-    let text = fs::read_text(Path::new(PEOPLE), MOST).unwrap_or_default();
-    let person = |line: &str| {
-        let fields: Vec<&str> = line.split(':').collect();
-        let [name, _, id, _, words, _, shell] = fields[..] else {
-            return None;
-        };
-        let id: u32 = id.parse().ok()?;
-        let shut = shell
-            .rsplit('/')
-            .next()
-            .is_some_and(|shell| SHUT.contains(&shell));
-        let full = words.split(',').next().unwrap_or_default().trim();
-        let label = if full.is_empty() { name } else { full };
-        ((FIRST..ENDS).contains(&id) && !shut).then(|| (name.to_string(), label.to_string()))
-    };
-    text.lines().filter_map(person).collect()
+    let text = fs::read_text(Path::new(PASSWD), MOST).unwrap_or_default();
+    let people = people_in(&text).into_iter();
+    people
+        .map(|person| (person.login.clone(), person.label().to_string()))
+        .collect()
 }
 
 fn files() -> Vec<PathBuf> {
@@ -89,16 +76,23 @@ fn failed(error: &io::Error) -> String {
     t("%s couldn't be changed: %s", &[&OURS, error])
 }
 
-fn forget() -> Result<(), String> {
-    match std::fs::remove_file(OURS) {
+fn forget(file: &Path) -> Result<(), String> {
+    match std::fs::remove_file(file) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(failed(&error)),
         _ => Ok(()),
     }
 }
 
+pub fn forget_from(file: &Path, login: &str) -> Result<(), String> {
+    match named(file).as_deref() == Some(login) {
+        true => forget(file),
+        false => Ok(()),
+    }
+}
+
 pub fn write(name: &str) -> Result<(), String> {
     if name == NOBODY {
-        forget()?;
+        forget(Path::new(OURS))?;
     } else {
         if !people().iter().any(|(each, _)| each == name) {
             return Err(t("%s has no account to log in to here", &[&name]));

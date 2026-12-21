@@ -1,6 +1,7 @@
 use std::process::ExitCode;
 
 use settings_core::account;
+use settings_core::accounts;
 use settings_core::battery::{self, LIMITS};
 use settings_core::clean;
 use settings_core::computer::{self, LAYOUTS, VARIANTS, ZONE};
@@ -11,6 +12,8 @@ use settings_core::firewall::{self, ON, PORTS};
 use settings_core::language;
 use settings_core::login;
 use settings_core::network_time;
+use settings_core::people::{self, NEW};
+use settings_core::picture;
 use settings_core::root::HELPER;
 use settings_core::sharing;
 use settings_core::swap;
@@ -176,6 +179,47 @@ fn main() -> ExitCode {
         .describe(
             "Change your name",
             "Changing the name on your account needs an administrator",
+        )
+        .verb(people::ADD, NEW, |call| {
+            let name = call.args.get(2).map_or("", String::as_str);
+            accounts::add(&call.args[0], &call.args[1], name)
+        })
+        .then(people::KINDS)
+        .then(account::NAMES)
+        .takes(2..=3)
+        .describe(
+            "Add someone to this computer",
+            "Adding an account to this computer needs an administrator",
+        )
+        .verb(people::REMOVE, login::NAMES, |call| {
+            accounts::remove(&call.caller.name, &call.args[0], &call.args[1])
+        })
+        .then(people::FILES)
+        .describe(
+            "Remove someone from this computer",
+            "Removing an account from this computer needs an administrator",
+        )
+        .verb(people::ADMIN, login::NAMES, |call| {
+            accounts::admin(&call.caller.name, &call.args[0], &call.args[1])
+        })
+        .then(people::ON)
+        .describe(
+            "Make someone an administrator, or not",
+            "Changing who administers this computer needs an administrator",
+        )
+        .verb(people::PASSWORD, login::NAMES, |call| {
+            accounts::password(&call.args[0])
+        })
+        .describe(
+            "Set someone's password",
+            "Setting the password of another account needs an administrator",
+        )
+        .verb(picture::VERB, picture::ON, |call| {
+            accounts::change_picture(&call.caller.name, &call.args[0])
+        })
+        .describe(
+            "Change your picture",
+            "Changing the picture on the login screen needs an administrator",
         )
         .verb(u2f::ADD, KEYS, |call| {
             Ok(u2f::add(&call.caller.name, &call.args[0])?)

@@ -8,6 +8,25 @@ keywords = ["full name", "real name", "user", "account", "rename"]
 kind = "text"
 own = true
 
+[[list]]
+name = "accounts.picture"
+page = "accounts"
+section = "You"
+label = "Your picture"
+help = "The middle of a PNG, JPEG, GIF or WebP file, on the login screen; changing it needs an administrator"
+keywords = ["avatar", "photo", "face", "picture", "account", "icon"]
+empty = "None"
+own = true
+
+[[list.action]]
+name = "choose"
+label = "Choose"
+whole = true
+asks = "file"
+question = "Which picture is you?"
+files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp"]
+events = true
+
 [[row]]
 name = "accounts.password"
 page = "accounts"
@@ -19,6 +38,21 @@ kind = "button"
 press = "Change"
 needs = ["/usr/bin/solanum-terminal", "/usr/bin/passwd"]
 run = ["solanum-terminal", "passwd"]
+
+[[list]]
+name = "accounts.people"
+page = "accounts"
+section = "People"
+label = "People on this computer"
+help = "Each logs in with a password of their own and has their own files; changing them needs an administrator"
+keywords = ["users", "family", "add user", "account", "administrator", "remove user", "delete user", "password", "sudo"]
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add someone"
+whole = true
+events = true
 
 [[list]]
 name = "accounts.fingers"

@@ -3,8 +3,8 @@ use crate::list::Item;
 use crate::pages::{
     about, accounts, appearance, apps, bar, bluetooth, capture, cleaning, clipboard, developer,
     display, drives, hardware, home, hotspot, icons, keyboard, language, lock, mouse, network,
-    notifications, phone, power, printers, privacy, proxy, sharing, sound, startup, storage, swap,
-    time, vpn, wallpaper,
+    notifications, people, phone, power, printers, privacy, proxy, sharing, sound, startup,
+    storage, swap, time, vpn, wallpaper,
 };
 
 pub type Options = fn() -> Vec<(String, String)>;
@@ -50,8 +50,9 @@ const ROWS: [&[Own]; 22] = [
     swap::ROWS,
     time::ROWS,
 ];
-const LISTS: [&[Live]; 25] = [
+const LISTS: [&[Live]; 26] = [
     accounts::LISTS,
+    people::LISTS,
     lock::LISTS,
     home::LISTS,
     wallpaper::LISTS,

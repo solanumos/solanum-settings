@@ -21,6 +21,7 @@ pub(crate) mod lock;
 pub(crate) mod mouse;
 pub(crate) mod network;
 pub(crate) mod notifications;
+pub(crate) mod people;
 pub(crate) mod phone;
 pub(crate) mod power;
 pub(crate) mod printers;

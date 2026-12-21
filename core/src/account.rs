@@ -23,12 +23,12 @@ pub fn full() -> Result<String, String> {
         (fields.len() == 7 && fields[2] == uid).then(|| fields[4].to_string())
     });
     let words = yours.ok_or_else(|| t("Your account isn't in %s", &[&PEOPLE]))?;
-    Ok(words
-        .split(',')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_string())
+    Ok(name_in(&words))
+}
+
+pub fn name_in(words: &str) -> String {
+    let name = words.split(',').next().unwrap_or_default();
+    name.trim().to_string()
 }
 
 pub fn name_ok(name: &str) -> Result<(), String> {

@@ -58,10 +58,20 @@ pub fn steps(verb: &str, args: &[&str], talk: &Talk) -> Result<(), String> {
 }
 
 pub fn run(verb: &str, args: &[&str]) -> Result<(), String> {
+    fed(verb, args, &[])
+}
+
+pub fn fed(verb: &str, args: &[&str], answers: &[String]) -> Result<(), String> {
     let mut events = start(verb, args)?;
     let mut said = Vec::new();
-    for event in events.by_ref() {
-        if event.kind == Kind::Fail {
+    let mut answers = answers.iter();
+    while let Some(event) = events.next() {
+        if event.kind.asks() {
+            match answers.next() {
+                Some(answer) => drop(events.answer(answer)),
+                None => events.stop(),
+            }
+        } else if event.kind == Kind::Fail {
             said.push(event.text);
         }
     }

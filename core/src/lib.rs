@@ -1,4 +1,5 @@
 pub mod account;
+pub mod accounts;
 mod act;
 mod apps;
 mod audio;
@@ -45,6 +46,8 @@ mod outside;
 mod own;
 pub mod pages;
 mod parts;
+pub mod people;
+pub mod picture;
 mod place;
 pub mod power;
 mod programs;
