@@ -31,5 +31,5 @@ backups	Backups	System	File history, the backup disk and its password
 check	Check	System	The system check, its safe fixes, and the report you can send
 storage	Storage	System	What uses the disk, cleaning up, the drives you plug in, swap and zram	Disk|Clean up|Drives|Swap
 startup	Startup and boot	System	The computer's name, and how it starts	This computer|Splash|Boot menu|Kernel options|Restart
-developer	Developer	System	SSH keys and the logs	SSH keys|Logs|Tools
+developer	Developer	System	SSH keys, the logs, and the way to dev tools	SSH keys|Logs|Tools
 about	About	System	The version, credits and licences, the guide, and saving your settings

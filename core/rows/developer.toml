@@ -45,3 +45,14 @@ keywords = ["log", "journal", "previous boot", "last boot", "crash"]
 kind = "button"
 needs = ["/usr/bin/solanum-terminal"]
 run = ["solanum-terminal", "journalctl", "--boot=-1", "--priority=warning", "--pager-end"]
+
+[[row]]
+name = "developer.tools"
+page = "developer"
+section = "Tools"
+label = "Dev tools"
+help = "Docker or Podman, languages, editors and databases, in the app installer"
+keywords = ["docker", "podman", "mise", "rust", "python", "node", "containers", "vscode", "neovim", "database"]
+kind = "button"
+press = "Open"
+run = ["solanum-software", "open", "tools"]
