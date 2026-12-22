@@ -79,6 +79,9 @@ fn next() -> Instant {
 }
 
 fn follow() -> Result<(), String> {
+    if let Err(error) = plan::runs() {
+        log::warn(format_args!("reload.d can't tell what runs: {error}"));
+    }
     let plan = Plan::load();
     if plan.idle() {
         return Ok(());

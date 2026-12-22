@@ -1,8 +1,12 @@
-use settings_core::bedtime::{Bedtime, conf};
+use std::io;
+
+use settings_core::bedtime::{Bedtime, FILE, PACKAGE, conf};
+use solanum_common::{fs, paths};
 
 const MINUTE: u32 = 60;
 const DAY: u64 = 24 * 60;
 const LONGEST: u64 = 10 * 60;
+const MOST: u64 = 1 << 20;
 
 #[derive(Clone, Debug)]
 pub struct Plan {
@@ -10,6 +14,17 @@ pub struct Plan {
     pub limit: u32,
     pub breaks: u64,
     pub bedtime: Option<Bedtime>,
+}
+
+pub fn runs() -> io::Result<()> {
+    let yours = paths::yours(PACKAGE).join(FILE);
+    let text = match fs::read(&yours, MOST) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        read => read.unwrap_or_default(),
+    };
+    let folder = paths::runtime().join(PACKAGE);
+    std::fs::create_dir_all(&folder)?;
+    fs::write(&folder.join(FILE), &text)
 }
 
 impl Plan {
