@@ -233,13 +233,18 @@ impl List {
         self.entries().find(own).map(|entry| entry.spot.clone())
     }
 
+    pub fn settle(&mut self) {
+        self.moved |= self.spot.is_some();
+    }
+
     pub fn fill(&mut self, lines: Vec<Line>) {
         self.lines = lines;
         let count = self.entries().count();
         let spot = self.spot.as_ref();
         let same = self.entries().position(|entry| Some(&entry.spot) == spot);
         let same = same.unwrap_or(self.at.min(count.saturating_sub(1)));
-        self.go(if self.moved { same } else { 0 });
+        let first = self.entries().position(|entry| entry.acts || entry.waits);
+        self.go(if self.moved { same } else { first.unwrap_or(0) });
     }
 
     fn go(&mut self, at: usize) {

@@ -37,6 +37,7 @@ pub struct Entry {
     pub graph: Vec<Option<Bar>>,
     pub help: String,
     pub inside: bool,
+    pub waits: bool,
     pub acts: bool,
     pub hints: Vec<Hint>,
 }
@@ -145,6 +146,7 @@ impl Entry {
             graph: Vec::new(),
             help: String::new(),
             inside: false,
+            waits: false,
             acts: true,
             hints: Vec::new(),
         }
@@ -183,6 +185,7 @@ impl Entry {
             entry.valued(held, row, &key, value);
         } else {
             entry.acts = false;
+            entry.waits = value.is_none() && row.valued();
             entry.value = match value {
                 _ if !row.valued() => Words::default(),
                 None => Words::quiet(&held.reading(&row.page)),

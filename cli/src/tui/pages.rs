@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use settings_core::arrange::Order;
 use settings_core::browse::Found;
-use settings_core::job::{self, Code, Key};
+use settings_core::job::{self, Code, Key, SLOW};
 use settings_core::keys::{self, SHEET};
 use settings_core::list::Action;
 use settings_core::model::{Model, Told};
@@ -74,6 +74,7 @@ pub struct Pages {
     aim: Option<Key>,
     soon: Option<Soon>,
     passing: Option<Instant>,
+    began: Instant,
 }
 
 impl Pages {
@@ -95,6 +96,7 @@ impl Pages {
             aim: None,
             soon: None,
             passing: None,
+            began: Instant::now(),
         }
     }
 
@@ -127,7 +129,8 @@ impl Pages {
         self.aim = None;
         self.list.start();
         self.held.calm(id);
-        self.passing = Some(Instant::now() + PASSING);
+        self.began = Instant::now();
+        self.passing = Some(self.began + PASSING);
     }
 
     pub fn turn(&mut self, at: usize) {
@@ -145,6 +148,7 @@ impl Pages {
     pub fn find(&mut self, typed: String) {
         self.typed = typed;
         self.aim = None;
+        self.began = Instant::now();
         self.list.start();
         self.held.search(self.typed.trim());
     }
@@ -166,6 +170,9 @@ impl Pages {
                 found.collect()
             }
         };
+        if self.began.elapsed() > SLOW {
+            self.list.settle();
+        }
         self.list.fill(lines);
         self.aimed();
     }
