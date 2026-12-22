@@ -122,7 +122,7 @@ impl Day {
             } else if kind == HOUR {
                 let hour = what.parse::<usize>().ok().filter(|hour| *hour < HOURS);
                 if let Some(hour) = hour {
-                    day.hours[hour] = seconds.min(60 * 60);
+                    day.hours[hour] = seconds;
                 }
             }
         }
