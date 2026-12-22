@@ -16,11 +16,11 @@ pub fn caption(text: &str, class: &str) -> gtk::Label {
     label
 }
 
-pub fn window(
+fn built(
     parent: &gtk::ApplicationWindow,
-    title: &str,
+    [title, class, leave]: [&str; 3],
     content: &impl IsA<gtk::Widget>,
-) -> gtk::Window {
+) -> (gtk::Window, gtk::Box) {
     let window: gtk::Window = glib::Object::builder()
         .property("accessible-role", gtk::AccessibleRole::Dialog)
         .property("transient-for", parent)
@@ -30,24 +30,34 @@ pub fn window(
         .property("title", title)
         .build();
     window.add_css_class("dialog");
-    let back = gtk::Button::with_label(&t("Go back", &[]));
-    back.set_halign(gtk::Align::End);
+    let back = gtk::Button::with_label(leave);
     let closes = window.downgrade();
     back.connect_clicked(move |_| {
         if let Some(window) = closes.upgrade() {
             window.close();
         }
     });
-    let heading = caption(title, "title");
+    let heading = caption(title, class);
     heading.set_wrap(true);
     heading.set_max_width_chars(WIDE);
     let column = gtk::Box::new(gtk::Orientation::Vertical, 16);
     column.append(&heading);
     column.append(content);
-    column.append(&back);
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    buttons.set_halign(gtk::Align::End);
+    buttons.append(&back);
+    column.append(&buttons);
     window.set_child(Some(&column));
     GtkWindowExt::set_focus(&window, Some(&back));
-    window
+    (window, buttons)
+}
+
+pub fn window(
+    parent: &gtk::ApplicationWindow,
+    title: &str,
+    content: &impl IsA<gtk::Widget>,
+) -> (gtk::Window, gtk::Box) {
+    built(parent, [title, "question", &t("Go back", &[])], content)
 }
 
 pub fn keys(window: &gtk::Window) -> gtk::EventControllerKey {
@@ -85,7 +95,7 @@ pub fn once(window: &gtk::Window, answered: impl FnOnce(Option<String>) + 'stati
 }
 
 pub fn open(parent: &gtk::ApplicationWindow, title: &str, content: &impl IsA<gtk::Widget>) {
-    let window = window(parent, title, content);
+    let (window, _) = built(parent, [title, "title", &t("Close", &[])], content);
     closes_on(&window, &[gdk::Key::Escape, gdk::Key::question]);
     window.present();
 }

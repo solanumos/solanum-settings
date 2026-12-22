@@ -1,7 +1,7 @@
 use settings_core::question::Question;
+use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
-use solanum_common::words::t;
 
 use crate::dialog::{self, caption};
 
@@ -50,9 +50,7 @@ pub fn ask(
     question: &Question,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
-    let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some(&t("Type to search", &[])));
-    search.update_property(&[gtk::accessible::Property::Label(&t("Search", &[]))]);
+    let search = look::search();
     let list = filtered(&question.items, &search);
     let view = gtk::ScrolledWindow::builder()
         .child(&list)
@@ -63,7 +61,7 @@ pub fn ask(
     let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
     column.append(&search);
     column.append(&view);
-    let window = dialog::window(parent, &question.text, &column);
+    let (window, _) = dialog::window(parent, &question.text, &column);
     let answer = dialog::once(&window, answered);
     let (items, closes) = (question.items.clone(), window.downgrade());
     list.connect_row_activated(move |_, row| {

@@ -40,12 +40,8 @@ pub fn ask(
         .text
         .split_once('\n')
         .unwrap_or(("", &question.text));
-    let column = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    column.append(&words(rest.trim_start_matches('\n')));
-    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    buttons.set_halign(gtk::Align::End);
-    column.append(&buttons);
-    let window = dialog::window(parent, title, &column);
+    let rest = words(rest.trim_start_matches('\n'));
+    let (window, buttons) = dialog::window(parent, title, &rest);
     let answer = dialog::once(&window, answered);
     for word in &question.items {
         let button = gtk::Button::with_label(word);
