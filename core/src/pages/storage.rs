@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use solanum_common::paths;
-use solanum_common::run;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::Call;
 use crate::json;
@@ -189,8 +189,7 @@ fn open(path: &str) -> Result<(), String> {
     if !places.any(|place| place.path.as_deref() == Some(path)) || !path.is_dir() {
         return Err(t("%s isn't there any more", &[&path.display()]));
     }
-    run::detach("xdg-open", &[path])
-        .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+    desktop::start("xdg-open", &[path])
 }
 
 fn big(big: &Big) -> Item {

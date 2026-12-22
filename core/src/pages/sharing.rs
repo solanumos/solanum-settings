@@ -2,10 +2,10 @@ use std::path::Path;
 
 use solanum_common::events::{Event, Kind};
 use solanum_common::fs;
-use solanum_common::run;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::folders::{self, Share, shares_in};
 use crate::here::on_path;
 use crate::job::{self, Call, Talk};
@@ -204,8 +204,7 @@ fn tailnet(now: &tailscale::Tailscale) -> Item {
 
 fn tailscale_act(call: &Call) -> Result<(), String> {
     if call.action == "login" {
-        return run::detach(TERMINAL, &[PKEXEC, TAILSCALE, "up"])
-            .map_err(|error| t("%s didn't start: %s", &[&TERMINAL, &error]));
+        return desktop::start(TERMINAL, &[PKEXEC, TAILSCALE, "up"]);
     }
     let word = if call.action == "up" { "up" } else { "down" };
     job::steps(&json::command(PKEXEC, &[TAILSCALE, word]), call.talk)

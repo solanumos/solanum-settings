@@ -2,8 +2,10 @@ use std::os::unix::fs::MetadataExt;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use solanum_common::run::{self, Limit};
+use solanum_common::run::Limit;
 use solanum_common::words::t;
+
+use crate::desktop;
 
 const SHORTEST: usize = 15;
 const PATIENCE: Duration = Duration::from_secs(3);
@@ -80,7 +82,6 @@ pub fn set(name: &str, start: &[String], on: bool) -> Result<(), String> {
     if running(name) {
         return Ok(());
     }
-    run::detach(&start[0], &start[1..])
-        .map_err(|error| t("%s didn't start: %s", &[&name, &error]))?;
+    desktop::start(&start[0], &start[1..])?;
     wait(name, true)
 }

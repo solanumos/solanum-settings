@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
+use solanum_common::paths;
 use solanum_common::words::t;
-use solanum_common::{paths, run};
 
 use super::home;
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::{self, Call};
 use crate::json;
@@ -97,8 +98,7 @@ fn details() -> String {
 }
 
 fn copy() -> Result<(), String> {
-    run::detach(COPIER, &["--", &details()])
-        .map_err(|error| t("%s didn't start: %s", &[&COPIER, &error]))
+    desktop::start(COPIER, &["--", &details()])
 }
 
 fn licence(name: &str) -> Action {
@@ -172,8 +172,7 @@ fn file(action: &str) -> Option<PathBuf> {
 fn open(action: &str) -> Result<(), String> {
     let file = file(action);
     let file = file.ok_or_else(|| t("Its file isn't on this computer", &[]))?;
-    run::detach("xdg-open", &[&file])
-        .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+    desktop::start("xdg-open", &[&file])
 }
 
 fn last_reset() -> Result<Option<Item>, String> {

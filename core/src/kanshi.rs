@@ -4,6 +4,7 @@ use solanum_common::sway::{Output, Sway};
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
+use crate::desktop;
 use crate::units;
 
 const FILE: &str = "desktop/kanshi";
@@ -159,7 +160,7 @@ fn line(output: &Output, name: &str) -> String {
 
 fn connected() -> Result<Vec<Output>, String> {
     let outputs = Sway::connect().and_then(|mut sway| sway.outputs());
-    outputs.map_err(|error| t("Sway can't be reached: %s", &[&error]))
+    outputs.map_err(|error| desktop::unreached(&error))
 }
 
 fn names(outputs: &[Output]) -> Vec<String> {

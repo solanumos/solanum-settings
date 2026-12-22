@@ -19,6 +19,7 @@ pub mod cups;
 mod data;
 pub mod daylight;
 pub mod debuggers;
+pub mod desktop;
 pub mod device;
 mod devices;
 pub mod disks;

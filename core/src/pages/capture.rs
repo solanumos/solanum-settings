@@ -1,11 +1,12 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use solanum_common::run::{self, Limit};
+use solanum_common::run::Limit;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 use solanum_common::{config, fs, paths};
 
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::Call;
 use crate::list::{Action, Item};
@@ -79,8 +80,7 @@ fn folder(folder: &Folder) -> Item {
 fn open(call: &Call) -> Result<(), String> {
     let folder = FOLDERS.iter().find(|(id, ..)| *id == call.item);
     let place = folder.map(place).unwrap_or_default();
-    run::detach("xdg-open", &[&place])
-        .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+    desktop::start("xdg-open", &[&place])
 }
 
 fn chosen() -> Vec<String> {

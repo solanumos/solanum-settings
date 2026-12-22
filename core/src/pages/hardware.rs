@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use solanum_common::run;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use super::home;
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::{self, Call};
 use crate::json;
@@ -118,8 +118,7 @@ fn act_on_camera(call: &Call) -> Result<(), String> {
     if call.action == "see" {
         let none = || t("No app here shows a camera's picture", &[]);
         let command = viewer(&camera.node).ok_or_else(none)?;
-        return run::detach(&command[0], &command[1..])
-            .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]));
+        return desktop::start(&command[0], &command[1..]);
     }
     let light = parts::light(&camera.node);
     let percent = call.text.parse::<i64>().ok();

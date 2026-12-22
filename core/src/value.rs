@@ -3,9 +3,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use solanum_common::config::Conf;
-use solanum_common::run;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::job::{self, Talk};
 use crate::row::{Keep, Kind, Row, VALUE};
 use crate::values::{NO, YES};
@@ -135,8 +135,7 @@ pub fn press(row: &Row) -> Result<(), String> {
         }
     }
     let command = button(row)?;
-    run::detach(&command[0], &command[1..])
-        .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))
+    desktop::start(&command[0], &command[1..])
 }
 
 pub fn change(row: &Row, value: Option<&str>, talk: &Talk) -> Result<(), String> {

@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
-use solanum_common::run;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::drives::{self, Asked, Out, Volume};
 use crate::job::Call;
 use crate::list::{Action, Item};
@@ -104,8 +104,7 @@ fn item(volume: &Volume) -> Item {
 fn open(volume: &Volume) -> Result<(), String> {
     let mount = mounted(volume);
     let mount = mount.ok_or_else(|| t("%s isn't mounted", &[&label(volume)]))?;
-    run::detach("xdg-open", &[mount])
-        .map_err(|error| t("%s didn't start: %s", &[&"xdg-open", &error]))
+    desktop::start("xdg-open", &[mount])
 }
 
 fn act(call: &Call) -> Result<(), String> {

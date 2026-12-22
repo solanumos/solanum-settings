@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use solanum_common::bus::network::{Device, Kind, Lock, Network, Saved};
-use solanum_common::run;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::network::{Net, why};
@@ -186,8 +186,7 @@ fn forget(net: &Net, uuid: &str) -> Result<(), String> {
 }
 
 fn edit() -> Result<(), String> {
-    run::detach(EDITOR, &[] as &[&str])
-        .map_err(|error| t("%s didn't start: %s", &[&EDITOR, &error]))
+    desktop::start(EDITOR, &[] as &[&str])
 }
 
 fn act_on_network(call: &Call) -> Result<(), String> {

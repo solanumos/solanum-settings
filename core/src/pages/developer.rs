@@ -1,7 +1,7 @@
-use solanum_common::run;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::Call;
 use crate::list::{Action, Item};
@@ -42,7 +42,7 @@ pub const LISTS: &[Live] = &[
 ];
 
 fn terminal(command: &[&str]) -> Result<(), String> {
-    run::detach(TERMINAL, command).map_err(|error| t("%s didn't start: %s", &[&TERMINAL, &error]))
+    desktop::start(TERMINAL, command)
 }
 
 fn key(key: &Key, running: bool) -> Item {
@@ -111,8 +111,7 @@ fn act(call: &Call) -> Result<(), String> {
         }
         _ => {
             let text = ssh::public(&folder, call.item)?;
-            run::detach(COPIER, &["--", &text])
-                .map_err(|error| t("%s didn't start: %s", &[&COPIER, &error]))
+            desktop::start(COPIER, &["--", &text])
         }
     }
 }

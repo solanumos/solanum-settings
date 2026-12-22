@@ -3,6 +3,7 @@ use solanum_common::run::Limit;
 use solanum_common::sway::Sway;
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::pages::mouse;
 use crate::row::{Keep, Row};
 
@@ -65,7 +66,7 @@ pub fn now(lines: &[String]) -> Result<(), String> {
     if lines.is_empty() || !in_sway() {
         return Ok(());
     }
-    let mut sway = Sway::connect().map_err(|error| t("Sway can't be reached: %s", &[&error]))?;
+    let mut sway = Sway::connect().map_err(|error| desktop::unreached(&error))?;
     for line in lines {
         let Err(error) = sway.run(line) else {
             continue;
