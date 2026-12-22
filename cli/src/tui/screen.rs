@@ -9,7 +9,7 @@ use std::{panic, thread};
 
 use crossterm::event::{self, Event, KeyEvent, KeyEventKind};
 use crossterm::terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
-use crossterm::{cursor, execute};
+use crossterm::{cursor, execute, style};
 use ratatui::backend::CrosstermBackend;
 use ratatui::{Frame, Terminal};
 use solanum_common::tui;
@@ -129,6 +129,7 @@ impl Bell {
 impl Screen {
     pub fn start(bell: Bell) -> io::Result<Screen> {
         let kit = tui::Screen::start()?;
+        style::force_color_output(true);
         stop::listen();
         stop::ring(Some(bell.fd()));
         quiet();
