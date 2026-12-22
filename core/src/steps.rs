@@ -6,6 +6,7 @@ use solanum_common::words::t;
 
 use crate::list::status;
 
+pub const SHOWN: usize = 10;
 const KEPT: usize = 6;
 const SAID: usize = 60;
 

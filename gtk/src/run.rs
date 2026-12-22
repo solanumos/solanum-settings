@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use settings_core::steps::Steps;
+use settings_core::steps::{SHOWN, Steps};
 use solanum_common::events::Event;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
@@ -12,7 +12,6 @@ use solanum_common::words::t;
 use crate::find::reveal_end;
 use crate::line::Line;
 
-const SHOWN: usize = 10;
 const FRAMES: u8 = 2;
 
 pub struct Run {

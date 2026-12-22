@@ -330,6 +330,19 @@ impl Item {
     }
 }
 
+impl Bar {
+    pub fn lit(self, across: usize, up: usize, rows: usize) -> bool {
+        let high = (usize::from(self.level) * rows + 50) / 100;
+        up < high.max(1) && (!self.charging || (across + up) % 2 == 0)
+    }
+}
+
+pub fn filled(part: u16, across: usize) -> usize {
+    let whole = usize::from(WHOLE);
+    let cells = (usize::from(part) * across + whole / 2) / whole;
+    cells.clamp(usize::from(part > 0), across.max(1))
+}
+
 impl Control {
     pub fn allows(&self, value: &str) -> bool {
         match self.kind {

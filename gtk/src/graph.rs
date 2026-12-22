@@ -8,7 +8,7 @@ use solanum_common::look::gtk::prelude::*;
 
 use crate::ink::{UNIT, dip, square};
 
-const ROWS: i32 = 25;
+const ROWS: usize = 25;
 
 type Bars = Vec<Option<Bar>>;
 
@@ -17,19 +17,14 @@ pub struct Graph {
     bars: Rc<RefCell<Bars>>,
 }
 
-fn lit(bar: Bar, x: i32, up: i32) -> bool {
-    let high = (i32::from(bar.level) * ROWS + 50) / 100;
-    up < high.max(1) && (!bar.charging || (x + up) % 2 == 0)
-}
-
 fn paint(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, bars: &Bars) {
     dip(area, cr);
-    for (x, bar) in (0..).zip(bars) {
+    for (x, bar) in bars.iter().enumerate() {
         let Some(bar) = *bar else {
             continue;
         };
-        for up in (0..ROWS).filter(|up| lit(bar, x, *up)) {
-            square(cr, x, ROWS - 1 - up);
+        for up in (0..ROWS).filter(|up| bar.lit(x, *up, ROWS)) {
+            square(cr, x as i32, (ROWS - 1 - up) as i32);
         }
     }
     cr.fill().ok();
@@ -38,7 +33,7 @@ fn paint(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, bars: &Bars) {
 impl Graph {
     pub fn below(row: &look::Row) -> Graph {
         let area = gtk::DrawingArea::new();
-        area.set_content_height(ROWS * UNIT);
+        area.set_content_height(ROWS as i32 * UNIT);
         area.set_halign(gtk::Align::Start);
         area.add_css_class("graph");
         let bars: Rc<RefCell<Bars>> = Rc::default();
