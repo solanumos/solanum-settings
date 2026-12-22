@@ -94,6 +94,7 @@ pub mod usage;
 mod value;
 mod values;
 pub mod walk;
+pub mod whys;
 mod words;
 mod xkb;
 pub mod zram;

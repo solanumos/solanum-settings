@@ -86,12 +86,7 @@ impl Shown {
     }
 
     pub fn unread(&self, why: &str) {
-        let help = t(&self.row.help, &[]);
-        self.line.unread(&match (why, help.as_str()) {
-            ("", _) => String::new(),
-            (why, "") => why.to_string(),
-            (why, help) => format!("{help}\n{why}"),
-        });
+        self.line.unread(&self.row.unread(why));
     }
 
     pub fn same(&self, choices: &[Choice]) -> bool {

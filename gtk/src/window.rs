@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -11,6 +11,7 @@ use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::Asks;
 use settings_core::row::{Choice, Kind, Row};
+use settings_core::whys::Whys;
 use solanum_common::events::{Event, Kind as Said};
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
@@ -47,7 +48,7 @@ pub struct Window {
     lists: RefCell<HashMap<String, Rc<Listed>>>,
     runs: RefCell<HashMap<Key, Rc<Run>>>,
     values: RefCell<HashMap<String, String>>,
-    whys: RefCell<HashMap<String, String>>,
+    whys: RefCell<Whys>,
     aim: Aim,
     before: glib::WeakRef<gtk::Widget>,
     lent: glib::WeakRef<look::Row>,
@@ -678,31 +679,15 @@ impl Window {
 
     fn unread(&self, page: &str, name: &str, why: Option<&String>) {
         let mut whys = self.whys.borrow_mut();
-        let before = match why {
-            Some(why) => whys.insert(name.to_string(), why.clone()),
-            None => whys.remove(name),
-        };
-        if before.as_ref() == why {
+        if !whys.told(name, why) {
             return;
         }
-        let mut said = HashSet::new();
-        let mut once = |name: &str| {
-            let why = whys.get(name).map_or("", String::as_str);
-            if said.insert(why) { why } else { "" }
-        };
         let (rows, lists) = (self.rows.borrow(), self.lists.borrow());
-        for part in self.model.settings().parts(page) {
-            match part {
-                Part::Row(row) => {
-                    if let Some(shown) = rows.get(&row.name) {
-                        shown.unread(once(&row.name));
-                    }
-                }
-                Part::List(list) => {
-                    if let Some(listed) = lists.get(&list.name) {
-                        listed.head().unread(once(&list.name));
-                    }
-                }
+        for (name, why) in whys.once(&self.model.settings().parts(page)) {
+            if let Some(shown) = rows.get(name) {
+                shown.unread(why);
+            } else if let Some(listed) = lists.get(name) {
+                listed.head().unread(why);
             }
         }
     }
