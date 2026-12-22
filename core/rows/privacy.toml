@@ -8,6 +8,12 @@ keywords = ["ufw", "ports", "incoming", "block", "protect"]
 kind = "toggle"
 whose = "computer"
 own = true
+warn = "no"
+
+[row.tip]
+value = "no"
+label = "Turn the firewall on"
+help = "Until then, what listens on this computer can be reached from any network"
 
 [[row]]
 name = "privacy.open"

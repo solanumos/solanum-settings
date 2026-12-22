@@ -4,6 +4,7 @@ use settings_core::row::{Choice, Kind, Row, Whose};
 use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::find::{classed, search_in_many};
@@ -74,6 +75,8 @@ impl Shown {
             if !editing && widget.value() != *value {
                 widget.set(value);
             }
+            let warned = self.row.warn.as_ref() == Some(value);
+            self.line.mark(warned.then_some(Status::Warn));
         }
         let shown = value.is_ok() || self.line.focused();
         widget.set_sensitive(shown);

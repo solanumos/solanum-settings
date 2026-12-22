@@ -116,6 +116,7 @@ pub struct Row {
     #[serde(default)]
     pub events: bool,
     pub tip: Option<Tip>,
+    pub warn: Option<String>,
     #[serde(skip)]
     pub from: String,
 }
