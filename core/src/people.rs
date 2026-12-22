@@ -324,7 +324,7 @@ impl Computer<'_> {
             return Err(t("%s isn't an administrator", &[&login]));
         }
         book.others_stay(login)?;
-        (self.run)("deluser", &[login, ADMINS], None)
+        (self.run)("gpasswd", &["-d", login, ADMINS], None)
     }
 
     pub fn may_remove(&self, caller: &str, login: &str, files: &str) -> Result<(), String> {
