@@ -142,6 +142,26 @@ pub fn few(text: &str, room: usize, most: usize) -> Vec<Line<'static>> {
         .collect()
 }
 
+pub fn columns(text: &str, room: usize) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        let gap = line.find("  ").unwrap_or(line.len());
+        let rest = line[gap..].trim_start();
+        let start = &line[..line.len() - rest.len()];
+        let blank = " ".repeat(wide(start));
+        let rest = told(rest, room.saturating_sub(wide(start)));
+        for (at, line) in rest.into_iter().enumerate() {
+            let start = match at {
+                0 => bold(start),
+                _ => Span::raw(blank.clone()),
+            };
+            let spans = std::iter::once(start).chain(line.spans);
+            lines.push(spans.collect());
+        }
+    }
+    lines
+}
+
 pub fn slab(text: &str, room: usize) -> Vec<Line<'static>> {
     let lines = wrap(text, room).into_iter();
     lines

@@ -402,7 +402,7 @@ impl Pages {
         let line = |(keys, does): &keys::Hint| format!("{} {}", pad(keys, KEYS), t(does, &[]));
         let lines: Vec<String> = sheet.map(line).collect();
         let dialog = Dialog::menu(&t("Keys", &[]), &lines.join("\n"), Vec::new());
-        self.ask(dialog, Then::Nothing);
+        self.ask(dialog.in_columns(), Then::Nothing);
     }
 
     pub fn close(&mut self) {

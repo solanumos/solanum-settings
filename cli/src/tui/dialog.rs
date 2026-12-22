@@ -9,7 +9,7 @@ use solanum_common::words::t;
 
 use super::field::{Field, control};
 use super::list::Sight;
-use super::text::{GUTTER, bold, choice, cut, dim, inset, slab, tag, told, wide, wrap};
+use super::text::{GUTTER, bold, choice, columns, cut, dim, inset, slab, tag, told, wide, wrap};
 
 const ANSWER: usize = 24;
 
@@ -46,6 +46,7 @@ pub enum Body {
 pub struct Dialog {
     title: String,
     text: String,
+    columns: bool,
     pub body: Body,
 }
 
@@ -319,7 +320,15 @@ impl Dialog {
         Dialog {
             title: title.to_string(),
             text: text.to_string(),
+            columns: false,
             body: Body::Menu(Menu::new(items)),
+        }
+    }
+
+    pub fn in_columns(self) -> Dialog {
+        Dialog {
+            columns: true,
+            ..self
         }
     }
 
@@ -352,6 +361,7 @@ impl Dialog {
         Dialog {
             title: title.to_string(),
             text: text.to_string(),
+            columns: false,
             body: Body::Field(Box::new(Entered {
                 question: question.clone(),
                 field: Field::new(first),
@@ -404,8 +414,11 @@ impl Dialog {
         let title = title.map(|line| inset(Line::from(bold(line))));
         let mut lines: Vec<Line> = title.collect();
         lines.push(Line::default());
-        let text = told(&self.text, room).into_iter().map(inset);
-        let text: Vec<Line> = text.collect();
+        let text = match self.columns {
+            true => columns(&self.text, room),
+            false => told(&self.text, room),
+        };
+        let text: Vec<Line> = text.into_iter().map(inset).collect();
         let left = height.saturating_sub(lines.len());
         let mut sight = match &mut self.body {
             Body::Menu(menu) => menu.draw(&text, width, left),
