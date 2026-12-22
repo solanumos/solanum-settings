@@ -361,7 +361,7 @@ impl Window {
             Told::Said(key, event) => self.heard(&key, &event),
             Told::Asked(key, question) => {
                 let (window, own) = (self.clone(), key.clone());
-                ask(&self.window, &question, move |answer| {
+                ask(&self.window, &question, &t("Go on", &[]), move |answer| {
                     window.model.answer(&own, answer);
                 });
             }
@@ -610,7 +610,7 @@ impl Window {
         };
         let (window, key) = (self.clone(), key.clone());
         let own = action.clone();
-        ask(&self.window, question, move |answer| {
+        ask(&self.window, question, &action.label, move |answer| {
             if let Some(answer) = answer {
                 window.act(&key, &own, &answer);
             }

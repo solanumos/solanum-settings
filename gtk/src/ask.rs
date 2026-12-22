@@ -57,6 +57,7 @@ fn file(
 pub fn ask(
     window: &gtk::ApplicationWindow,
     question: &Question,
+    word: &str,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
     let items = question.items.clone();
@@ -70,8 +71,8 @@ pub fn ask(
                 answered(at.and_then(|at| items.get(at).cloned()));
             });
         }
-        Asks::Text => look::input(window, &question.text, first, answered),
-        Asks::Password => look::password(window, &question.text, answered),
+        Asks::Text => look::input_as(window, &question.text, first, word, answered),
+        Asks::Password => look::password_as(window, &question.text, word, answered),
         Asks::File | Asks::Folder | Asks::Files => file(window, question, answered),
         Asks::Keys => chord::ask(window, question, answered),
     }
