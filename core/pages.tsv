@@ -1,35 +1,35 @@
-home	Home	Home	Things worth a look, the pages you open most, and this computer
-appearance	Appearance	Look	The theme, light and dark by the clock or the sun, fonts, the cursor, icons and text size	Theme|Light and dark|Fonts|Icons and cursor|Apps
+home	Home	Home	Things worth a look, the pages you open most, and this computer	Worth a look|Most opened|This computer
+appearance	Appearance	Look	The theme, light and dark, fonts, icons, the cursor and text size	Theme|Light and dark|Fonts|Icons and cursor|Apps
 wallpaper	Wallpaper	Look	The pictures, how often they change and how they fit, drawn ones and live ones	Wallpaper|Pictures|Changing|Moving
-bar	Bar, dock and menu	Look	The bar's layout, place and size, hiding it, its widgets, the clock, the dock and the menu	Bar|Widgets|Weather|Dock
-windows	Windows and workspaces	Look	Gaps, focus, new windows, snapping, hot corners, the overview and workspaces	Windows|Snapping|Focus|Switching|Workspaces|Overview|Hot corners
-display	Display	Devices	How the screens are arranged, their scale, night light and brightness	Screens|Brightness|Night light
-sound	Sound	Devices	Speakers, microphones and their tests, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
+bar	Bar, dock and menu	Look	The bar's layout, size and widgets, the dock and the menu	Bar|Widgets|Dock
+windows	Windows and workspaces	Look	Gaps, focus, snapping, workspaces, the overview and hot corners	Windows|Snapping|Focus|Switching|Workspaces|Overview|Hot corners
+accessibility	Accessibility	Look	Text and pointer size, the screen reader, and the on-screen keyboard	Seeing|Typing
+updates	Updates	Safety	Waiting updates, updating now, automatic updates, the mirror and the history	Now|Automatic updates|Sources|History
+restore	Restore points	Safety	The system as it was, what changed since, and how many are kept	Restore points|How many are kept
+backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|File history|How many are kept|Password and health
+check	Check	Safety	The system check, its safe fixes, and the report you can send	The system|Report|Crash logs
+display	Display	Devices	Brightness, scale, how the screens are arranged, and night light	Brightness|Screens|Night light
+sound	Sound	Devices	Speakers, microphones, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
 network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|VPN|Proxy|More
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
-phone	Phone	Devices	Your phones, through KDE Connect: ring them, send them files, share the clipboard	Phones|Sharing|More
-power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key
+phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
+power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layout|Typing|Keys|Every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
-hardware	Hardware and drivers	Devices	The graphics, the cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer
-lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen	When you're away|Lock screen|Screensaver|Login screen
-notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule	Quiet|Quiet hours|Popups|Apps
-clipboard	Clipboard	You	How long what you copy is kept, and forgetting it	History
-capture	Screenshots and recording	You	Where screenshots and recordings go, and copying text from the screen	Folders|Text
-apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|More apps|By kind of file
-accounts	Accounts	You	Your name, picture and password, the people on this computer, fingerprints, security keys and what they unlock	You|People|Fingerprints|Security keys|Passwords and keys|Switch user
-privacy	Privacy and security	You	The firewall, the ports open on networks you trust, sudo, debuggers, and what's kept	Firewall|sudo|Debuggers|What's kept
-sharing	Sharing	You	Folders, music and videos, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
-time	Date and time	You	The time zone, automatic time and its servers, 12 or 24 hours, dates, weeks, and your location	Time|Clock|Location
-language	Language and region	You	The language, how numbers and money are written, typing Chinese, Japanese and Korean, spelling, and an app in another language	Language|Typing|Apps|Spelling
-accessibility	Accessibility	You	Text and pointer size, the screen reader, reading aloud, finding the pointer, and the on-screen keyboard
-focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
-updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history
-restore	Restore points	System	The restore points, what changed since each, going back, and how many are kept
-backups	Backups	System	File history, the backup disk and its password
-check	Check	System	The system check, its safe fixes, and the report you can send
-storage	Storage	System	What uses the disk, cleaning up, the drives you plug in, swap and zram	Disk|Clean up|Drives|Swap
+hardware	Hardware and drivers	Devices	Graphics, cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer|Kernel
+lock	Lock screen and idle	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
+notifications	Notifications	Desktop	Do not disturb, where popups show and for how long, and each app's rule	Do not disturb|Schedule|Popups|Apps
+clipboard	Clipboard	Desktop	How long what you copy is kept, and forgetting it	History
+capture	Screenshots and recording	Desktop	Where screenshots and recordings go, and copying text from the screen	Folders|Text
+apps	Apps and default apps	Desktop	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|Software|By kind of file
+focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
+accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|Passwords and keys|Switch user
+privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	Firewall|Administrators|Debuggers|Disk encryption|What's kept
+sharing	Sharing	You	Folders, music, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
+time	Date and time	You	The time zone, automatic time, how dates and hours look, and your location	Time|Clock|Location
+language	Language and region	You	The language, formats, typing Chinese, Japanese and Korean, and spelling	Language|Typing|Apps|Spelling
+storage	Storage	System	What uses the disk, cleaning up, the drives you plug in, and room for when memory is full	Disk|Clean up|Drives|When memory is full
 startup	Startup and boot	System	The computer's name, and how it starts	This computer|Splash|Boot menu|Kernel options|Restart
 developer	Developer	System	SSH keys, the logs, and the way to dev tools	SSH keys|Logs|Tools
-about	About	System	The version, the guide, saving and loading your settings, going back to the defaults, credits and licences	Solanum|The guide|Your settings|Reset|Credits
+about	About	System	The version, the guide, your settings in a file, the defaults, credits and licences	SolanumOS|The guide|Your settings|Reset|Credits

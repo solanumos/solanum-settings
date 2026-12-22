@@ -15,7 +15,7 @@ use crate::value::values;
 
 const HOME: &str = "home";
 const SHOWN: usize = 5;
-const USUAL: [&str; SHOWN] = ["network", "display", "sound", "appearance", "bluetooth"];
+const USUAL: [&str; SHOWN] = ["network", "sound", "display", "updates", "restore"];
 const PATIENCE: Duration = Duration::from_secs(5);
 const MOST: u64 = 1 << 20;
 const ROOT: &CStr = c"/";
