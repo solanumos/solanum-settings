@@ -301,6 +301,20 @@ impl Item {
         self.actions.push(action);
         self
     }
+
+    pub fn opens(&self) -> bool {
+        self.actions.iter().any(|action| action.inside)
+    }
+
+    pub fn dressed(&self, open: bool) -> Item {
+        let mut item = self.clone();
+        for action in item.actions.iter_mut().filter(|action| action.inside) {
+            if open {
+                action.label = t("Close", &[]);
+            }
+        }
+        item
+    }
 }
 
 impl Control {
@@ -387,6 +401,36 @@ impl Does {
 }
 
 impl List {
+    pub fn head(&self) -> Item {
+        let mut item = Item::new("", &t(&self.label, &[]));
+        item.actions = self.beside();
+        item
+    }
+
+    pub fn heads(&self, items: &Result<Vec<Item>, String>) -> bool {
+        !self.hide || !items.as_ref().is_ok_and(Vec::is_empty)
+    }
+
+    pub fn says(&self, items: &Result<Vec<Item>, String>) -> String {
+        let nothing = items.as_ref().is_ok_and(Vec::is_empty);
+        match nothing && !self.empty.is_empty() {
+            true => t(&self.empty, &[]),
+            false if self.look == Look::Tiles => String::new(),
+            false => t(&self.help, &[]),
+        }
+    }
+
+    pub fn shown<'a>(&self, items: &'a [Item]) -> (Option<&'a Item>, &'a [Item]) {
+        let most = match self.most {
+            0 => items.len(),
+            most => most.min(items.len()),
+        };
+        match &items[..most] {
+            [first, rest @ ..] if self.look == Look::Answer && first.answer => (Some(first), rest),
+            items => (None, items),
+        }
+    }
+
     pub fn whole(&self) -> Vec<Action> {
         let whole = self.actions.iter().filter(|does| does.whole);
         whole.map(|does| does.action(&self.label, "")).collect()

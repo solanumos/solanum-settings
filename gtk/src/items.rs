@@ -91,7 +91,7 @@ impl Place<'_> {
             return entry;
         };
         self.page.insert_after(&entry.line.widget, &old.line.widget);
-        if old.open && entry.opens() {
+        if old.open && entry.item.opens() {
             entry.open = true;
             entry.inside = std::mem::take(&mut old.inside);
             entry.word();
@@ -138,10 +138,8 @@ impl Place<'_> {
 
 impl Listed {
     pub fn new(list: &List, page: &look::Page, over: &str, press: Press) -> Listed {
-        let mut item = Item::new("", &t(&list.label, &[]));
-        item.actions = list.beside();
         let key = Key::Item(list.name.clone(), String::new());
-        let head = widget(list, &item, &key, &press);
+        let head = widget(list, &list.head(), &key, &press);
         let answer = (list.look == Look::Answer).then(|| Answer::on(&head, &t(over, &[])));
         if let Some(answer) = &answer {
             answer.wait(&if list.own {
@@ -246,9 +244,7 @@ impl Listed {
 
     pub fn item(&self, key: &Key) -> Option<Item> {
         if self.whole(key) {
-            let mut item = Item::new("", &t(&self.list.label, &[]));
-            item.actions = self.list.beside();
-            return Some(item);
+            return Some(self.list.head());
         }
         if let Some(tile) = self.tile(key) {
             return Some(tile.item.clone());
@@ -292,40 +288,23 @@ impl Listed {
         row.is_mapped() && row.is_focusable() && (row.is_focus() || row.grab_focus())
     }
 
-    fn most<'a>(&self, items: &'a [Item]) -> &'a [Item] {
-        match self.list.most {
-            0 => items,
-            most => &items[..most.min(items.len())],
-        }
-    }
-
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         self.told.set(true);
-        let items = self.most(read.as_deref().unwrap_or_default());
-        let nothing = read.is_ok() && items.is_empty();
+        let (first, items) = self.list.shown(read.as_deref().unwrap_or_default());
         if let Some(facts) = &self.facts {
             facts.show(items);
             return Vec::new();
         }
-        self.head.widget.set_visible(!nothing || !self.list.hide);
-        let help = match nothing && !self.list.empty.is_empty() {
-            true => self.list.empty.as_str(),
-            false if self.tiles.is_some() => "",
-            false => self.list.help.as_str(),
-        };
-        self.head.describe(&t(help, &[]));
-        let bare = items.is_empty();
+        self.head.widget.set_visible(self.list.heads(read));
+        self.head.describe(&self.list.says(read));
+        let bare = first.is_none() && items.is_empty();
         if !self.head.widget.is_activatable() && self.bare.replace(bare) != bare {
             let words = self.list.keywords.iter().filter(|_| bare);
             let words: Vec<&str> = words.map(String::as_str).collect();
             self.head.widget.clone().keywords(&words);
             self.head.widget.changed();
         }
-        let (first, items) = match (&self.answer, items) {
-            (Some(answer), [first, rest @ ..]) if first.answer => (Some((answer, first)), rest),
-            _ => (None, items),
-        };
-        if let Some((answer, first)) = first {
+        if let Some((answer, first)) = self.answer.as_ref().zip(first) {
             self.head.describe(&first.detail);
             self.head.mark(first.mark);
             answer.tell(first);

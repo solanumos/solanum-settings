@@ -251,17 +251,7 @@ impl Entry {
     }
 
     pub fn dressed(&self) -> Item {
-        let mut item = self.item.clone();
-        for action in item.actions.iter_mut().filter(|action| action.inside) {
-            if self.open {
-                action.label = t("Close", &[]);
-            }
-        }
-        item
-    }
-
-    pub fn opens(&self) -> bool {
-        self.item.actions.iter().any(|action| action.inside)
+        self.item.dressed(self.open)
     }
 
     pub fn last(&self) -> look::Row {
