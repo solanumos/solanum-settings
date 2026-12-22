@@ -83,7 +83,7 @@ fn disk(disk: &Disk, alone: bool) -> Item {
     let detail = t(words, &[&used, &total, &free]);
     let mut item = Item::new(&format!("disk {}", disk.at), &label)
         .detail(&detail)
-        .value(&format!("{percent}%"))
+        .value(&t("%s%% full", &[&percent]))
         .share(room.used, room.used + room.free);
     item.mark = (percent >= FULL).then_some(Status::Warn);
     item
