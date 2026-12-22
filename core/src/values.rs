@@ -145,6 +145,31 @@ impl Row {
         })
     }
 
+    pub fn stepped(&self, value: &str, by: f64) -> Option<String> {
+        let (min, max, step) = (self.min?, self.max?, self.step?);
+        let most = ((max - min) / step + 1e-6).floor();
+        let now = (number(value)? - min) / step;
+        let on = if by < 0.0 {
+            (now - 1e-6).ceil()
+        } else {
+            (now + 1e-6).floor()
+        };
+        let steps = on + by;
+        let next = min + steps.clamp(0.0, most) * step;
+        let places = step.to_string();
+        let places = places.split_once('.').map_or(0, |(_, part)| part.len());
+        let next = format!("{next:.places$}").parse::<f64>().ok()?;
+        Some((next + 0.0).to_string())
+    }
+
+    pub fn reading(&self, value: &str) -> String {
+        match t(&self.unit, &[]).as_str() {
+            "" => value.to_string(),
+            "%" => format!("{value}%"),
+            unit => format!("{value} {unit}"),
+        }
+    }
+
     pub fn shown(&self, value: &str) -> String {
         let label = self.choices.iter().find(|choice| choice.value == value);
         match self.kind {
