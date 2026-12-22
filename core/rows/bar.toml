@@ -3,7 +3,7 @@ name = "bar.layout"
 page = "bar"
 section = "Bar"
 label = "Bar layout"
-help = "The full bar, a minimal one, or one down the left side; each brings its own widgets"
+help = "Each layout brings its own widgets"
 keywords = ["waybar", "panel", "vertical"]
 kind = "choice"
 own = true
@@ -26,7 +26,7 @@ name = "bar.edge"
 page = "bar"
 section = "Bar"
 label = "Bar edge"
-help = "The edge of the screen the bar sits on"
+help = "Along the top or the bottom of each screen"
 keywords = ["top", "bottom", "position"]
 kind = "choice"
 reload = ["bar"]
@@ -46,7 +46,7 @@ name = "bar.size"
 page = "bar"
 section = "Bar"
 label = "Bar size"
-help = "How tall the bar is"
+help = "Its height, and the size of its words"
 keywords = ["height", "compact", "large"]
 kind = "choice"
 reload = ["bar"]
@@ -72,7 +72,7 @@ name = "bar.hidden"
 page = "bar"
 section = "Bar"
 label = "Hide the bar"
-help = "The bar stays hidden until you hold Super"
+help = "It shows while you hold Super"
 keywords = ["autohide", "hide", "peek"]
 kind = "toggle"
 
@@ -91,7 +91,7 @@ name = "bar.search"
 page = "bar"
 section = "Widgets"
 label = "Search button"
-help = "A button on the bar that opens the launcher"
+help = "Opens the launcher, as Super+Space does"
 keywords = ["search", "launcher", "widget"]
 kind = "toggle"
 reload = ["bar"]
@@ -106,7 +106,7 @@ name = "bar.accessibility"
 page = "bar"
 section = "Widgets"
 label = "Accessibility button"
-help = "A button on the bar for larger text and the screen reader"
+help = "Larger text and the screen reader, one click away"
 keywords = ["accessibility", "widget", "screen reader"]
 kind = "toggle"
 reload = ["bar"]
@@ -133,7 +133,7 @@ name = "bar.clock"
 page = "bar"
 section = "Widgets"
 label = "The clock shows"
-help = "How much of the date the bar's clock shows; down the left side it's always the time"
+help = "Down the left side it's always the time alone"
 keywords = ["clock", "date", "time", "seconds"]
 kind = "choice"
 own = true
@@ -171,11 +171,11 @@ live = ["exec systemctl --user restart solanum-dock.service"]
 
 [[row.choice]]
 value = "auto"
-label = "Hides over windows"
+label = "Hide it behind windows"
 
 [[row.choice]]
 value = "always"
-label = "Always shown"
+label = "Always show it"
 
 [[row.choice]]
 value = "off"
