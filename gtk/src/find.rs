@@ -77,6 +77,16 @@ pub fn reveal(row: &look::Row) {
     }
 }
 
+pub fn reveal_end(row: &look::Row) {
+    let Some((view, (top, height))) = viewport(row).zip(place(row)) else {
+        return;
+    };
+    if let Some(at) = view.vadjustment() {
+        let end = f64::from(top + height) - at.page_size();
+        at.set_value(at.value().max(end));
+    }
+}
+
 pub fn reveal_soon(row: &look::Row) {
     let seen = Cell::new(None);
     let until = Instant::now() + SETTLING;

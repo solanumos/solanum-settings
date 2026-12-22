@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use settings_core::steps::Steps;
 use solanum_common::events::Event;
@@ -8,10 +9,11 @@ use solanum_common::look::{self, Mark};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::find::reveal;
+use crate::find::reveal_end;
 use crate::line::Line;
 
 const SHOWN: usize = 10;
+const FRAMES: u8 = 2;
 
 pub struct Run {
     pub line: Line,
@@ -23,6 +25,7 @@ pub struct Run {
     steps: RefCell<Steps>,
     running: Cell<bool>,
     stopping: Cell<bool>,
+    frames: Rc<Cell<u8>>,
 }
 
 fn caption(text: &str, class: &str) -> gtk::Label {
@@ -43,13 +46,6 @@ fn step(status: Option<Status>, text: &str) -> gtk::Box {
     let class = if status.is_some() { "step" } else { "heading" };
     line.append(&caption(text, class));
     line
-}
-
-fn follow(row: &look::Row) {
-    if row.has_focus() {
-        let row = row.clone();
-        glib::idle_add_local_once(move || reveal(&row));
-    }
 }
 
 impl Run {
@@ -86,6 +82,7 @@ impl Run {
             steps: RefCell::default(),
             running: Cell::new(true),
             stopping: Cell::new(false),
+            frames: Rc::default(),
         }
     }
 
@@ -122,7 +119,21 @@ impl Run {
         self.words.set_visible(!lines.is_empty());
         let empty = steps.steps.is_empty() && steps.said.is_empty() && lines.is_empty();
         self.below.set_visible(!empty);
-        follow(&self.line.widget);
+        self.follow();
+    }
+
+    fn follow(&self) {
+        let row = &self.line.widget;
+        if !row.has_focus() || self.frames.replace(FRAMES) > 0 {
+            return;
+        }
+        let frames = self.frames.clone();
+        row.add_tick_callback(move |row, _| {
+            reveal_end(row);
+            let left = frames.get() - 1;
+            frames.set(left);
+            glib::ControlFlow::from(left > 0)
+        });
     }
 
     pub fn hear(&self, event: &Event) {
