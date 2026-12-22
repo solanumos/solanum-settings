@@ -94,12 +94,14 @@ pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, E
     show::plain(all, Some(page))
 }
 
+fn window() -> Option<ExitCode> {
+    std::env::var_os("WAYLAND_DISPLAY")?;
+    let there = Path::new(WINDOW).exists();
+    let error = there.then(|| Command::new(WINDOW).exec())?;
+    Some(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])))
+}
+
 fn start(all: &Settings) -> Result<ExitCode, ExitCode> {
-    let display = std::env::var_os("WAYLAND_DISPLAY").is_some();
-    if display && Path::new(WINDOW).exists() {
-        let error = Command::new(WINDOW).exec();
-        return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
-    }
     if std::env::var_os("SWAYSOCK").is_some() {
         return Ok(pick::all(all));
     }
@@ -135,7 +137,11 @@ fn main() -> ExitCode {
     words::start("settings");
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if let Some(code) = service(&args) {
+    let started = match args.is_empty() {
+        true => window(),
+        false => service(&args),
+    };
+    if let Some(code) = started {
         return code;
     }
     let all = settings_core::load().here();
