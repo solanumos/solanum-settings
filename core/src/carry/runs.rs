@@ -10,7 +10,7 @@ use super::find::{Kept, shipped, text};
 use super::pack::Carried;
 use crate::dunst;
 
-const SETTINGS: [&str; 17] = [
+const SETTINGS: [&str; 19] = [
     "bar/calendar.conf",
     "bar/weather.conf",
     "clipboard/clipboard.conf",
@@ -22,12 +22,14 @@ const SETTINGS: [&str; 17] = [
     "screen-saver/screen-saver.conf",
     "screen-saver/text.txt",
     "settings/daylight.conf",
+    "settings/focus.conf",
     "settings/night.conf",
     "settings/power.conf",
     "settings/quiet.conf",
     "settings/region.conf",
     "themes/follow.conf",
     "wallpaper/wallpaper.conf",
+    "wellbeing/wellbeing.conf",
 ];
 const LOOKS: [&str; 15] = [
     "css", "flac", "jpeg", "jpg", "m4v", "mkv", "mov", "mp3", "mp4", "oga", "ogg", "png", "wav",
