@@ -6,10 +6,12 @@ use solanum_common::status::Status;
 
 use super::entry::{Entry, Line, Spot, TALL, drawn};
 use super::text::{
-    GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, plain, told, told_as, wide, wrap,
+    GUTTER, Words, bold, cut, dim, flip, heading, inset, pad, phrases, plain, tag, told, told_as,
+    wide, wrap,
 };
 
 const LEAST: usize = 10;
+const MARK: usize = 8;
 const STEP: usize = 2;
 
 pub struct Sight {
@@ -129,10 +131,26 @@ fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
     Drawn::from(spans)
 }
 
+fn step(status: Option<Status>, text: &str, across: usize) -> Vec<Drawn<'static>> {
+    let Some(status) = status else {
+        return told(text, across);
+    };
+    let mut lines = told(text, across.saturating_sub(MARK));
+    for (at, line) in lines.iter_mut().enumerate() {
+        let mark = if at == 0 { tag(status) } else { String::new() };
+        let mark = marked(&pad(&mark, MARK), status == Status::Fail);
+        line.spans.splice(0..0, mark);
+    }
+    lines
+}
+
 fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
     let start = " ".repeat(GUTTER + STEP + indent(entry));
     let across = width.saturating_sub(start.len() + 1);
     let mut lines: Vec<Drawn> = Vec::new();
+    for (status, text) in &entry.steps {
+        lines.extend(step(*status, text, across));
+    }
     for line in &entry.under {
         lines.extend(told(line, across));
     }
@@ -140,6 +158,8 @@ fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
         let notes = wrap(&plain(line), across).into_iter();
         lines.extend(notes.map(|line| Drawn::from(dim(line))));
     }
+    let log = entry.log.iter().map(|line| dim(cut(line, across)));
+    lines.extend(log.map(Drawn::from));
     if !entry.graph.is_empty() {
         let graph = drawn(&entry.graph, across).into_iter();
         lines.extend(graph.map(|row| row.spans().collect::<Drawn>()));

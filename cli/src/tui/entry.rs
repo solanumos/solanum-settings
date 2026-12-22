@@ -10,7 +10,7 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use super::held::{Held, Run};
-use super::text::{Words, console, pad, tag, wide};
+use super::text::{Words, console, pad, wide};
 
 const CELLS: usize = 10;
 pub const TALL: usize = 3;
@@ -32,8 +32,10 @@ pub struct Entry {
     pub value: Words,
     pub column: usize,
     pub press: Words,
+    pub steps: Vec<(Option<Status>, String)>,
     pub under: Vec<String>,
     pub notes: Vec<String>,
+    pub log: Vec<String>,
     pub graph: Vec<Option<Bar>>,
     pub help: String,
     pub inside: bool,
@@ -141,8 +143,10 @@ impl Entry {
             value: Words::default(),
             column: 0,
             press: Words::default(),
+            steps: Vec::new(),
             under: Vec::new(),
             notes: Vec::new(),
+            log: Vec::new(),
             graph: Vec::new(),
             help: String::new(),
             inside: false,
@@ -259,46 +263,45 @@ impl Entry {
         entry
     }
 
-    fn run(key: &Key, run: &Run, label: &str) -> Entry {
-        let mut entry = Entry::new(Spot::Run(key.clone()), label);
+    fn run(key: &Key, run: &Run) -> Entry {
+        let steps = &run.steps;
+        let (status, words) = match &run.said {
+            Some((status, words)) => (*status, words.clone()),
+            None => (Status::Running, steps.doing()),
+        };
+        let words = match words.is_empty() {
+            true => t("Starting", &[]),
+            false => words,
+        };
+        let mut entry = Entry::new(Spot::Run(key.clone()), &words);
         let word = match (run.running, run.stopping) {
             (true, true) => "Stopping",
             (true, false) => "Stop",
             _ => "Close",
         };
         entry.press = button(&t(word, &[]));
-        entry.hints = keys::said(&keys::RUN);
+        entry.hints = vec![("Enter", t(word, &[]).to_lowercase())];
         entry.inside = true;
-        let (status, words) = match &run.said {
-            Some((status, words)) => (*status, words.clone()),
-            None => (Status::Running, run.steps.doing()),
-        };
         entry.status = Some(status);
-        entry.help = match words.is_empty() {
-            true => t("Starting", &[]),
-            false => words,
-        };
-        entry.under = steps(run);
+        entry.steps = earlier(&steps.steps, &words);
+        entry.under = steps.said.clone();
+        if let Some((_, done, total)) = &steps.progress {
+            let part = done * u64::from(WHOLE) / (*total).max(1);
+            let on = cells(filled(part.min(WHOLE.into()) as u16, CELLS));
+            let part = t("%s of %s", &[done, total]);
+            entry.under.push(format!("{on}  {part}"));
+        }
+        entry.log = steps.lines.iter().cloned().collect();
         entry
     }
 }
 
-fn steps(run: &Run) -> Vec<String> {
-    let steps = &run.steps;
-    let skipped = steps.steps.len().saturating_sub(SHOWN);
-    let step = |(status, text): &(Option<Status>, String)| match status {
-        Some(status) => format!("{} {text}", tag(*status)),
-        None => text.clone(),
+fn earlier(steps: &[(Option<Status>, String)], now: &str) -> Vec<(Option<Status>, String)> {
+    let steps = match steps.split_last() {
+        Some(((_, last), before)) if now.starts_with(last.as_str()) => before,
+        _ => steps,
     };
-    let mut lines: Vec<String> = steps.steps[skipped..].iter().map(step).collect();
-    lines.extend(steps.said.iter().cloned());
-    if let Some((_, done, total)) = &steps.progress {
-        let part = done * u64::from(WHOLE) / (*total).max(1);
-        let on = filled(part.min(WHOLE.into()) as u16, CELLS);
-        lines.push(format!("{} {}", cells(on), t("%s of %s", &[done, total])));
-    }
-    lines.extend(steps.lines.iter().cloned());
-    lines
+    steps[steps.len().saturating_sub(SHOWN)..].to_vec()
 }
 
 fn alike(items: &[&Item]) -> bool {
@@ -371,10 +374,9 @@ impl Page<'_> {
         let Spot::At(key) = entry.spot.clone() else {
             return;
         };
-        let label = entry.label.clone();
         self.lines.push(Line::Entry(Box::new(entry)));
         if let Some(run) = self.held.runs.get(&key) {
-            let run = Entry::run(&key, run, &label);
+            let run = Entry::run(&key, run);
             self.lines.push(Line::Entry(Box::new(run)));
         }
     }
