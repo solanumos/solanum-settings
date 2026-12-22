@@ -115,9 +115,8 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
             label.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
         }
     });
-    let own = t(&list.label, &[]);
-    let words = list.keywords.iter().map(String::as_str);
-    let words: Vec<&str> = words.chain([own.as_str(), &item.keywords]).collect();
+    let words = list.words(item);
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let valued = item.control.is_some();
     let (pressed, own) = (press.clone(), key.clone());
     let row = row.keywords(&words).on_change(move |value| {

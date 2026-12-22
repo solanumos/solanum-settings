@@ -2,11 +2,11 @@ use std::cell::Cell;
 use std::iter::successors;
 use std::time::{Duration, Instant};
 
+use settings_core::search::MANY;
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
 
-const MANY: usize = 12;
 const SETTLING: Duration = Duration::from_millis(600);
 
 pub fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {

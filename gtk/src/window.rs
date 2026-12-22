@@ -10,6 +10,7 @@ use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::Asks;
 use settings_core::row::{Choice, Kind, Row};
+use settings_core::search;
 use settings_core::whys::Whys;
 use solanum_common::events::Event;
 use solanum_common::log;
@@ -51,19 +52,6 @@ pub struct Window {
     lent: glib::WeakRef<look::Row>,
     start: Start,
     leaving: Cell<bool>,
-}
-
-fn words(parts: &[Part]) -> Vec<String> {
-    let mut words = Vec::new();
-    for part in parts.iter().filter(|part| !part.terminal()) {
-        let (label, keywords) = match part {
-            Part::Row(row) => (&row.label, &row.keywords),
-            Part::List(list) => (&list.label, &list.keywords),
-        };
-        words.push(t(label, &[]));
-        words.extend(keywords.iter().cloned());
-    }
-    words
 }
 
 fn inside(focus: &gtk::Widget) -> bool {
@@ -181,7 +169,7 @@ impl Window {
         let sheet = self
             .frame
             .page(page.id, &t(page.label, &[]), &t(page.help, &[]));
-        let words = words(&self.model.settings().parts(page.id));
+        let words = search::words(&self.model.settings().parts(page.id));
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
         let window = Rc::downgrade(self);
         sheet.later(&words, move |sheet| {
