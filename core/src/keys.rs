@@ -9,6 +9,7 @@ pub type Said = (&'static str, String);
 pub const KEYS: Hint = ("?", "keys");
 pub const PAGES: [Hint; 3] = [("Up Down", "pages"), ("Enter", "open"), KEYS];
 pub const RUN: [Hint; 3] = [("Up Down", "move"), ("Enter", "stop or close"), KEYS];
+pub const ARRANGE: [Hint; 3] = [MOVE, ("Enter", "arrange"), KEYS];
 pub const TILE: [Hint; 5] = [
     ("Left Right", "move"),
     ("Enter", "open"),
@@ -36,6 +37,11 @@ pub const SHEET: [Hint; 10] = [
         "Take a widget off that list, or a picture to the Trash",
     ),
     ("?", "Show this sheet"),
+];
+pub const TERMINAL: [Hint; 3] = [
+    ("Page Up Down", "Go ten rows up or down"),
+    ("Left", "Go to the pages, from a row that doesn't change"),
+    ("Ctrl+C", "Close Settings"),
 ];
 
 const MOVE: Hint = ("Up Down", "move");
