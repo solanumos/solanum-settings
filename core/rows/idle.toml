@@ -3,7 +3,7 @@ name = "lock.lock"
 page = "lock"
 section = "When you're away"
 label = "Lock after"
-help = "Minutes without use before the screen locks; 0 never locks"
+help = "Without use. 0 never locks"
 keywords = ["lock", "idle", "timeout", "away"]
 kind = "slider"
 min = 0
@@ -24,7 +24,7 @@ name = "lock.dim"
 page = "lock"
 section = "When you're away"
 label = "The screen dims"
-help = "And the keyboard's light goes out, until you touch a key"
+help = "The keyboard's light goes out too, until you touch a key"
 keywords = ["dim", "brightness", "idle", "away"]
 kind = "choice"
 conf = "idle/idle.conf"
@@ -56,7 +56,7 @@ name = "lock.off"
 page = "lock"
 section = "When you're away"
 label = "The screen turns off"
-help = "Off before it locks, any key lets you back in with no password"
+help = "Before the lock, any key wakes it without a password"
 keywords = ["screen off", "grace", "delay", "away"]
 kind = "choice"
 conf = "idle/idle.conf"
@@ -65,35 +65,35 @@ reload = ["idle"]
 when = ["lock.lock!=0"]
 
 [[row.choice]]
-value = "before"
-label = "Half a minute after it locks"
-
-[[row.choice]]
-value = "0"
-label = "As it locks"
-
-[[row.choice]]
-value = "5s"
-label = "5 seconds before it locks"
-
-[[row.choice]]
-value = "30s"
-label = "Half a minute before it locks"
+value = "5"
+label = "5 minutes before it locks"
 
 [[row.choice]]
 value = "1"
 label = "A minute before it locks"
 
 [[row.choice]]
-value = "5"
-label = "5 minutes before it locks"
+value = "30s"
+label = "Half a minute before it locks"
+
+[[row.choice]]
+value = "5s"
+label = "5 seconds before it locks"
+
+[[row.choice]]
+value = "0"
+label = "As it locks"
+
+[[row.choice]]
+value = "before"
+label = "Half a minute after it locks"
 
 [[row]]
 name = "lock.screensaver"
 page = "lock"
 section = "When you're away"
 label = "Screensaver after"
-help = "Minutes without use, and 0 never starts it; after the lock it stays off"
+help = "Without use. 0 never starts it, and once the screen is locked it stays off"
 keywords = ["screensaver", "idle", "away", "animation"]
 kind = "slider"
 min = 0
@@ -110,7 +110,7 @@ name = "lock.sleep"
 page = "lock"
 section = "When you're away"
 label = "Sleep after"
-help = "Minutes without use before the computer sleeps; 0 never sleeps"
+help = "Without use. 0 never sleeps"
 keywords = ["sleep", "suspend", "idle", "away"]
 kind = "slider"
 min = 0
@@ -126,7 +126,7 @@ name = "lock.before-sleep"
 page = "lock"
 section = "When you're away"
 label = "Lock before sleeping"
-help = "The screen is locked when the computer wakes up"
+help = "Waking up asks for your password"
 keywords = ["lock", "sleep", "suspend"]
 kind = "toggle"
 conf = "idle/idle.conf"
@@ -186,7 +186,7 @@ name = "lock.battery-lock"
 page = "lock"
 section = "When you're away"
 label = "On battery, lock after"
-help = "Minutes without use while the charger is out; 0 never locks"
+help = "Without use while the charger is out. 0 never locks"
 keywords = ["lock", "battery", "laptop"]
 kind = "slider"
 min = 0
