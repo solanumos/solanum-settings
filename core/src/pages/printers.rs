@@ -68,8 +68,8 @@ fn printer(printer: &Printer) -> Item {
     } else {
         String::new()
     };
-    let mut item = Item::new(&printer.name, label.unwrap_or(&printer.name))
-        .value(&usual)
+    let mut item = Item::new(&printer.name, &titled(label.unwrap_or(&printer.name)))
+        .now(&usual)
         .detail(&words.join(", "))
         .does(Action::inside(&t("Open", &[])));
     item.mark = (printer.state == State::Paused).then_some(Status::Warn);

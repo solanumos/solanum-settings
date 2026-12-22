@@ -116,7 +116,7 @@ fn item(device: &Device) -> Item {
     };
     let item = Item::new(&device.name, &device.label).detail(&words::sentence(&detail));
     if device.used {
-        item.value(&t("In use", &[]))
+        item.now(&t("In use", &[]))
     } else {
         item.does(Action::new("use", &t("Use", &[])))
     }

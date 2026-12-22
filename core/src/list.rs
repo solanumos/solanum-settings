@@ -127,6 +127,7 @@ pub struct Item {
     pub label: String,
     pub detail: String,
     pub value: String,
+    pub now: bool,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
     pub share: Option<u16>,
@@ -232,6 +233,13 @@ impl Item {
     pub fn value(mut self, value: &str) -> Item {
         self.value = value.to_string();
         self
+    }
+
+    pub fn now(self, word: &str) -> Item {
+        Item {
+            now: !word.is_empty(),
+            ..self.value(word)
+        }
     }
 
     pub fn share(mut self, part: u64, whole: u64) -> Item {

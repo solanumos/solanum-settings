@@ -30,6 +30,7 @@ pub struct Entry {
     pub line: Rc<Line>,
     pub open: bool,
     pub inside: Vec<Entry>,
+    acts: bool,
     graph: Option<Graph>,
     share: Option<Share>,
     preview: Option<Preview>,
@@ -80,9 +81,11 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
         (None, Some(action)) => look::Row::button(&item.label, &action.label),
         (None, None) => look::Row::note(&item.label, ""),
     };
-    if let Some(detail) = classed::<gtk::Label>(&row, "detail") {
-        detail.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
-    }
+    labels(&row, &|label| {
+        if label.has_css_class("detail") {
+            label.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+        }
+    });
     let own = t(&list.label, &[]);
     let words = list.keywords.iter().map(String::as_str);
     let words: Vec<&str> = words.chain([own.as_str(), &item.keywords]).collect();
@@ -102,14 +105,14 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     row
 }
 
-pub fn tag(row: &look::Row, words: &str) {
+fn tag(row: &look::Row, words: &str) {
     let long = words.chars().count() > SHORT;
     labels(row, &|label| {
         if label.has_css_class("word") {
             label.set_wrap(long);
         }
     });
-    row.clone().whose(words);
+    row.clone().tag(words);
 }
 
 pub fn last(row: &look::Row) -> look::Row {
@@ -124,6 +127,7 @@ pub fn last(row: &look::Row) -> look::Row {
 impl Entry {
     pub fn new(list: &List, item: &Item, key: Key, press: &Press) -> Entry {
         let widget = widget(list, item, &key, press);
+        let acts = item.control.is_none() && !item.actions.is_empty();
         let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
         let share = item.share.map(|_| Share::below(&widget));
         let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
@@ -133,6 +137,7 @@ impl Entry {
             line: Rc::new(Line::new(widget, &item.detail)),
             open: false,
             inside: Vec::new(),
+            acts,
             graph,
             share,
             preview,
@@ -168,11 +173,18 @@ impl Entry {
         self.line.mark(item.mark);
         if item.control.is_some() {
             self.hold(&item.value, busy);
-        } else if item.actions.is_empty() {
-            self.line.widget.set(&item.value);
         } else {
-            tag(&self.line.widget, &item.value);
-            self.word();
+            let (now, value) = match item.now {
+                true => (item.value.as_str(), ""),
+                false => ("", item.value.as_str()),
+            };
+            tag(&self.line.widget, now);
+            if self.acts {
+                self.line.widget.beside(value);
+                self.word();
+            } else {
+                self.line.widget.set(value);
+            }
         }
         if let Some(graph) = &self.graph {
             graph.draw(&item.graph);

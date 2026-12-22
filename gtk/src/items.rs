@@ -8,7 +8,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
-use crate::entry::{Entry, How, Press, last, tag, widget};
+use crate::entry::{Entry, How, Press, last, widget};
 use crate::find::focus;
 use crate::line::Line;
 
@@ -183,7 +183,7 @@ impl Listed {
         if self.head.widget.has_css_class("note") {
             self.head.widget.set(words);
         } else {
-            tag(&self.head.widget, words);
+            self.head.widget.clone().tag(words);
         }
     }
 

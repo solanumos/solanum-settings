@@ -82,14 +82,14 @@ fn stepping(action: Action) -> Action {
 fn item(person: &Person, admin: bool) -> Item {
     let you = is_you(person);
     let value = match (you, admin) {
-        (true, true) => "You, an administrator",
+        (true, true) => "You, administrator",
         (true, false) => "You",
         (false, true) => "Administrator",
         (false, false) => "",
     };
     let mut item = Item::new(&person.login, person.label())
         .detail(&person.login)
-        .value(&t(value, &[]));
+        .now(&t(value, &[]));
     item.picture = icon(person);
     if you {
         return item;

@@ -103,7 +103,7 @@ fn arrangement(profile: &Profile, now: &str) -> Item {
     let item = Item::new(&profile.id(), &label).detail(&profile.sizes.join(", "));
     let item = item.does(forget);
     if profile.id() == now {
-        item.value(&t("These screens", &[]))
+        item.now(&t("These screens", &[]))
     } else {
         item
     }

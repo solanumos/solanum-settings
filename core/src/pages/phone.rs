@@ -82,7 +82,7 @@ fn phone(phone: &Value) -> Item {
     if phone["asking"] == true {
         let accept = Action::new("accept", &t("Accept", &[]));
         let refuse = Action::new("cancel", &t("Refuse", &[]));
-        let item = item.detail(&same).value(&t("Wants to pair", &[]));
+        let item = item.detail(&same).now(&t("Wants to pair", &[]));
         return item.does(accept).does(refuse);
     }
     if phone["asked"] == true {

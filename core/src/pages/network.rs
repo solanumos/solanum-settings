@@ -10,6 +10,7 @@ use crate::network::{Net, why};
 use crate::own::{Live, Own};
 use crate::pages::known;
 use crate::values::{NO, YES};
+use crate::words;
 
 const MANAGER: &str = "/usr/sbin/NetworkManager";
 const EDITOR: &str = "nm-connection-editor";
@@ -126,9 +127,9 @@ fn network(network: &Network, saved: bool, address: Option<&str>) -> Item {
     let signal = t("signal %s%%", &[&network.strength]);
     let item = Item::new(&network.ssid, &network.ssid);
     if network.active {
-        let address = address.map_or(String::new(), |address| format!("{address}, "));
-        let item = item.detail(&format!("{address}{signal}"));
-        let item = item.value(&t("Connected", &[])).does(disconnects());
+        let detail = address.map_or(signal.clone(), |address| format!("{address}, {signal}"));
+        let item = item.detail(&words::sentence(&detail));
+        let item = item.now(&t("Connected", &[])).does(disconnects());
         return match saved {
             true => kept(item, &network.ssid),
             false => item,
@@ -227,7 +228,7 @@ fn wire(net: &Net, device: &Device) -> Item {
         let detail = [Some(device.connection.clone()), net.address(device)];
         let detail: Vec<String> = detail.into_iter().flatten().collect();
         let item = item.detail(&detail.join(", "));
-        return item.value(&t("Connected", &[])).does(disconnects());
+        return item.now(&t("Connected", &[])).does(disconnects());
     }
     if net.unplugged(device) {
         return item.value(&t("No cable", &[]));

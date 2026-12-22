@@ -244,10 +244,10 @@ fn pictures() -> Result<Vec<Item>, String> {
         let path = Path::new(file);
         let title = titled(path);
         let mut item = Item::new(file, &title).detail(&whose(path)).picture(path);
-        if *file == shown {
-            item = item.value(&t("Shown", &[]));
-        }
-        item = item.does(Action::new("show", &t("Show", &[])));
+        item = match *file == shown {
+            true => item.now(&t("Shown", &[])),
+            false => item.does(Action::new("show", &t("Show", &[]))),
+        };
         if screens.len() > 1 {
             for Screen { name, .. } in &screens {
                 let label = t("Show on %s", &[name]);
@@ -319,7 +319,7 @@ fn videos() -> Result<Vec<Item>, String> {
         let item = Item::new(file, &titled(&path)).detail(&words::home(&path));
         Some(if file == shown {
             let stop = Action::new("off", &t("Stop", &[]));
-            item.value(&t("Playing", &[])).does(stop)
+            item.now(&t("Playing", &[])).does(stop)
         } else {
             item.does(Action::new("play", &t("Play", &[])))
         })

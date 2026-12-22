@@ -12,7 +12,7 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::values::{NO, YES};
-use crate::{buses, radios};
+use crate::{buses, radios, words};
 
 const DAEMONS: [&str; 2] = ["/usr/libexec/bluetooth/bluetoothd", "/usr/sbin/bluetoothd"];
 const SERVICE: &str = "org.bluez";
@@ -200,10 +200,11 @@ fn yours(device: &Device) -> Item {
         .map(String::as_str)
         .filter(|word| !word.is_empty())
         .collect();
-    let item = Item::new(&device.address, &device.name).detail(&detail.join(", "));
+    let item =
+        Item::new(&device.address, &device.name).detail(&words::sentence(&detail.join(", ")));
     let item = if device.connected {
         let leave = Action::new("disconnect", &t("Disconnect", &[]));
-        item.value(&t("Connected", &[])).does(leave)
+        item.now(&t("Connected", &[])).does(leave)
     } else {
         item.does(Action::new("connect", &t("Connect", &[])))
     };
