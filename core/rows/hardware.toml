@@ -13,9 +13,9 @@ name = "hardware.undriven"
 page = "hardware"
 section = "Drivers"
 label = "Parts with no driver"
-help = "Of the network, the sound, the disks and USB; a newer kernel may know them"
+help = "A newer kernel may know them"
 keywords = ["missing driver", "firmware", "wifi", "not working"]
-empty = "None"
+empty = "Every part has one"
 own = true
 
 [[list]]
@@ -32,9 +32,9 @@ name = "hardware.docks"
 page = "hardware"
 section = "Thunderbolt"
 label = "Docks and other Thunderbolt devices"
-help = "One you don't know could read this computer's memory, so it does nothing until you allow it"
+help = "One you don't know could read this computer's memory, so each waits until you allow it"
 keywords = ["thunderbolt", "usb4", "dock", "approve", "authorize"]
-empty = "None yet"
+empty = "None plugged in yet"
 every = 5
 own = true
 
@@ -42,7 +42,7 @@ own = true
 name = "hardware.details"
 page = "hardware"
 section = "This computer"
-label = "What's inside"
-help = "Home has its name, its model and the disk"
+label = "Details"
+help = "The processor, the memory, the firmware and the kernel"
 keywords = ["cpu", "processor", "memory", "ram", "bios", "firmware", "secure boot", "kernel"]
 own = true
