@@ -12,8 +12,8 @@ own = true
 name = "appearance.follow"
 page = "appearance"
 section = "Light and dark"
-label = "Light by day, dark by night"
-help = "Changes the theme by itself, with the sun where you are or at hours you set"
+label = "Change the theme with the day"
+help = "A light one by day and a dark one at night, with the sun or at hours you set"
 keywords = ["automatic", "dark mode", "light mode", "sunset", "sunrise", "schedule"]
 kind = "choice"
 conf = "settings/daylight.conf"
@@ -43,7 +43,7 @@ name = "appearance.light"
 page = "appearance"
 section = "Light and dark"
 label = "Light theme"
-help = "The theme for the day; a light one you pick above takes its place"
+help = "The one for the day"
 keywords = ["day", "light mode"]
 kind = "choice"
 own = true
@@ -55,7 +55,7 @@ name = "appearance.dark"
 page = "appearance"
 section = "Light and dark"
 label = "Dark theme"
-help = "The theme for the night; a dark one you pick above takes its place"
+help = "The one for the night"
 keywords = ["night", "dark mode"]
 kind = "choice"
 own = true
@@ -89,44 +89,11 @@ live = ["exec systemctl --user restart solanum-daylight.service"]
 when = ["appearance.follow=times"]
 
 [[row]]
-name = "appearance.font"
-page = "appearance"
-section = "Fonts"
-label = "Font"
-help = "The font of GTK apps; the theme sets the desktop's and the terminal's"
-keywords = ["typeface", "letters", "interface font"]
-kind = "choice"
-own = true
-needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
-
-[[row]]
-name = "appearance.document-font"
-page = "appearance"
-section = "Fonts"
-label = "Document font"
-help = "The font GTK apps show documents in"
-keywords = ["typeface", "reading"]
-kind = "choice"
-own = true
-needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
-
-[[row]]
-name = "appearance.code-font"
-page = "appearance"
-section = "Fonts"
-label = "Code font"
-help = "The font of code in GTK apps, where every letter is as wide as the next"
-keywords = ["typeface", "monospace", "fixed width"]
-kind = "choice"
-own = true
-needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
-
-[[row]]
 name = "appearance.text"
 page = "appearance"
 section = "Fonts"
 label = "Text size"
-help = "How large text is in apps; the same setting as Text size in Accessibility"
+help = "In apps and in SolanumOS's own windows"
 keywords = ["font size", "larger text", "zoom"]
 kind = "choice"
 gsettings = "org.gnome.desktop.interface text-scaling-factor"
@@ -149,11 +116,44 @@ value = "2.0"
 label = "Largest"
 
 [[row]]
+name = "appearance.font"
+page = "appearance"
+section = "Fonts"
+label = "Font"
+help = "In apps. The theme sets the desktop's and the terminal's"
+keywords = ["typeface", "letters", "interface font"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.document-font"
+page = "appearance"
+section = "Fonts"
+label = "Document font"
+help = "What apps show documents in"
+keywords = ["typeface", "reading"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.code-font"
+page = "appearance"
+section = "Fonts"
+label = "Code font"
+help = "For code in apps, where every letter is as wide as the next"
+keywords = ["typeface", "monospace", "fixed width"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
 name = "appearance.smoothing"
 page = "appearance"
 section = "Fonts"
 label = "Text smoothing"
-help = "How the edges of letters are softened in GTK apps; an open app may keep its own until you open it again"
+help = "How the edges of letters are softened. An open app may keep its own until you open it again"
 keywords = ["antialiasing", "subpixel", "blurry", "lcd"]
 kind = "choice"
 gsettings = "org.gnome.desktop.interface font-antialiasing"
@@ -176,7 +176,7 @@ name = "appearance.hinting"
 page = "appearance"
 section = "Fonts"
 label = "Text hinting"
-help = "How far letters are fitted to the pixels: more is sharper, less keeps their shapes"
+help = "More is sharper, less keeps the shapes of the letters"
 keywords = ["sharp", "blurry", "pixels"]
 kind = "choice"
 gsettings = "org.gnome.desktop.interface font-hinting"
@@ -203,7 +203,7 @@ name = "appearance.icons"
 page = "appearance"
 section = "Icons and cursor"
 label = "Icons"
-help = "The icons of GTK apps; a theme that brings its own icons puts them back when it's chosen"
+help = "In apps. A theme with icons of its own brings them along"
 keywords = ["icon theme", "pictures"]
 kind = "choice"
 own = true
@@ -214,7 +214,7 @@ name = "appearance.cursor"
 page = "appearance"
 section = "Icons and cursor"
 label = "Cursor"
-help = "The pointer's look; an open app may keep the old one until you open it again"
+help = "The pointer's look. An open app may keep the old one until you open it again"
 keywords = ["pointer", "mouse", "arrow"]
 kind = "choice"
 own = true
@@ -225,7 +225,7 @@ name = "appearance.cursor-size"
 page = "appearance"
 section = "Icons and cursor"
 label = "Cursor size"
-help = "How big the pointer is"
+help = "Everywhere, as in Accessibility"
 keywords = ["pointer", "mouse", "larger", "big"]
 kind = "choice"
 own = true
@@ -255,8 +255,8 @@ label = "Largest"
 name = "appearance.scroll-bars"
 page = "appearance"
 section = "Apps"
-label = "Scroll bars hide"
-help = "Scroll bars in GTK apps show only while you scroll"
+label = "Hide scroll bars"
+help = "In apps they show only while you scroll"
 keywords = ["scrollbar", "overlay"]
 kind = "toggle"
 gsettings = "org.gnome.desktop.interface overlay-scrolling"
@@ -267,7 +267,7 @@ name = "appearance.editors"
 page = "appearance"
 section = "Apps"
 label = "Editors follow the theme"
-help = "VS Code, VSCodium and Zed change with the theme, unless you picked another theme in them"
+help = "VS Code, VSCodium and Zed, unless you picked a theme of their own in them"
 keywords = ["vscode", "vscodium", "zed", "code"]
 kind = "toggle"
 conf = "themes/follow.conf"
