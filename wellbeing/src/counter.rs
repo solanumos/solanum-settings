@@ -13,11 +13,20 @@ const HOUR: usize = 23;
 pub type Days = BTreeMap<String, Day>;
 
 #[derive(Clone, Debug)]
+struct Stretch {
+    end: Duration,
+    wall: i64,
+    app: String,
+    seconds: u32,
+}
+
+#[derive(Clone, Debug)]
 pub struct Counter {
     last: Moment,
     app: String,
     counts: bool,
     spare: Duration,
+    recent: Vec<Stretch>,
     days: Days,
 }
 
@@ -43,6 +52,7 @@ impl Counter {
             app: DESKTOP.to_string(),
             counts: false,
             spare: Duration::ZERO,
+            recent: Vec::new(),
             days: Days::new(),
         }
     }
@@ -56,10 +66,16 @@ impl Counter {
         let whole = gap.awake + self.spare;
         self.spare = Duration::from_nanos(whole.subsec_nanos().into());
         let seconds = u32::try_from(whole.as_secs()).unwrap_or(0);
-        for (wall, seconds) in shares(&self.last, at, &gap, seconds) {
+        let [before, after] = shares(&self.last, at, &gap, seconds);
+        let turn = at.awake.saturating_sub(Duration::from_secs(after.1.into()));
+        for (end, (wall, seconds)) in [(turn, before), (at.awake, after)] {
             if seconds > 0 {
-                let day = self.days.entry(date(wall)).or_default();
-                day.add(hour(wall), &self.app, seconds);
+                self.recent.push(Stretch {
+                    end,
+                    wall,
+                    app: self.app.clone(),
+                    seconds,
+                });
             }
         }
     }
@@ -74,11 +90,33 @@ impl Counter {
     }
 
     pub fn waiting(&self) -> bool {
-        !self.days.is_empty()
+        !self.days.is_empty() || !self.recent.is_empty()
+    }
+
+    pub fn gone_since(&mut self, awake: Duration) {
+        for stretch in &mut self.recent {
+            let after = stretch.end.saturating_sub(awake).as_secs();
+            let after = u32::try_from(after).unwrap_or(u32::MAX);
+            stretch.seconds = stretch.seconds.saturating_sub(after);
+        }
+        self.recent.retain(|stretch| stretch.seconds > 0);
+    }
+
+    pub fn settled(&mut self, before: Duration) -> Days {
+        let mut days = std::mem::take(&mut self.days);
+        self.recent.retain(|stretch| {
+            let settled = stretch.end <= before;
+            if settled {
+                let day = days.entry(date(stretch.wall)).or_default();
+                day.add(hour(stretch.wall), &stretch.app, stretch.seconds);
+            }
+            !settled
+        });
+        days
     }
 
     pub fn taken(&mut self) -> Days {
-        std::mem::take(&mut self.days)
+        self.settled(Duration::MAX)
     }
 
     pub fn back(&mut self, date: &str, day: &Day) {

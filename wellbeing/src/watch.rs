@@ -8,7 +8,7 @@ use solanum_common::run::Limit;
 use solanum_common::sway::{Event, Sway};
 use solanum_common::words::t;
 use wellbeing::breaks::Breaks;
-use wellbeing::counter::Counter;
+use wellbeing::counter::{Counter, Days};
 use wellbeing::moment::Moment;
 use wellbeing::scene::{self, Change};
 
@@ -21,6 +21,7 @@ const UNTIL_LOCKED: &str = "/usr/lib/solanum/until-locked";
 const LOCKED: i32 = 1;
 const PATIENCE: u64 = 5;
 const SAVED: Duration = Duration::from_secs(60);
+const IDLE: Duration = Duration::from_secs(SECONDS);
 
 pub struct Watch {
     plan: Plan,
@@ -106,11 +107,14 @@ impl Watch {
         }
     }
 
-    fn save(&mut self) {
+    fn save(&mut self, days: Days) {
+        if days.is_empty() {
+            return;
+        }
         self.saved = self.last;
         let folder = screen_time::folder();
         let today = screen_time::date(self.last.wall);
-        for (date, day) in self.counter.taken() {
+        for (date, day) in days {
             match screen_time::add(&folder, &date, &day) {
                 Ok(day) if date == today => self.limited(&date, day.total()),
                 Ok(_) => {}
@@ -174,7 +178,8 @@ impl Watch {
         self.step();
         let long = self.last.since(&self.saved).awake >= SAVED;
         if self.counter.waiting() && (long || !self.there || !self.shown) {
-            self.save();
+            let days = self.counter.settled(self.last.awake.saturating_sub(IDLE));
+            self.save(days);
         }
         self.bed();
     }
@@ -193,8 +198,10 @@ impl Watch {
 
     pub fn left(&mut self) {
         self.there = false;
-        self.breaks.gone_for(Duration::from_secs(SECONDS));
+        self.breaks.gone_for(IDLE);
         self.step();
+        self.counter
+            .gone_since(self.last.awake.saturating_sub(IDLE));
     }
 
     pub fn came(&mut self) {
@@ -204,6 +211,7 @@ impl Watch {
 
     pub fn end(&mut self) {
         self.step();
-        self.save();
+        let days = self.counter.taken();
+        self.save(days);
     }
 }
