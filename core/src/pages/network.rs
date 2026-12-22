@@ -92,7 +92,7 @@ fn disconnects() -> Action {
 
 fn opens(item: Item) -> Item {
     match known::here() {
-        true => item.does(Action::inside(&t("Settings", &[]))),
+        true => item.does(Action::inside(&t("Open", &[]))),
         false => item,
     }
 }
