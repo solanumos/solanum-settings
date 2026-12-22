@@ -14,7 +14,6 @@ const QUIET: [&str; 3] = [RULE, "focus", "sharing"];
 const FILE: &str = "quiet.conf";
 const SOUND: &str = "/usr/share/sounds/freedesktop/stereo/message.oga";
 pub const MUTE: &str = "x-solanum-mute";
-const BAR: [&str; 3] = ["-RTMIN+9", "-x", "waybar"];
 const MINUTE: i64 = 60;
 
 fn inside(conf: &Conf, now: i32) -> bool {
@@ -31,9 +30,6 @@ fn held() -> PathBuf {
 
 fn hold(on: bool) -> Result<(), String> {
     outside::set_dunst_rule(RULE, on)?;
-    if let Err(why) = outside::run("pkill", &BAR) {
-        log::info(why);
-    }
     let path = held();
     let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
     let done = folder.and_then(|()| match on {
