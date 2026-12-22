@@ -21,6 +21,7 @@ mod devices;
 pub mod disks;
 pub mod drives;
 mod dunst;
+pub mod english;
 pub mod entries;
 pub mod firewall;
 pub mod folders;

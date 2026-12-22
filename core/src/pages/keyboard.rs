@@ -3,6 +3,7 @@ use solanum_common::words::t;
 
 use crate::check::one_line;
 use crate::chords::{self, Yours};
+use crate::english::{ENGLISH, Pair, joined};
 use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
@@ -11,7 +12,6 @@ use crate::{computer, root, xkb};
 
 const NONE: &str = "none";
 const USUAL: &str = "usual";
-const ENGLISH: &str = "us";
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -96,24 +96,12 @@ pub const LISTS: &[Live] = &[
     },
 ];
 
-type Pair = (String, String);
-
 fn pairs() -> Result<Vec<Pair>, String> {
-    let layouts = computer::keyboard("XKBLAYOUT")?;
-    let layouts = if layouts.is_empty() {
-        ENGLISH
-    } else {
-        &layouts
-    };
-    let variants = computer::keyboard("XKBVARIANT")?;
-    let mut variants = variants.split(',').map(str::to_string);
-    let pair = |layout: &str| (layout.to_string(), variants.next().unwrap_or_default());
-    Ok(layouts.split(',').map(pair).collect())
-}
-
-fn joined(pairs: &[Pair], part: fn(&Pair) -> &String) -> String {
-    let parts: Vec<&str> = pairs.iter().map(|pair| part(pair).as_str()).collect();
-    parts.join(",")
+    let mut pairs = computer::picked()?;
+    if let Some((layout, _)) = pairs.first_mut().filter(|(layout, _)| layout.is_empty()) {
+        *layout = ENGLISH.to_string();
+    }
+    Ok(pairs)
 }
 
 fn layout(at: usize) -> Result<String, String> {
@@ -136,10 +124,7 @@ fn set_layout(at: usize, layout: &str) -> Result<(), String> {
         None if at < pairs.len() => pairs[at] = (layout.to_string(), String::new()),
         _ => pairs.push((layout.to_string(), String::new())),
     }
-    let (layouts, variants) = (
-        joined(&pairs, |pair| &pair.0),
-        joined(&pairs, |pair| &pair.1),
-    );
+    let (layouts, variants) = joined(&pairs);
     root::run(root::KEYBOARD, &[&layouts, &variants])?;
     xkb::settle()
 }
@@ -156,7 +141,7 @@ fn set_variant(at: usize, variant: &str) -> Result<(), String> {
     let pair = pairs.get_mut(at);
     let pair = pair.ok_or_else(|| t("There's no second layout", &[]))?;
     pair.1 = variant.to_string();
-    root::run("keyboard-variant", &[&joined(&pairs, |pair| &pair.1)])
+    root::run("keyboard-variant", &[&joined(&pairs).1])
 }
 
 fn others() -> Vec<(String, String)> {

@@ -4,6 +4,8 @@ use std::path::Path;
 use solanum_common::fs;
 use solanum_common::words::t;
 
+use crate::english::{self, Pair};
+
 pub const ZONES: &str = "/usr/share/zoneinfo";
 pub const LOCALTIME: &str = "/etc/localtime";
 pub const TIMEZONE: &str = "/etc/timezone";
@@ -12,6 +14,10 @@ pub const RULES: &str = "/usr/share/X11/xkb/rules/base.lst";
 pub const ZONE: &str = "[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}";
 pub const LAYOUTS: &str = "[a-z0-9_-]+(,[a-z0-9_-]+){0,3}";
 pub const VARIANTS: &str = "[a-z0-9_-]*(,[a-z0-9_-]*){0,3}";
+const LAYOUT: &str = "XKBLAYOUT";
+const VARIANT: &str = "XKBVARIANT";
+const OPTIONS: &str = "XKBOPTIONS";
+const PICKED: &str = "# Picked in Settings";
 const EMPTY: &str = "custom";
 pub const SWITCHES: &str = "grp:";
 pub const SWITCH: &str = "grp:alt_shift_toggle";
@@ -87,6 +93,20 @@ pub fn keyboard(key: &str) -> Result<String, String> {
     Ok(value.unwrap_or_default())
 }
 
+pub fn picked() -> Result<Vec<Pair>, String> {
+    let pairs = english::paired(&keyboard(LAYOUT)?, &keyboard(VARIANT)?);
+    Ok(english::picked(&pairs, &keyboard(PICKED)?))
+}
+
+pub fn shown() -> Result<(String, String), String> {
+    let file = (keyboard(LAYOUT)?, keyboard(VARIANT)?);
+    let picked = picked()?;
+    match english::paired(&file.0, &file.1) == picked {
+        true => Ok(file),
+        false => Ok(english::joined(&picked)),
+    }
+}
+
 pub fn layouts_ok(layouts: &str) -> Result<(), String> {
     let known = listed("layout");
     for layout in layouts.split(',') {
@@ -115,7 +135,7 @@ pub fn variants_ok(variants: &str, layouts: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn write_keyboard(values: &[(&str, &str)]) -> Result<(), String> {
+fn write_keyboard(values: &[(&str, &str)]) -> Result<(), String> {
     let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&KEYBOARD, &error]);
     let text = match fs::read_text(Path::new(KEYBOARD), MOST) {
         Ok(text) => text,
@@ -171,14 +191,26 @@ pub fn write_layouts(layouts: &str, variants: Option<&str>) -> Result<(), String
     if let Some(variants) = variants {
         variants_ok(variants, layouts)?;
     }
-    let before = keyboard("XKBVARIANT")?;
-    let kept = variants_ok(&before, layouts).map_or("", |()| before.as_str());
-    let options = switched(&keyboard("XKBOPTIONS")?, layouts.contains(','));
-    write_keyboard(&[
-        ("XKBLAYOUT", layouts),
-        ("XKBVARIANT", variants.unwrap_or(kept)),
-        ("XKBOPTIONS", &options),
-    ])
+    let (_, before) = shown()?;
+    let same = variants_ok(&before, layouts).map_or("", |()| before.as_str());
+    let variants = variants.unwrap_or(same);
+    let picked = english::paired(layouts, variants);
+    let pairs = english::first(&picked, &english::types);
+    let kept = english::kept(&picked, &pairs);
+    let (layouts, variants) = match pairs == picked {
+        true => (layouts.to_string(), variants.to_string()),
+        false => english::joined(&pairs),
+    };
+    let options = switched(&keyboard(OPTIONS)?, pairs.len() > 1);
+    let mut values = vec![
+        (LAYOUT, layouts.as_str()),
+        (VARIANT, variants.as_str()),
+        (OPTIONS, options.as_str()),
+    ];
+    if !kept.is_empty() || !keyboard(PICKED)?.is_empty() {
+        values.push((PICKED, kept.as_str()));
+    }
+    write_keyboard(&values)
 }
 
 pub fn layouts() -> Vec<(String, String)> {

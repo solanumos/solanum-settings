@@ -87,12 +87,8 @@ fn main() -> ExitCode {
             "Changing the keyboard layout for everyone needs an administrator",
         )
         .verb("keyboard-variant", VARIANTS, |call| {
-            let layouts = computer::keyboard("XKBLAYOUT")?;
-            computer::variants_ok(&call.args[0], &layouts)?;
-            Ok(computer::write_keyboard(&[(
-                "XKBVARIANT",
-                call.args[0].as_str(),
-            )])?)
+            let (layouts, _) = computer::shown()?;
+            Ok(computer::write_layouts(&layouts, Some(&call.args[0]))?)
         })
         .describe(
             "Change the keyboard layout's variant",

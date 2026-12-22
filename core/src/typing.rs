@@ -129,11 +129,9 @@ fn path() -> PathBuf {
 }
 
 fn layout() -> String {
-    let first = |key: &str| {
-        let value = computer::keyboard(key).unwrap_or_default();
-        value.split(',').next().unwrap_or_default().to_string()
-    };
-    match (first("XKBLAYOUT").as_str(), first("XKBVARIANT").as_str()) {
+    let picked = computer::picked().unwrap_or_default();
+    let (layout, variant) = picked.first().cloned().unwrap_or_default();
+    match (layout.as_str(), variant.as_str()) {
         ("", _) => "us".to_string(),
         (layout, "") => layout.to_string(),
         (layout, variant) => format!("{layout}-{variant}"),
