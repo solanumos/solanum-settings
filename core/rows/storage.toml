@@ -3,7 +3,7 @@ name = "storage.use"
 page = "storage"
 section = "Disk"
 label = "What uses the disk"
-help = "The system, your apps, your files and what apps keep to be quicker, measured when you ask"
+help = "The system, your apps and your files, measured when you ask"
 keywords = ["disk", "space", "full", "free space", "size", "usage", "folders", "storage"]
 own = true
 
@@ -18,7 +18,7 @@ name = "storage.clean"
 page = "storage"
 section = "Clean up"
 label = "What can go"
-help = "Each with what it frees; restore points and file history keep a copy of what was there until they go"
+help = "Each with what it frees. Restore points keep a copy until they're deleted"
 keywords = ["clean", "cleanup", "free space", "cache", "trash", "logs", "kernels", "thumbnails", "flatpak"]
 own = true
 
@@ -27,7 +27,7 @@ name = "storage.big"
 page = "storage"
 section = "Clean up"
 label = "Big files you haven't changed in six months"
-help = "100 MB or more each, in your home and outside its hidden folders, as last measured"
+help = "100 MB or more each, as last measured"
 keywords = ["large files", "old files", "biggest", "space", "trash"]
 hide = true
 own = true
@@ -46,20 +46,20 @@ own = true
 [[list]]
 name = "storage.swaps"
 page = "storage"
-section = "Swap"
+section = "When memory is full"
 after = "heading"
-label = "In use"
-help = "Where memory goes once it's full"
+label = "Where it goes"
+help = "What memory holds goes here once it's full"
 keywords = ["swap", "memory", "ram", "swapfile", "zram"]
-empty = "None"
+empty = "Nowhere: the system closes apps instead"
 own = true
 
 [[row]]
 name = "storage.zram"
 page = "storage"
-section = "Swap"
+section = "When memory is full"
 label = "Compressed memory"
-help = "zram: memory you use less is squeezed and kept in memory, faster than any disk; changing it needs an administrator"
+help = "What you use less is squeezed and stays in memory, which is faster than a disk (zram)"
 keywords = ["zram", "swap", "memory", "ram", "compress"]
 kind = "choice"
 whose = "computer"
@@ -68,9 +68,9 @@ own = true
 [[row]]
 name = "storage.swap-file"
 page = "storage"
-section = "Swap"
+section = "When memory is full"
 label = "Swap file"
-help = "Room on the disk for when memory is full; changing it needs an administrator"
+help = "Room on the disk for when memory is full"
 keywords = ["swapfile", "swap", "memory", "ram", "hibernate"]
 kind = "choice"
 whose = "computer"
