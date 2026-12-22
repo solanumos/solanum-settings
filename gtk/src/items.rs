@@ -43,6 +43,10 @@ fn close_on_escape(row: &look::Row, key: Key, press: &Press) {
     row.add_controller(keys);
 }
 
+fn titled(list: &List) -> bool {
+    list.section == list.label && list.whole().is_empty()
+}
+
 impl Place<'_> {
     fn entry(&self, item: &Item) -> Entry {
         let (list, id) = (self.list.name.clone(), item.id.clone());
@@ -129,6 +133,7 @@ impl Listed {
         item.actions = list.whole();
         let key = Key::Item(list.name.clone(), String::new());
         let head = widget(list, &item, &key, &press);
+        head.set_visible(!titled(list));
         page.add(&head);
         Listed {
             list: list.clone(),
@@ -179,29 +184,21 @@ impl Listed {
         }
     }
 
-    fn say(&self, words: &str) {
-        if self.head.widget.has_css_class("note") {
-            self.head.widget.set(words);
-        } else {
-            self.head.widget.clone().tag(words);
-        }
-    }
-
     pub fn show(
         &self,
         read: &Result<Vec<Item>, String>,
         busy: &dyn Fn(&Key) -> bool,
     ) -> Vec<(Rc<Line>, Item)> {
         let items = read.as_deref().unwrap_or_default();
-        let why = read.as_ref().err().map_or("", String::as_str);
-        self.head.unread(why);
-        let nothing = why.is_empty() && items.is_empty();
-        self.head.widget.set_visible(!nothing || !self.list.hide);
-        self.say(&if nothing {
-            t(&self.list.empty, &[])
-        } else {
-            String::new()
-        });
+        let nothing = read.is_ok() && items.is_empty();
+        let bare = titled(&self.list) && !items.is_empty();
+        let hidden = nothing && self.list.hide;
+        self.head.widget.set_visible(!bare && !hidden);
+        let help = match nothing && !self.list.empty.is_empty() {
+            true => &self.list.empty,
+            false => &self.list.help,
+        };
+        self.head.describe(&t(help, &[]));
         let above = last(&self.head.widget);
         let before = self.entries.take();
         let (entries, made) = self.place(None, busy).arrange(before, items, &above);

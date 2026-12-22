@@ -2,10 +2,11 @@ use std::rc::Rc;
 
 use settings_core::row::{Choice, Kind, Row, Whose};
 use solanum_common::look;
+use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::words::t;
 
-use crate::find::search_in_many;
+use crate::find::{classed, search_in_many};
 use crate::line::Line;
 use crate::strip;
 
@@ -74,9 +75,20 @@ impl Shown {
                 widget.set(value);
             }
         }
-        widget.set_sensitive(value.is_ok() || self.line.focused());
-        let unread = value.as_ref().err().map_or("", String::as_str);
-        self.line.unread(unread);
+        let shown = value.is_ok() || self.line.focused();
+        widget.set_sensitive(shown);
+        if let Some(control) = classed::<gtk::Box>(widget, "control") {
+            control.set_visible(shown);
+        }
+    }
+
+    pub fn unread(&self, why: &str) {
+        let help = t(&self.row.help, &[]);
+        self.line.unread(&match (why, help.as_str()) {
+            ("", _) => String::new(),
+            (why, "") => why.to_string(),
+            (why, help) => format!("{help}\n{why}"),
+        });
     }
 
     pub fn same(&self, choices: &[Choice]) -> bool {

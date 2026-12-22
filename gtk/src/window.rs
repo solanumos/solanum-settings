@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -43,6 +43,7 @@ pub struct Window {
     lists: RefCell<HashMap<String, Rc<Listed>>>,
     runs: RefCell<HashMap<Key, Rc<Run>>>,
     values: RefCell<HashMap<String, String>>,
+    whys: RefCell<HashMap<String, String>>,
     aim: Aim,
     leaving: Cell<bool>,
 }
@@ -90,6 +91,7 @@ impl Window {
             lists: RefCell::default(),
             runs: RefCell::default(),
             values: RefCell::default(),
+            whys: RefCell::default(),
             aim: Aim::default(),
             leaving: Cell::new(false),
         });
@@ -340,6 +342,9 @@ impl Window {
             Told::Value(name, value) => self.read(&name, &value),
             Told::Items(name, items) => {
                 let listed = self.lists.borrow().get(&name).cloned();
+                if let Some(listed) = &listed {
+                    self.unread(&listed.list.page, &name, items.as_ref().err());
+                }
                 let busy = |key: &Key| self.model.busy(key);
                 for (line, item) in listed.iter().flat_map(|listed| listed.show(&items, &busy)) {
                     self.entry_hints(&line, &item);
@@ -372,6 +377,7 @@ impl Window {
             return;
         };
         shown.read(value);
+        self.unread(&shown.row.page, name, value.as_ref().err());
         let mut values = self.values.borrow_mut();
         let before = match value {
             Ok(value) => values.insert(name.to_string(), value.clone()),
@@ -380,6 +386,37 @@ impl Window {
         drop(values);
         if before.as_ref() != value.as_ref().ok() {
             self.fit();
+        }
+    }
+
+    fn unread(&self, page: &str, name: &str, why: Option<&String>) {
+        let mut whys = self.whys.borrow_mut();
+        let before = match why {
+            Some(why) => whys.insert(name.to_string(), why.clone()),
+            None => whys.remove(name),
+        };
+        if before.as_ref() == why {
+            return;
+        }
+        let mut said = HashSet::new();
+        let mut once = |name: &str| {
+            let why = whys.get(name).map_or("", String::as_str);
+            if said.insert(why) { why } else { "" }
+        };
+        let (rows, lists) = (self.rows.borrow(), self.lists.borrow());
+        for part in self.model.settings().parts(page) {
+            match part {
+                Part::Row(row) => {
+                    if let Some(shown) = rows.get(&row.name) {
+                        shown.unread(once(&row.name));
+                    }
+                }
+                Part::List(list) => {
+                    if let Some(listed) = lists.get(&list.name) {
+                        listed.head().unread(once(&list.name));
+                    }
+                }
+            }
         }
     }
 
