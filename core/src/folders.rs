@@ -188,14 +188,16 @@ impl Folders<'_> {
         let conf = self.at(CONF);
         let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&CONF, &error]);
         if after.is_empty() {
-            if !before.is_empty() {
-                (self.run)("systemctl", &["disable", "--now", OURS], None)?;
-            }
-            (self.trust)("")?;
-            return match std::fs::remove_file(&conf) {
+            let stopped = match before.is_empty() {
+                true => Ok(()),
+                false => (self.run)("systemctl", &["disable", "--now", OURS], None),
+            };
+            let shut = (self.trust)("");
+            let gone = match std::fs::remove_file(&conf) {
                 Err(error) if error.kind() != io::ErrorKind::NotFound => Err(failed(error)),
                 _ => Ok(()),
             };
+            return stopped.and(shut).and(gone);
         }
         conf.parent()
             .map_or(Ok(()), std::fs::create_dir_all)
