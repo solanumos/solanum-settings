@@ -75,7 +75,7 @@ fn named(folder: &Path, name: &str) -> String {
     let found = data::section(&text, "[Icon Theme]");
     let label = found.get("Name").copied().unwrap_or_default();
     let label = if label.is_empty() { name } else { label };
-    label.to_string()
+    label.replace(['-', '_'], " ")
 }
 
 fn sets(has: fn(&Path) -> bool) -> Vec<(String, String)> {

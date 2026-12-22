@@ -108,6 +108,11 @@ fn families(key: &str, which: &str) -> Vec<(String, String)> {
     names.insert(&font);
     let names = names.into_iter().filter(|name| !["", USUAL].contains(name));
     let named = names.map(|name| (name.to_string(), name.to_string()));
-    let usual = (USUAL.to_string(), t("The usual one", &[]));
+    let own = outside::usual(INTERFACE, key).unwrap_or_default();
+    let label = match split(&own).0 {
+        "" => t("The usual one", &[]),
+        own => t("%s, as usual", &[&own]),
+    };
+    let usual = (USUAL.to_string(), label);
     std::iter::once(usual).chain(named).collect()
 }

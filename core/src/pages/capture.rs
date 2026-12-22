@@ -14,6 +14,12 @@ use crate::own::Live;
 use crate::values::YES;
 use crate::words;
 
+const SCRIPTS: [(&str, &str); 4] = [
+    ("chi_sim", "Chinese, simplified"),
+    ("chi_sim_vert", "Chinese, simplified, in columns"),
+    ("chi_tra", "Chinese, traditional"),
+    ("chi_tra_vert", "Chinese, traditional, in columns"),
+];
 const READER: &str = "tesseract";
 const PACKAGE: &str = "screenshot";
 const FILE: &str = "languages";
@@ -112,10 +118,11 @@ fn languages() -> Result<Vec<Item>, String> {
     let missing = chosen.iter().filter(|code| !here.contains(code));
     let item = |code: &String| {
         let name = names.get(code.split('_').next().unwrap_or(code));
-        let label = match name {
-            Some(name) if code.contains('_') => format!("{name} ({code})"),
-            Some(name) => name.clone(),
-            None => code.clone(),
+        let label = match (name, SCRIPTS.iter().find(|(own, _)| own == code)) {
+            (_, Some((_, name))) => t(name, &[]),
+            (Some(name), _) if code.contains('_') => format!("{name} ({code})"),
+            (Some(name), _) => name.clone(),
+            (None, _) => code.clone(),
         };
         let mut item = Item::toggle(code, &label, chosen.contains(code));
         if !here.contains(code) {
