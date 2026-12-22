@@ -35,7 +35,8 @@ pub struct Held {
     pub whys: Whys,
     pub runs: HashMap<Key, Run>,
     pending: HashMap<Key, Instant>,
-    read: HashSet<&'static str>,
+    asked: HashMap<&'static str, Instant>,
+    ticked: Instant,
 }
 
 impl Held {
@@ -51,7 +52,8 @@ impl Held {
             whys: Whys::default(),
             runs: HashMap::new(),
             pending: HashMap::new(),
-            read: HashSet::new(),
+            asked: HashMap::new(),
+            ticked: Instant::now(),
         }
     }
 
@@ -288,21 +290,29 @@ impl Held {
 
     pub fn search(&mut self, typed: &str) {
         for page in pages::all() {
-            if typed.is_empty() || self.read.contains(page.id) {
+            if typed.is_empty() || self.asked.contains_key(page.id) {
                 continue;
             }
             let parts = self.model.settings().parts(page.id);
             let words = search::words(&parts);
             if !parts.is_empty() && search::finds(typed, &t(page.label, &[]), &words) {
                 self.model.read(page.id);
-                self.read.insert(page.id);
+                self.asked.insert(page.id, Instant::now());
             }
         }
     }
 
     pub fn opened(&mut self, page: &'static str) {
-        self.read.insert(page);
+        self.asked.entry(page).or_insert_with(Instant::now);
         self.model.opened(page);
+    }
+
+    pub fn reading(&self, page: &str) -> String {
+        let since = self.asked.get(page);
+        match since.is_some_and(|since| since.elapsed() >= SLOW) {
+            true => t("Reading", &[]),
+            false => String::new(),
+        }
     }
 
     pub fn tick(&mut self) {
@@ -317,11 +327,17 @@ impl Held {
         }
         let kept = |run: &Run| run.closes.is_none_or(|at| at > now);
         self.runs.retain(|_, run| kept(run));
+        self.ticked = now;
     }
 
     pub fn next(&self) -> Option<Instant> {
         let closes = self.runs.values().filter_map(|run| run.closes);
-        closes.chain(self.pending.values().copied()).min()
+        let slow = self.asked.values().map(|since| *since + SLOW);
+        let slow = slow.filter(|at| *at > self.ticked);
+        closes
+            .chain(self.pending.values().copied())
+            .chain(slow)
+            .min()
     }
 
     pub fn shows(&self, part: &Part) -> bool {

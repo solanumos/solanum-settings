@@ -185,7 +185,7 @@ impl Entry {
             entry.acts = false;
             entry.value = match value {
                 _ if !row.valued() => Words::default(),
-                None => Words::quiet(&t("Reading", &[])),
+                None => Words::quiet(&held.reading(&row.page)),
                 Some(_) => Words::quiet(&t("Not known", &[])),
             };
         }
@@ -242,7 +242,7 @@ impl Entry {
         let mut entry = Entry::item(held, key, &list.head(), why);
         entry.help = t(&list.help, &[]);
         let Some(items) = held.items.get(&list.name) else {
-            entry.detail = t("Reading", &[]);
+            entry.detail = held.reading(&list.page);
             return entry;
         };
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
