@@ -1,9 +1,9 @@
 [[list]]
 name = "about.system"
 page = "about"
-section = "Solanum"
+section = "SolanumOS"
 label = "This system"
-help = "Copy the details to paste them where someone helps you; Hardware has what's inside"
+help = "Copy the details, and paste them where someone helps you"
 keywords = ["version", "release", "debian", "kernel", "about"]
 own = true
 
@@ -15,9 +15,9 @@ whole = true
 [[list]]
 name = "about.packages"
 page = "about"
-section = "Solanum"
+section = "SolanumOS"
 label = "Solanum's packages"
-help = "Each tool is a package of its own, and updates on its own"
+help = "Each tool is a package of its own"
 keywords = ["version", "packages", "licence", "license", "gpl"]
 empty = "None"
 own = true
@@ -27,7 +27,7 @@ name = "about.keys"
 page = "about"
 section = "The guide"
 label = "Every key"
-help = "The key sheet: what each key does, yours too; Super+K opens it anywhere"
+help = "What each key does, yours too. Super+K opens it anywhere"
 keywords = ["keys", "shortcuts", "help", "guide", "cheat sheet"]
 kind = "button"
 needs = ["/usr/bin/solanum-keys"]
@@ -49,7 +49,7 @@ name = "about.settings"
 page = "about"
 section = "Your settings"
 label = "Your settings, in one file"
-help = "What's text in ~/.config/solanum, with the theme's name and the fonts, to keep or to take to another computer; pictures stay out, and so does a file with a line that looks like a password or a key: each is named as you save"
+help = "To keep, or to take to another computer. Pictures stay out, and so does what looks like a password or a key"
 keywords = ["export", "import", "save", "load", "backup", "move", "another computer", "dotfiles"]
 own = true
 
@@ -75,7 +75,7 @@ name = "about.reset"
 page = "about"
 section = "Reset"
 label = "Back to the defaults"
-help = "One tool, or all of them with the theme, the fonts and the pointer; what's yours is put aside for 30 days, not deleted"
+help = "One tool, or all of them. What's yours is put aside for 30 days, not deleted"
 keywords = ["reset", "defaults", "start over", "factory", "undo"]
 empty = "Everything is at its defaults"
 get = ["solanum-reset", "list", "--json"]
@@ -91,7 +91,7 @@ name = "all"
 label = "Reset them all"
 whole = true
 asks = "sure"
-question = "Reset every tool, the theme, the fonts and the pointer? What's listed here is put aside."
+question = "Reset every tool, the theme, the fonts and the pointer? What's yours is put aside for 30 days, and can be put back"
 run = ["solanum-reset", "all", "--events"]
 events = true
 
@@ -100,7 +100,7 @@ name = "reset"
 label = "Reset"
 only = "files!=0"
 asks = "sure"
-question = "Reset %s? What's listed there is put aside."
+question = "Reset %s? What's yours is put aside for 30 days, and can be put back"
 run = ["solanum-reset", "{id}", "--events"]
 events = true
 
