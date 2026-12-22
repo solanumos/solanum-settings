@@ -5,7 +5,9 @@ use settings_core::job::Key;
 use solanum_common::status::Status;
 
 use super::entry::{Entry, Line, Spot, drawn};
-use super::text::{GUTTER, Words, bold, cut, dim, flip, heading, inset, told, told_as, wide, wrap};
+use super::text::{
+    GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, told, told_as, wide, wrap,
+};
 
 const LEAST: usize = 10;
 const STEP: usize = 2;
@@ -59,6 +61,13 @@ fn marked(mark: &str, fails: bool) -> Vec<Span<'static>> {
     ]
 }
 
+fn beside(entry: &Entry, room: usize) -> String {
+    match entry.sentence && wide(&entry.detail) > room {
+        true => String::new(),
+        false => phrases(&entry.detail, room),
+    }
+}
+
 fn valued(entry: &Entry, room: usize) -> Words {
     let value = entry.value.clone().beside(entry.press.clone());
     let barred = Words::loud(&entry.bar).beside(value.clone());
@@ -81,11 +90,7 @@ fn cells(entry: &Entry, room: usize) -> Cells {
     let taken = taken + wide(&now);
     let name = cut(&entry.label, left - taken);
     let taken = taken + wide(&name);
-    let spare = left.saturating_sub(taken + 2);
-    let detail = match spare >= LEAST {
-        true => spaced(&cut(&entry.detail, spare)),
-        false => String::new(),
-    };
+    let detail = spaced(&beside(entry, left.saturating_sub(taken + 2)));
     let blank = room.saturating_sub(taken + wide(&detail) + value.wide());
     Cells {
         name,

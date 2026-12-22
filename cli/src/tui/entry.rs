@@ -27,6 +27,7 @@ pub struct Entry {
     pub now: String,
     pub status: Option<Status>,
     pub detail: String,
+    pub sentence: bool,
     pub bar: String,
     pub value: Words,
     pub press: Words,
@@ -125,6 +126,7 @@ impl Entry {
             now: String::new(),
             status: None,
             detail: String::new(),
+            sentence: false,
             bar: String::new(),
             value: Words::default(),
             press: Words::default(),
@@ -212,6 +214,7 @@ impl Entry {
         } else {
             let first = item.actions.first();
             entry.press = first.map_or(Words::default(), leads);
+            entry.sentence = first.is_some_and(|action| action.goes.is_some());
             match item.now {
                 true => entry.now = item.value.to_uppercase(),
                 false => entry.value = Words::loud(&item.value),

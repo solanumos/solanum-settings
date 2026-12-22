@@ -193,6 +193,18 @@ impl Words {
     }
 }
 
+pub fn phrases(text: &str, room: usize) -> String {
+    if wide(text) <= room {
+        return text.to_string();
+    }
+    let room = room.saturating_sub(wide(more()));
+    let ends = text.match_indices([',', ';', '.']);
+    let ends = ends.filter(|(at, _)| text[at + 1..].starts_with(' '));
+    let fits = ends.take_while(|(at, _)| wide(&text[..*at]) <= room);
+    let last = fits.last().map(|(at, _)| &text[..at]);
+    last.map_or(String::new(), |text| format!("{text}{}", more()))
+}
+
 pub fn heading(text: &str, room: usize) -> Line<'static> {
     Line::from(dim(cut(&text.to_uppercase(), room)))
 }
