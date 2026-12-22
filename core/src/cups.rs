@@ -97,7 +97,10 @@ impl Now {
     pub fn read() -> Result<Now, String> {
         let text = said(PATIENCE, "lpstat", &["-r", "-d", "-v", "-p", "-o"])?;
         if !text.lines().any(|line| line == RUNNING) {
-            return Err(t("The printing service isn't running", &[]));
+            return Err(t(
+                "The printing service isn't running. `sudo systemctl start cups` starts it",
+                &[],
+            ));
         }
         let after = |start: &str| text.lines().find_map(|line| line.split_once(start));
         let usual = after("default destination: ").map_or("", |(_, name)| name.trim());

@@ -108,7 +108,13 @@ fn yes_no(on: bool) -> String {
 }
 
 fn why(error: &io::Error) -> String {
-    buses::why(error, &t("Bluetooth isn't running", &[]))
+    buses::why(
+        error,
+        &t(
+            "Bluetooth isn't running. `sudo systemctl start bluetooth` starts it",
+            &[],
+        ),
+    )
 }
 
 fn refused(name: &str, error: &io::Error) -> String {

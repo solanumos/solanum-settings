@@ -30,7 +30,13 @@ pub struct Net {
 }
 
 pub fn why(error: &io::Error) -> String {
-    buses::why(error, &t("NetworkManager isn't running", &[]))
+    buses::why(
+        error,
+        &t(
+            "NetworkManager isn't running. `sudo systemctl start NetworkManager` starts it",
+            &[],
+        ),
+    )
 }
 
 fn object(path: &str) -> Result<ObjectPath<'_>, String> {
