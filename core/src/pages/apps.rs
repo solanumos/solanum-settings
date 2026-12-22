@@ -62,7 +62,7 @@ const ROLES: [Role; 8] = [
     (
         "browser",
         "Browser",
-        "Links and web pages; Super+B opens it",
+        "Links and web pages. Super+B opens it",
         &WEB,
     ),
     ("mail", "Mail", "Mail links and saved mail", &MAIL),
@@ -172,8 +172,8 @@ fn roles() -> Result<Vec<Item>, String> {
         let able = table.able(kinds[0]);
         let label = t(label, &[]);
         let Some(usual) = table.usual(kinds[0]) else {
-            let none = t("No app here does this yet", &[]);
-            return Item::new(id, &label).detail(&none);
+            let none = t("None installed", &[]);
+            return Item::new(id, &label).detail(&t(help, &[])).value(&none);
         };
         Item::choice(id, &label, entries::labels(&able), &usual.id).detail(&t(help, &[]))
     };
