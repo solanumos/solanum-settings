@@ -5,7 +5,7 @@ use std::rc::{Rc, Weak};
 use settings_core::Part;
 use settings_core::job::{self, Key, READ, SLOW};
 use settings_core::keys::{self, Said};
-use settings_core::list::{Action, Item, List, REMOVE, SET};
+use settings_core::list::{Action, Item, List, REMOVE};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::Asks;
@@ -909,11 +909,7 @@ impl Window {
             How::More => self.more(key, &item),
             How::Close => self.inside(key, Some(false)),
             How::Value(value) => {
-                let name = match key {
-                    Key::Inside(_, _, name) => name,
-                    _ => SET,
-                };
-                self.act(key, &Action::new(name, &item.label), value);
+                self.act(key, &Action::new(key.sets(), &item.label), value);
             }
         }
     }

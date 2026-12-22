@@ -8,7 +8,7 @@ use solanum_common::run::Limit;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::list::{ID, TEXT, status};
+use crate::list::{ID, SET, TEXT, status};
 use crate::outside;
 use crate::question::{Asks, Question};
 
@@ -23,6 +23,15 @@ pub enum Key {
     Row(String),
     Item(String, String),
     Inside(String, String, String),
+}
+
+impl Key {
+    pub fn sets(&self) -> &str {
+        match self {
+            Key::Inside(_, _, name) => name,
+            _ => SET,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
