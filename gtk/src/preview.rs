@@ -56,7 +56,7 @@ impl Preview {
         picture.add_css_class("preview");
         let line = row.child().and_then(|column| column.first_child());
         if let Some(line) = line.and_downcast::<gtk::Box>() {
-            line.insert_child_after(&picture, line.first_child().as_ref());
+            line.prepend(&picture);
         }
         Preview {
             picture,
