@@ -1,10 +1,9 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
 
 use settings_core::Part;
-use settings_core::job::Key;
+use settings_core::job::{self, Key, READ, SLOW};
 use settings_core::keys::{self, Said};
 use settings_core::list::{Action, Item, List, REMOVE, SET};
 use settings_core::model::{Model, Told};
@@ -12,7 +11,7 @@ use settings_core::pages::{self, Page};
 use settings_core::question::Asks;
 use settings_core::row::{Choice, Kind, Row};
 use settings_core::whys::Whys;
-use solanum_common::events::{Event, Kind as Heard};
+use solanum_common::events::Event;
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
@@ -36,8 +35,6 @@ use crate::tiles::{Tile, Went};
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
 const DRAWN: u32 = 2;
-const SLOW: Duration = Duration::from_millis(400);
-const READ: Duration = Duration::from_secs(4);
 
 pub struct Window {
     window: gtk::ApplicationWindow,
@@ -89,15 +86,6 @@ fn walks(key: gdk::Key) -> bool {
             | gdk::Key::KP_Enter
             | gdk::Key::space
     )
-}
-
-fn doing(event: &Event) -> String {
-    match event.kind {
-        Heard::Progress if event.total > 0 => {
-            t("%s, %s of %s", &[&event.text, &event.done, &event.total])
-        }
-        _ => event.text.clone(),
-    }
 }
 
 impl Window {
@@ -447,11 +435,7 @@ impl Window {
         let running = self.running();
         if !running.is_empty() && !self.leaving.get() {
             let window = self.clone();
-            let question = t(
-                "Close Settings? What's running stops, perhaps halfway.",
-                &[],
-            );
-            let stop = t("Stop it and close", &[]);
+            let (question, stop) = job::leaving();
             look::choose(&self.window, &question, &[&stop], move |at| {
                 if at.is_some() {
                     window.leaving.set(true);
@@ -677,7 +661,7 @@ impl Window {
         } else if let Some(tile) = self.tile(key) {
             tile.wait(true);
         } else if let Some((line, _)) = self.line(key) {
-            line.wait(&doing(event));
+            line.wait(&job::doing(event));
         }
     }
 

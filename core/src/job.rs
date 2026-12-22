@@ -12,6 +12,8 @@ use crate::list::{ID, TEXT, status};
 use crate::outside;
 use crate::question::{Asks, Question};
 
+pub const SLOW: Duration = Duration::from_millis(400);
+pub const READ: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(100);
 const LONGEST: Duration = Duration::from_secs(3 * 60 * 60);
 const PATIENCE: u64 = 10 * 60;
@@ -87,6 +89,20 @@ pub fn reason(event: &Event) -> Option<&str> {
     let last = event.items.last().map_or("", String::as_str);
     let failing = event.kind == Kind::Result && status(last) == Some(Status::Fail);
     (event.kind == Kind::Fail || failing).then_some(event.text.as_str())
+}
+
+pub fn doing(event: &Event) -> String {
+    match event.kind {
+        Kind::Progress if event.total > 0 => {
+            t("%s, %s of %s", &[&event.text, &event.done, &event.total])
+        }
+        _ => event.text.clone(),
+    }
+}
+
+pub fn leaving() -> (String, String) {
+    let question = "Close Settings? What's running stops, perhaps halfway.";
+    (t(question, &[]), t("Stop it and close", &[]))
 }
 
 pub(crate) fn ended(ending: &Ending) -> String {
