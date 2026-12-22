@@ -12,6 +12,7 @@ use solanum_common::words::t;
 use super::held::{Held, Run};
 use super::text::{Words, console, pad, wide};
 
+const FOUND: [Status; 3] = [Status::Pass, Status::Fail, Status::Warn];
 const CELLS: usize = 10;
 pub const TALL: usize = 3;
 
@@ -25,6 +26,7 @@ pub struct Entry {
     pub spot: Spot,
     pub label: String,
     pub now: String,
+    pub found: Option<Option<Status>>,
     pub status: Option<Status>,
     pub detail: String,
     pub sentence: bool,
@@ -136,6 +138,7 @@ impl Entry {
             spot,
             label: label.to_string(),
             now: String::new(),
+            found: None,
             status: None,
             detail: String::new(),
             sentence: false,
@@ -242,6 +245,13 @@ impl Entry {
         }
         entry.says(held, &key, why);
         entry
+    }
+
+    fn in_column(mut self, mark: Option<Status>) -> Entry {
+        let found = mark.filter(|mark| FOUND.contains(mark));
+        self.status = self.status.filter(|status| Some(*status) != found);
+        self.found = Some(found);
+        self
     }
 
     fn head(held: &Held, list: &List, why: &str) -> Entry {
@@ -390,6 +400,8 @@ impl Page<'_> {
         let items: Vec<&Item> = items.into_iter().flatten().flatten().collect();
         let same = alike(&items);
         let column = if same { column(&items) } else { 0 };
+        let marks = items.iter().filter_map(|item| item.mark);
+        let marks = marks.filter(|mark| FOUND.contains(mark)).count() > 0;
         for item in items {
             let key = Key::Item(list.name.clone(), item.id.clone());
             let place = (list.name.clone(), item.id.clone());
@@ -405,10 +417,18 @@ impl Page<'_> {
             if same && !open {
                 entry.press = Words::default();
             }
+            let entry = match marks {
+                true => entry.in_column(item.mark),
+                false => entry,
+            };
             self.add(&list.section, entry);
             for own in read.into_iter().flatten().flatten() {
                 let key = Key::Inside(list.name.clone(), item.id.clone(), own.id.clone());
                 let entry = Entry::item(self.held, key, own, "");
+                let entry = match marks {
+                    true => entry.in_column(own.mark),
+                    false => entry,
+                };
                 self.add(&list.section, entry);
             }
         }

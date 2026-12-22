@@ -35,6 +35,7 @@ fn indent(entry: &Entry) -> usize {
 }
 
 struct Cells {
+    found: String,
     name: String,
     now: String,
     mark: String,
@@ -81,6 +82,10 @@ fn valued(entry: &Entry, room: usize) -> Words {
 }
 
 fn cells(entry: &Entry, room: usize) -> Cells {
+    let found = entry.found.filter(|_| room > 3 * MARK);
+    let found = found.map(|mark| pad(&mark.map_or(String::new(), told_as), MARK));
+    let found = found.unwrap_or_default();
+    let room = room - wide(&found);
     let value = valued(entry, room * 3 / 5);
     let gap = if value.wide() > 0 { 2 } else { 0 };
     let left = room.saturating_sub(value.wide() + gap);
@@ -96,6 +101,7 @@ fn cells(entry: &Entry, room: usize) -> Cells {
     let detail = spaced(&beside(entry, left.saturating_sub(taken + 2)));
     let blank = room.saturating_sub(taken + wide(&detail) + value.wide());
     Cells {
+        found,
         name,
         now,
         mark,
@@ -113,7 +119,7 @@ fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
     let start = " ".repeat(indent(entry));
     let cells = cells(entry, room(entry, width));
     if held && entry.acts {
-        let left = format!("{start}{}{}", cells.name, cells.now);
+        let left = format!("{start}{}{}{}", cells.found, cells.name, cells.now);
         let left = left + &spaced(&cells.mark);
         let right = format!("{}{}{}", cells.detail, cells.blank, cells.value.text());
         return Drawn::from(vec![Span::raw(">"), flip(format!(" {left}{right} "))]);
@@ -122,8 +128,10 @@ fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
         true => (">", bold(cells.name)),
         false => (" ", Span::raw(cells.name)),
     };
-    let start = Span::raw(format!("{cursor} {start}"));
-    let mut spans = vec![start, name, Span::raw(cells.now)];
+    let mut spans = vec![Span::raw(format!("{cursor} {start}"))];
+    let failed = entry.found.flatten() == Some(Status::Fail);
+    spans.extend(marked(&cells.found, failed));
+    spans.extend([name, Span::raw(cells.now)]);
     let fails = entry.status == Some(Status::Fail);
     spans.extend(marked(&spaced(&cells.mark), fails));
     spans.extend([dim(cells.detail), Span::raw(cells.blank)]);
