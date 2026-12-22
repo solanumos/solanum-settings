@@ -331,9 +331,13 @@ impl Item {
 }
 
 impl Bar {
-    pub fn lit(self, across: usize, up: usize, rows: usize) -> bool {
+    pub fn high(self, rows: usize) -> usize {
         let high = (usize::from(self.level) * rows + 50) / 100;
-        up < high.max(1) && (!self.charging || (across + up) % 2 == 0)
+        high.max(1)
+    }
+
+    pub fn lit(self, across: usize, up: usize, rows: usize) -> bool {
+        up < self.high(rows) && (!self.charging || (across + up) % 2 == 0)
     }
 }
 

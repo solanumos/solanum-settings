@@ -4,7 +4,7 @@ use ratatui::text::{Line as Drawn, Span};
 use settings_core::job::Key;
 use solanum_common::status::Status;
 
-use super::entry::{Entry, Line, Spot, drawn};
+use super::entry::{Entry, Line, Spot, TALL, drawn};
 use super::text::{
     GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, plain, told, told_as, wide, wrap,
 };
@@ -141,7 +141,8 @@ fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
         lines.extend(notes.map(|line| Drawn::from(dim(line))));
     }
     if !entry.graph.is_empty() {
-        lines.extend(drawn(&entry.graph, across).into_iter().map(Drawn::from));
+        let graph = drawn(&entry.graph, across).into_iter();
+        lines.extend(graph.map(|row| row.spans().collect::<Drawn>()));
     }
     let skipped = match entry.spot {
         Spot::Run(_) => (lines.len() + 1).saturating_sub(room),
@@ -157,6 +158,7 @@ fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
 struct Laid {
     lines: Vec<Drawn<'static>>,
     owners: Vec<Option<usize>>,
+    charts: Vec<Range<usize>>,
     chosen: Range<usize>,
 }
 
@@ -175,7 +177,11 @@ impl Laid {
     fn entry(&mut self, at: usize, entry: &Entry, held: bool, [width, room]: [usize; 2]) {
         self.lines.push(first(entry, held, width));
         self.lines.extend(below(entry, width, room));
-        self.owners.resize(self.lines.len(), Some(at));
+        let all = self.lines.len();
+        self.owners.resize(all, Some(at));
+        if !entry.graph.is_empty() {
+            self.charts.push(all - TALL..all);
+        }
     }
 
     fn top(&self, now: usize, room: usize) -> usize {
@@ -191,8 +197,14 @@ impl Laid {
         }
     }
 
-    fn shown(self, top: usize, room: usize) -> Vec<Drawn<'static>> {
+    fn shown(mut self, top: usize, room: usize) -> Vec<Drawn<'static>> {
         let last = top + room;
+        for chart in self.charts {
+            let cut = |edge: usize| chart.start < edge && edge < chart.end;
+            if cut(top) || cut(last) {
+                self.lines[chart].fill(Drawn::default());
+            }
+        }
         let goes_on = last < self.owners.len();
         let alone = self.owners.iter().take(last).rev();
         let alone = alone.take_while(|owner| goes_on && owner.is_none()).count();

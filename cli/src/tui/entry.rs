@@ -13,7 +13,7 @@ use super::held::{Held, Run};
 use super::text::{Words, console, pad, tag, wide};
 
 const CELLS: usize = 10;
-const TALL: usize = 3;
+pub const TALL: usize = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Spot {
@@ -310,32 +310,31 @@ fn column(items: &[&Item]) -> usize {
     shared.map(|item| wide(&item.value)).max().unwrap_or(0)
 }
 
-pub fn drawn(bars: &[Option<Bar>], width: usize) -> Vec<String> {
+pub fn drawn(bars: &[Option<Bar>], width: usize) -> Vec<Words> {
     let wide = bars.len().div_ceil(width.max(1)).max(1);
     let tallest = |bars: &[Option<Bar>]| {
         let there = bars.iter().flatten();
         there.max_by_key(|bar| bar.level).copied()
     };
-    let bars: Vec<Option<Bar>> = bars.chunks(wide).map(tallest).collect();
-    let half = |bar: &Option<Bar>, up: usize| {
-        let lit = |up| {
-            bar.is_some_and(|bar| {
-                Bar {
-                    charging: false,
-                    ..bar
-                }
-                .lit(0, up, TALL * 2)
-            })
-        };
-        match (lit(up * 2 + 1), lit(up * 2)) {
-            (true, _) => '█',
-            (_, true) => '▄',
-            _ => ' ',
-        }
+    let tops = bars.chunks(wide).map(tallest);
+    let tops = tops.map(|bar| bar.map_or(0, |bar| bar.high(TALL * 2)));
+    let tops: Vec<usize> = tops.collect();
+    let [high, low] = if console() {
+        ["█"; 2]
+    } else {
+        ["▀", "▄"]
     };
-    let row = |up| bars.iter().map(|bar| half(bar, up)).collect::<String>();
-    let rows = (0..TALL).rev().map(row);
-    rows.map(|row| row.trim_end().to_string()).collect()
+    let cell = |top: usize, up: usize| match top.checked_sub(up * 2) {
+        Some(2) => (high, false),
+        Some(1) => (low, false),
+        Some(3..) => ("░", true),
+        _ => (" ", true),
+    };
+    let row = |up| {
+        let cells = tops.iter().map(|top| cell(*top, up));
+        cells.fold(Words::default(), Words::then)
+    };
+    (0..TALL).rev().map(row).collect()
 }
 
 struct Page<'a> {
