@@ -19,7 +19,16 @@ fn run(program: &str, args: &[&str]) {
 }
 
 pub fn say(title: &str, body: &str) {
-    run("notify-send", &["--app-name=Wellbeing", "--", title, body]);
+    say_even_if(false, title, body);
+}
+
+pub fn say_even_if(hushed: bool, title: &str, body: &str) {
+    let urgency = match hushed {
+        true => "--urgency=critical",
+        false => "--urgency=normal",
+    };
+    let args = ["--app-name=Wellbeing", urgency, "--", title, body];
+    run("notify-send", &args);
 }
 
 pub fn night_again() {

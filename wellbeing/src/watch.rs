@@ -148,6 +148,7 @@ impl Watch {
                 tell::night_again();
             }
         }
+        let hushed = bedtime.hushed(clock::minute(&clock::local(self.last.wall)));
         let from = clock::shown(bedtime.from);
         let words = match bedtime.quiet {
             true => t(
@@ -163,7 +164,7 @@ impl Watch {
             self.look();
         }
         if self.shown && self.night.first(&night) {
-            tell::say(&t("It's bedtime", &[]), &words);
+            tell::say_even_if(hushed, &t("It's bedtime", &[]), &words);
         }
     }
 
