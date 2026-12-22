@@ -2,6 +2,7 @@ pub mod account;
 pub mod accounts;
 mod act;
 mod apps;
+pub mod arrange;
 mod audio;
 pub mod battery;
 pub mod bedtime;
