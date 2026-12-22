@@ -358,13 +358,17 @@ impl Model {
         !locked(&self.inner.jobs).is_empty() || locked(&self.inner.turns).values().any(waiting)
     }
 
+    pub fn asks_first(&self, row: &Row) -> bool {
+        row.events || row.whose == Whose::Computer
+    }
+
     pub fn change(&self, name: &str, value: Option<&str>) {
         let Some(at) = self.at(name) else {
             return;
         };
         let value = value.map(str::to_string);
         let row = &self.inner.settings.rows[at];
-        if row.events || row.whose == Whose::Computer {
+        if self.asks_first(row) {
             let (key, changed) = (Key::Row(name.to_string()), row.clone());
             self.inner.run(key, &row.page, move |talk| {
                 value::change(&changed, value.as_deref(), talk)
