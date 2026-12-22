@@ -253,7 +253,7 @@ impl Pages {
             _ => return self.press_any(key),
         };
         if next != self.page || !self.typed.is_empty() {
-            self.turn(next);
+            self.pass(next);
         }
     }
 

@@ -23,6 +23,7 @@ use super::text::pad;
 
 const NOTICED: Duration = Duration::from_secs(12);
 const SETTLES: Duration = Duration::from_millis(250);
+const PASSING: Duration = Duration::from_millis(150);
 const KEYS: usize = 14;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +73,7 @@ pub struct Pages {
     pub left: bool,
     aim: Option<Key>,
     soon: Option<Soon>,
+    passing: Option<Instant>,
 }
 
 impl Pages {
@@ -92,6 +94,7 @@ impl Pages {
             left: false,
             aim: None,
             soon: None,
+            passing: None,
         }
     }
 
@@ -113,17 +116,30 @@ impl Pages {
         self.aim = key;
     }
 
-    pub fn turn(&mut self, at: usize) {
-        let Some(page) = self.pages.get(at).copied() else {
+    pub fn pass(&mut self, at: usize) {
+        let Some(page) = self.pages.get(at) else {
             return;
         };
+        let id = page.id;
         self.flush();
         self.page = at;
         self.typed.clear();
         self.aim = None;
         self.list.start();
-        self.held.calm(page.id);
-        self.held.opened(page.id);
+        self.held.calm(id);
+        self.passing = Some(Instant::now() + PASSING);
+    }
+
+    pub fn turn(&mut self, at: usize) {
+        self.pass(at);
+        self.stay();
+    }
+
+    fn stay(&mut self) {
+        let page = self.pages.get(self.page).map(|page| page.id);
+        if let (Some(_), Some(page)) = (self.passing.take(), page) {
+            self.held.opened(page);
+        }
     }
 
     pub fn find(&mut self, typed: String) {
@@ -245,6 +261,9 @@ impl Pages {
         {
             self.notice = None;
         }
+        if self.passing.is_some_and(|until| until <= now) {
+            self.stay();
+        }
         let due = self.soon.as_ref().filter(|soon| soon.at <= now);
         if let Some(waits) = due.map(|soon| self.blocked(&soon.key)) {
             match self.soon.as_mut().filter(|_| waits) {
@@ -258,7 +277,8 @@ impl Pages {
     pub fn patience(&self) -> Option<Duration> {
         let notice = self.notice.as_ref().map(|notice| notice.until);
         let soon = self.soon.as_ref().map(|soon| soon.at);
-        let next = [notice, soon, self.held.next()].into_iter().flatten().min();
+        let next = [notice, soon, self.passing, self.held.next()];
+        let next = next.into_iter().flatten().min();
         next.map(|next| next.saturating_duration_since(Instant::now()))
     }
 
