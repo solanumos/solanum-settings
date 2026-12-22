@@ -3,7 +3,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode};
 
 use settings_core::row::{Kind, Row};
-use settings_core::{NO, Settings, YES};
+use settings_core::{NO, Settings, YES, desktop};
 use solanum_common::words::t;
 use solanum_common::{log, words};
 
@@ -11,9 +11,11 @@ mod code;
 mod lists;
 mod pick;
 mod show;
+mod stop;
 mod talk;
+mod tui;
 
-const USAGE: &str = "usage: solanum-settings [rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound | region]";
+const USAGE: &str = "usage: solanum-settings [--tui | rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound | region]";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -81,13 +83,30 @@ fn toggle(row: &Row) -> ExitCode {
     }
 }
 
-pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+fn shown(all: &Settings, page: &str) -> Result<(), ExitCode> {
     show::known(Some(page))?;
     if !all.shows(page) {
         let words = "The page %s has nothing to show on this computer";
         return Err(said(REFUSED, &t(words, &[&page])));
     }
-    if Path::new(WINDOW).exists() {
+    Ok(())
+}
+
+fn terminal(all: &Settings, page: Option<&str>, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+    if !tui::usable() {
+        let words = "The pages need a terminal to show in";
+        return Err(said(FAILED, &t(words, &[])));
+    }
+    Ok(tui::open(all.clone(), page, row))
+}
+
+pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
+    shown(all, page)?;
+    let window = Path::new(WINDOW).exists();
+    if tui::usable() && !(window && desktop::here()) {
+        return Ok(tui::open(all.clone(), Some(page), row));
+    }
+    if window {
         let error = Command::new(WINDOW).arg("open").arg(page).args(row).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
     }
@@ -102,6 +121,9 @@ fn window() -> Option<ExitCode> {
 }
 
 fn start(all: &Settings) -> Result<ExitCode, ExitCode> {
+    if tui::usable() {
+        return Ok(tui::open(all.clone(), None, None));
+    }
     if std::env::var_os("SWAYSOCK").is_some() {
         return Ok(pick::all(all));
     }
@@ -183,6 +205,16 @@ fn main() -> ExitCode {
             None => found(word).map(|_| ExitCode::SUCCESS),
         },
         [] => start(&all),
+        ["--tui"] => terminal(&all, None, None),
+        ["--tui", "open", page] => {
+            shown(&all, page).and_then(|()| terminal(&all, Some(page), None))
+        }
+        ["--tui", "open", page, word] => match all.named(page, word) {
+            Some(part) => {
+                shown(&all, page).and_then(|()| terminal(&all, Some(page), Some(part.name())))
+            }
+            None => found(word).map(|_| ExitCode::SUCCESS),
+        },
         _ => Err(said(REFUSED, USAGE)),
     };
     done.unwrap_or_else(|code| code)

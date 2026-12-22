@@ -13,6 +13,8 @@ solanum-common = { path = "../solanum-common" }
 settings-core = { path = "core" }
 image = { version = "0.25.5", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 libc = "0.2.169"
+ratatui = "0.28.1"
+crossterm = "0.27.0"
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.139"
 tar = { version = "0.4.43", default-features = false }

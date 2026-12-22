@@ -324,7 +324,7 @@ impl Held {
             }
             Part::List(list) => match self.items.get(&list.name) {
                 Some(items) => list.heads(items),
-                None => !list.titled(),
+                None => !list.hide,
             },
         }
     }
