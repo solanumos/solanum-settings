@@ -2,7 +2,6 @@ use settings_core::chords;
 use settings_core::question::Question;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
-use solanum_common::words::t;
 
 use crate::dialog::{self, caption};
 
@@ -46,22 +45,12 @@ fn heard(display: &gdk::Display, key: gdk::Key, code: u32, state: gdk::ModifierT
     }
 }
 
-fn words(question: &Question) -> String {
-    let mut items = question.items.iter().map(String::as_str);
-    let (kept, why) = (items.next(), items.next());
-    match (kept.unwrap_or_default(), why.unwrap_or_default()) {
-        ("", "") => t("Press them now, or Esc to leave it", &[]),
-        (kept, "") => t("Press them now, or Esc to keep %s", &[&kept]),
-        (_, why) => why.to_string(),
-    }
-}
-
 pub fn ask(
     parent: &gtk::ApplicationWindow,
     question: &Question,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
-    let said = caption(&words(question), "rest");
+    let said = caption(&question.keys(), "rest");
     said.set_wrap(true);
     said.set_max_width_chars(1);
     let (window, _) = dialog::window(parent, &question.text, &said);

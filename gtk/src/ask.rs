@@ -1,4 +1,4 @@
-use settings_core::question::{Asks, Question};
+use settings_core::question::{Asks, FEW, Question};
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gio, glib};
@@ -63,8 +63,8 @@ pub fn ask(
     let items = question.items.clone();
     let first = items.first().map_or("", String::as_str);
     match question.asks {
-        Asks::Sure if items.len() > many::FEW => many::ask(window, question, answered),
-        Asks::Sure if long::fits(question) => long::ask(window, question, answered),
+        Asks::Sure if items.len() > FEW => many::ask(window, question, answered),
+        Asks::Sure if question.long() => long::ask(window, question, answered),
         Asks::Sure => {
             let words: Vec<&str> = question.items.iter().map(String::as_str).collect();
             look::choose(window, &question.text, &words, move |at| {

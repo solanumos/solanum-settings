@@ -1,27 +1,11 @@
-use settings_core::question::{Asks, Question};
+use settings_core::question::Question;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk};
 
 use crate::dialog;
 
-const LINES: usize = 12;
-const LETTERS: usize = 1000;
 const WIDE: i32 = 640;
 const HIGH: i32 = 360;
-
-pub fn fits(question: &Question) -> bool {
-    let text = &question.text;
-    question.asks == Asks::Sure && (text.lines().count() > LINES || text.len() > LETTERS)
-}
-
-fn parts(text: &str) -> (&str, &str) {
-    if let Some((title, rest)) = text.split_once('\n') {
-        return (title, rest.trim_start_matches('\n'));
-    }
-    let end = text.find("? ").map_or(0, |at| at + 1);
-    let (title, rest) = text.split_at(end);
-    (title, rest.trim_start())
-}
 
 fn words(text: &str) -> gtk::ScrolledWindow {
     let view = gtk::TextView::builder()
@@ -45,7 +29,7 @@ pub fn ask(
     question: &Question,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
-    let (title, rest) = parts(&question.text);
+    let (title, rest) = question.split();
     let rest = words(rest);
     let (window, buttons) = dialog::window(parent, title, &rest);
     let answer = dialog::once(&window, answered);

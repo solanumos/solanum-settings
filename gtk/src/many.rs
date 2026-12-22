@@ -5,7 +5,6 @@ use solanum_common::look::gtk::{self, gdk, glib};
 
 use crate::dialog::{self, caption};
 
-pub const FEW: usize = 6;
 const HIGH: i32 = 320;
 
 fn row(text: &str) -> gtk::ListBoxRow {

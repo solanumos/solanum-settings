@@ -1,5 +1,6 @@
 use serde::Deserialize;
 use solanum_common::events::{Event, Kind};
+use solanum_common::words::t;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -20,6 +21,36 @@ pub struct Question {
     pub asks: Asks,
     pub text: String,
     pub items: Vec<String>,
+}
+
+pub const FEW: usize = 6;
+const LINES: usize = 12;
+const LETTERS: usize = 1000;
+
+impl Question {
+    pub fn long(&self) -> bool {
+        let text = &self.text;
+        self.asks == Asks::Sure && (text.lines().count() > LINES || text.len() > LETTERS)
+    }
+
+    pub fn split(&self) -> (&str, &str) {
+        if let Some((title, rest)) = self.text.split_once('\n') {
+            return (title, rest.trim_start_matches('\n'));
+        }
+        let end = self.text.find("? ").map_or(0, |at| at + 1);
+        let (title, rest) = self.text.split_at(end);
+        (title, rest.trim_start())
+    }
+
+    pub fn keys(&self) -> String {
+        let mut items = self.items.iter().map(String::as_str);
+        let (kept, why) = (items.next(), items.next());
+        match (kept.unwrap_or_default(), why.unwrap_or_default()) {
+            ("", "") => t("Press them now, or Esc to leave it", &[]),
+            (kept, "") => t("Press them now, or Esc to keep %s", &[&kept]),
+            (_, why) => why.to_string(),
+        }
+    }
 }
 
 impl Asks {
