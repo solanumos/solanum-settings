@@ -2,15 +2,15 @@ use std::collections::HashMap;
 
 use settings_core::job::Key;
 use settings_core::keys::{self, Said as Hint};
-use settings_core::list::{Bar, Item, List, WHOLE, filled};
+use settings_core::list::{Action, Bar, Item, List, WHOLE, filled};
 use settings_core::row::{Kind, Row, Whose};
 use settings_core::steps::SHOWN;
-use settings_core::{Part, YES, arrange::Order, desktop, pages, search};
+use settings_core::{NO, Part, YES, arrange::Order, desktop, pages, search};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use super::held::{Held, Run};
-use super::text::{console, tag};
+use super::text::{Words, console, tag};
 
 const CELLS: usize = 10;
 const TALL: usize = 3;
@@ -27,8 +27,11 @@ pub struct Entry {
     pub now: String,
     pub status: Option<Status>,
     pub detail: String,
-    pub value: String,
+    pub bar: String,
+    pub value: Words,
+    pub press: Words,
     pub under: Vec<String>,
+    pub notes: Vec<String>,
     pub graph: Vec<Option<Bar>>,
     pub help: String,
     pub inside: bool,
@@ -53,8 +56,15 @@ fn cells(on: usize) -> String {
     full.repeat(on) + &empty.repeat(CELLS.saturating_sub(on))
 }
 
-fn button(text: &str) -> String {
-    format!("[ {text} ]")
+fn button(text: &str) -> Words {
+    Words::framed("[ ", text, " ]")
+}
+
+fn leads(action: &Action) -> Words {
+    match action.goes {
+        Some(_) => Words::quiet("›"),
+        None => button(&action.label),
+    }
 }
 
 fn named<'a>(choices: &'a [(String, String)], value: &'a str) -> &'a str {
@@ -62,32 +72,36 @@ fn named<'a>(choices: &'a [(String, String)], value: &'a str) -> &'a str {
     found.map_or(value, |(_, label)| label.as_str())
 }
 
-fn or_not_set(value: &str) -> String {
-    match value.is_empty() {
-        true => t("Not set", &[]),
-        false => value.to_string(),
-    }
+fn switch(choices: &[(String, String)], value: &str) -> Words {
+    let word = |each: &str, usual: &str| {
+        let own = choices.iter().find(|(own, _)| own == each);
+        own.map_or(t(usual, &[]), |(_, label)| label.clone())
+    };
+    let (square, word) = match value == YES {
+        true => (lit().0, word(YES, "On")),
+        false => (lit().1, word(NO, "Off")),
+    };
+    Words::loud(&format!("{square} {word}"))
 }
 
-fn shown(kind: Kind, choices: &[(String, String)], value: &str) -> String {
+fn shown(kind: Kind, choices: &[(String, String)], value: &str) -> Words {
+    let unset = || t("Not set", &[]);
     match kind {
-        Kind::Toggle => {
-            let square = if value == YES { lit().0 } else { lit().1 };
-            let word = if value == YES { "On" } else { "Off" };
-            let own = choices.iter().find(|(each, _)| each == value);
-            let word = own.map_or(t(word, &[]), |(_, label)| label.clone());
-            format!("{square} {word}")
-        }
-        Kind::Choice => format!("‹ {} ›", or_not_set(named(choices, value))),
-        _ => or_not_set(value),
+        Kind::Toggle => switch(choices, value),
+        Kind::Choice => match named(choices, value) {
+            "" => Words::quiet(&format!("‹ {} ›", unset())),
+            named => Words::framed("‹ ", named, " ›"),
+        },
+        _ if value.is_empty() => Words::quiet(&unset()),
+        _ => Words::loud(value),
     }
 }
 
-fn slid(row: &Row, value: &str) -> String {
+fn slid(row: &Row, value: &str) -> Words {
     let [min, max] = [row.min, row.max].map(Option::unwrap_or_default);
     let part = (value.parse().unwrap_or(min) - min) / (max - min).max(f64::EPSILON);
     let on = (part.clamp(0.0, 1.0) * CELLS as f64).round() as usize;
-    format!("{} {}", cells(on), row.reading(value))
+    Words::loud(&format!("{} {}", cells(on), row.reading(value)))
 }
 
 fn placed(row: &Row, choices: &[(String, String)], value: &str) -> Vec<String> {
@@ -111,8 +125,11 @@ impl Entry {
             now: String::new(),
             status: None,
             detail: String::new(),
-            value: String::new(),
+            bar: String::new(),
+            value: Words::default(),
+            press: Words::default(),
             under: Vec::new(),
+            notes: Vec::new(),
             graph: Vec::new(),
             help: String::new(),
             inside: false,
@@ -142,7 +159,7 @@ impl Entry {
         let value = held.values.get(&row.name);
         if desktop::without() && row.needs_desktop() {
             entry.acts = false;
-            entry.value = desktop::words();
+            entry.value = Words::quiet(&desktop::words());
         } else if row.kind == Kind::Button {
             let press = if row.press.is_empty() {
                 "Open"
@@ -155,9 +172,9 @@ impl Entry {
         } else {
             entry.acts = false;
             entry.value = match value {
-                _ if !row.valued() => String::new(),
-                None => t("Reading", &[]),
-                Some(_) => t("Not known", &[]),
+                _ if !row.valued() => Words::default(),
+                None => Words::quiet(&t("Reading", &[])),
+                Some(_) => Words::quiet(&t("Not known", &[])),
             };
         }
         if !entry.acts {
@@ -172,7 +189,7 @@ impl Entry {
         self.status = (row.warn.as_deref() == Some(value)).then_some(Status::Warn);
         match row.kind {
             Kind::Arrange => {
-                self.under = placed(row, &choices, value);
+                self.notes = placed(row, &choices, value);
                 self.value = button(&t("Arrange", &[]));
                 self.hints = keys::said(&keys::ARRANGE);
             }
@@ -194,21 +211,14 @@ impl Entry {
             entry.value = shown(control.kind, &control.choices, &item.value);
         } else {
             let first = item.actions.first();
-            let first = first.map(|action| button(&action.label));
-            let value = match item.now {
-                true => "",
-                false => item.value.as_str(),
-            };
-            if item.now {
-                entry.now = item.value.to_uppercase();
+            entry.press = first.map_or(Words::default(), leads);
+            match item.now {
+                true => entry.now = item.value.to_uppercase(),
+                false => entry.value = Words::loud(&item.value),
             }
-            let words = [value.to_string(), first.unwrap_or_default()];
-            let words = words.into_iter().filter(|word| !word.is_empty());
-            entry.value = words.collect::<Vec<_>>().join("  ");
         }
         if let Some(part) = item.share {
-            let on = filled(part, CELLS);
-            entry.value = format!("{} {}", cells(on), entry.value);
+            entry.bar = cells(filled(part, CELLS));
         }
         entry.says(held, &key, why);
         entry
@@ -217,13 +227,18 @@ impl Entry {
     fn head(held: &Held, list: &List, why: &str) -> Entry {
         let key = Key::Item(list.name.clone(), String::new());
         let mut entry = Entry::item(held, key, &list.head(), why);
-        let items = held.items.get(&list.name);
-        entry.help = items.map_or_else(|| t(&list.help, &[]), |items| list.says(items));
-        let nothing = items.is_some_and(|items| items.as_ref().is_ok_and(Vec::is_empty));
-        if items.is_none() {
+        entry.help = t(&list.help, &[]);
+        let Some(items) = held.items.get(&list.name) else {
             entry.detail = t("Reading", &[]);
-        } else if nothing && entry.under.is_empty() {
-            entry.under.push(entry.help.clone());
+            return entry;
+        };
+        let nothing = items.as_ref().is_ok_and(Vec::is_empty);
+        if nothing && entry.under.is_empty() {
+            let says = list.says(items);
+            if entry.help == says {
+                entry.help.clear();
+            }
+            entry.notes.push(says);
         }
         entry
     }
@@ -235,7 +250,7 @@ impl Entry {
             (true, false) => "Stop",
             _ => "Close",
         };
-        entry.value = button(&t(word, &[]));
+        entry.press = button(&t(word, &[]));
         entry.hints = keys::said(&keys::RUN);
         entry.inside = true;
         let (status, words) = match &run.said {
@@ -357,7 +372,8 @@ impl Page<'_> {
             self.add(&list.section, entry);
             for own in read.into_iter().flatten().flatten() {
                 let key = Key::Inside(list.name.clone(), item.id.clone(), own.id.clone());
-                self.add(&list.section, Entry::item(self.held, key, own, ""));
+                let entry = Entry::item(self.held, key, own, "");
+                self.add(&list.section, entry);
             }
         }
     }

@@ -9,7 +9,9 @@ use solanum_common::words::t;
 
 use super::field::{Field, control};
 use super::list::Sight;
-use super::text::{bold, choice, cut, dim, flip, tag, wrap};
+use super::text::{GUTTER, bold, choice, cut, dim, inset, slab, tag, told, wide, wrap};
+
+const ANSWER: usize = 24;
 
 pub enum Given {
     Nothing,
@@ -116,7 +118,7 @@ impl Menu {
         Given::Nothing
     }
 
-    fn draw(&mut self, text: &[String], width: usize, room: usize) -> Sight {
+    fn draw(&mut self, text: &[Line<'static>], width: usize, room: usize) -> Sight {
         let back = t("Go back", &[]);
         let found = self.found();
         let found = found.iter().map(|item| item.1.clone());
@@ -128,25 +130,34 @@ impl Menu {
         let last = text.len().saturating_sub(page);
         let down = self.down.min(last);
         let mut lines: Vec<Line> = Vec::new();
-        let shown = text.iter().skip(down).take(page);
-        lines.extend(shown.map(|line| Line::from(line.clone())));
+        lines.extend(text.iter().skip(down).take(page).cloned());
         if gap > 0 {
             lines.push(Line::default());
         }
         if search > 0 {
             let typed = format!("{} {}_", t("Search:", &[]), self.typed);
-            lines.push(Line::from(cut(&typed, width)));
+            let typed = cut(&typed, width.saturating_sub(GUTTER + 1));
+            lines.push(inset(Line::from(typed)));
         }
         let left = room.saturating_sub(lines.len()).max(1);
         let top = self
             .top
             .max((self.at + 1).saturating_sub(left))
             .min(self.at);
-        let cursor = Some((2, lines.len() + self.at - top));
+        let longest = items.iter().map(|item| wide(item)).max().unwrap_or(0);
+        let slab = width.min(longest.max(ANSWER) + GUTTER + 1);
+        let cursor = Some((GUTTER, lines.len() + self.at - top));
         let rows = items.iter().enumerate().skip(top).take(left);
-        lines.extend(rows.map(|(at, item)| choice(item, at == self.at, width)));
+        lines.extend(rows.map(|(at, item)| match at == 0 && self.at > 0 {
+            true => inset(Line::from(dim(item.clone()))),
+            false => choice(item, at == self.at, slab),
+        }));
         (self.top, self.down, self.page, self.last) = (top, down, page, last);
-        Sight { lines, cursor }
+        Sight {
+            lines,
+            cursor,
+            scrolls: last > 0 || items.len() > left,
+        }
     }
 
     fn hints(&self) -> Vec<Hint> {
@@ -162,12 +173,14 @@ impl Menu {
                 }
             }
         }
-        let leaves = match self.typed.is_empty() {
+        hints
+    }
+
+    fn leaves(&self) -> &'static str {
+        match self.typed.is_empty() {
             true => "go back",
             false => "clear",
-        };
-        hints.push(hint("Esc", leaves));
-        hints
+        }
     }
 }
 
@@ -258,35 +271,38 @@ impl Entered {
         }
     }
 
-    fn draw(&self, text: &[String], width: usize, room: usize) -> Sight {
-        let mut lines: Vec<Line> = text.iter().cloned().map(Line::from).collect();
-        let chosen = self.files.iter().map(|file| cut(file, width));
-        lines.extend(chosen.map(Line::from));
+    fn draw(&self, text: &[Line<'static>], width: usize, height: usize) -> Sight {
+        let room = width.saturating_sub(GUTTER + 1);
+        let mut lines: Vec<Line> = text.to_vec();
+        let chosen = self.files.iter().map(|file| cut(file, room));
+        lines.extend(chosen.map(|file| inset(Line::from(file))));
         if !lines.is_empty() {
             lines.push(Line::default());
         }
         let secret = self.question.asks == Asks::Password;
         let (shown, at) = match secret {
             true => (String::new(), 0),
-            false => self.field.shown(width.saturating_sub(3)),
+            false => self.field.shown(room),
         };
-        let cursor = Some((2 + at, lines.len()));
-        lines.push(Line::from(vec![Span::raw("> "), Span::raw(shown)]));
-        for line in wrap(&self.about(), width) {
-            lines.push(Line::from(dim(line)));
+        let cursor = Some((GUTTER + at, lines.len()));
+        lines.push(Line::from(vec![Span::raw("> "), bold(shown)]));
+        lines.push(Line::default());
+        for line in wrap(&self.about(), room) {
+            lines.push(inset(Line::from(dim(line))));
         }
         if !self.wrong.is_empty() {
             let wrong = format!("{} {}", tag(Status::Fail), self.wrong);
-            let wrong = wrap(&wrong, width).into_iter();
-            lines.extend(wrong.map(|line| Line::from(flip(line))));
+            lines.extend(slab(&wrong, room));
         }
         let names = self.found.iter().flat_map(|found| &found.names);
-        lines.push(Line::default());
-        lines.extend(
-            names.map(|name| Line::from(format!("  {}", cut(name, width.saturating_sub(2))))),
-        );
-        lines.truncate(room);
-        Sight { lines, cursor }
+        lines.extend(names.map(|name| inset(Line::from(cut(name, room)))));
+        let scrolls = lines.len() > height;
+        lines.truncate(height);
+        Sight {
+            lines,
+            cursor,
+            scrolls,
+        }
     }
 
     fn hints(&self) -> Vec<Hint> {
@@ -294,7 +310,6 @@ impl Entered {
         if self.browses() {
             hints.push(hint("Tab", "complete"));
         }
-        hints.push(hint("Esc", "go back"));
         hints
     }
 }
@@ -371,22 +386,32 @@ impl Dialog {
         }
     }
 
-    pub fn draw(&mut self, width: usize, room: usize) -> Sight {
-        let title = wrap(&self.title, width);
-        let mut lines: Vec<Line> = title
-            .into_iter()
-            .map(|line| Line::from(bold(line)))
-            .collect();
+    pub fn leaves(&self) -> &'static str {
+        match &self.body {
+            Body::Menu(menu) => menu.leaves(),
+            Body::Field(_) => "go back",
+        }
+    }
+
+    pub fn draw(&mut self, width: usize, height: usize) -> Sight {
+        let room = width.saturating_sub(GUTTER + 1);
+        let title = wrap(&self.title, room).into_iter();
+        let title = title.map(|line| inset(Line::from(bold(line))));
+        let mut lines: Vec<Line> = title.collect();
         lines.push(Line::default());
-        let text = wrap(&self.text, width);
-        let left = room.saturating_sub(lines.len());
+        let text = told(&self.text, room).into_iter().map(inset);
+        let text: Vec<Line> = text.collect();
+        let left = height.saturating_sub(lines.len());
         let mut sight = match &mut self.body {
             Body::Menu(menu) => menu.draw(&text, width, left),
             Body::Field(entered) => entered.draw(&text, width, left),
         };
         let above = lines.len();
         lines.append(&mut sight.lines);
-        let cursor = sight.cursor.map(|(x, y)| (x, y + above));
-        Sight { lines, cursor }
+        Sight {
+            lines,
+            cursor: sight.cursor.map(|(x, y)| (x, y + above)),
+            scrolls: sight.scrolls,
+        }
     }
 }

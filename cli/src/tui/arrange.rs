@@ -7,7 +7,7 @@ use solanum_common::words::t;
 use super::dialog::Given;
 use super::field::control;
 use super::list::Sight;
-use super::text::{bold, choice, cut, dim};
+use super::text::{GUTTER, bold, choice, cut, dim, heading, inset};
 
 pub struct Arrange {
     title: String,
@@ -73,9 +73,7 @@ impl Arrange {
         [
             ("Up Down", "choose"),
             ("Left Right", "move"),
-            ("Delete", "take off"),
             ("Enter", "save"),
-            ("Esc", "go back"),
         ]
         .map(|(keys, word)| (keys, t(word, &[])))
         .to_vec()
@@ -86,15 +84,19 @@ impl Arrange {
         found.map_or(name, |(_, label)| label).to_string()
     }
 
-    pub fn draw(&mut self, width: usize, room: usize) -> Sight {
+    pub fn draw(&mut self, width: usize, height: usize) -> Sight {
+        let room = width.saturating_sub(GUTTER + 1);
         let mut lines: Vec<Line> = Vec::new();
         let mut chosen = 0;
         let off = t("Not shown", &[]);
         let labels = self.labels.iter().chain([&off]);
         for (label, names) in labels.zip(self.sections()) {
-            lines.push(Line::from(bold(cut(label, width))));
+            if !lines.is_empty() {
+                lines.push(Line::default());
+            }
+            lines.push(inset(heading(label, room)));
             if names.is_empty() {
-                lines.push(Line::from(dim(format!("  {}", t("Nothing", &[])))));
+                lines.push(inset(Line::from(dim(t("Nothing", &[])))));
             }
             for name in names {
                 let on = *name == self.chosen;
@@ -104,16 +106,18 @@ impl Arrange {
                 lines.push(choice(&self.label(name), on, width));
             }
         }
-        let left = room.saturating_sub(2).max(1);
+        let left = height.saturating_sub(2).max(1);
         let top = self.top.max((chosen + 1).saturating_sub(left));
         let top = top.min(chosen.saturating_sub(1));
         self.top = top.min(lines.len().saturating_sub(left));
-        let mut shown = vec![Line::from(bold(cut(&self.title, width))), Line::default()];
+        let title = Line::from(bold(cut(&self.title, room)));
+        let mut shown = vec![inset(title), Line::default()];
+        let scrolls = lines.len() > left;
         shown.extend(lines.into_iter().skip(self.top).take(left));
-        let cursor = Some((2, 2 + chosen - self.top));
         Sight {
             lines: shown,
-            cursor,
+            cursor: Some((GUTTER, 2 + chosen - self.top)),
+            scrolls,
         }
     }
 }

@@ -5,9 +5,13 @@ use ratatui::buffer::Buffer;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use solanum_common::status::Status;
+use solanum_common::words::t;
 
-const PLAIN: [(&str, &str); 7] = [
+pub const GUTTER: usize = 2;
+const PLAIN: [(&str, &str); 9] = [
     ("…", "."),
+    ("‹", "<"),
+    ("›", ">"),
     ("‘", "'"),
     ("’", "'"),
     ("“", "\""),
@@ -36,12 +40,16 @@ fn split(text: &str, room: usize) -> (&str, &str) {
     (text, "")
 }
 
+fn more() -> &'static str {
+    if console() { "..." } else { "…" }
+}
+
 pub fn cut(text: &str, room: usize) -> String {
     let text = text.split('\n').next().unwrap_or_default();
     if wide(text) <= room {
         return text.to_string();
     }
-    let end = if console() { "..." } else { "…" };
+    let end = more();
     let (kept, _) = split(text, room.saturating_sub(wide(end)));
     let (end, _) = split(end, room);
     format!("{}{end}", kept.trim_end())
@@ -95,6 +103,29 @@ pub fn wrap(text: &str, room: usize) -> Vec<String> {
     lines
 }
 
+pub fn told(text: &str, room: usize) -> Vec<Line<'static>> {
+    wrap(text, room).into_iter().map(Line::from).collect()
+}
+
+pub fn few(text: &str, room: usize, most: usize) -> Vec<Line<'static>> {
+    let mut lines = wrap(text, room);
+    if lines.len() > most {
+        let rest = lines.split_off(most.saturating_sub(1)).join(" ");
+        lines.push(cut(&rest, room));
+    }
+    lines.into_iter().map(Line::from).collect()
+}
+
+pub fn slab(text: &str, room: usize) -> Vec<Line<'static>> {
+    let lines = wrap(text, room).into_iter();
+    lines
+        .map(|line| {
+            let line = flip(format!(" {} ", pad(&line, room)));
+            Line::from(vec![Span::raw(" "), line])
+        })
+        .collect()
+}
+
 pub fn dim(text: impl Into<String>) -> Span<'static> {
     Span::styled(text.into(), Style::new().add_modifier(Modifier::DIM))
 }
@@ -107,6 +138,65 @@ pub fn flip(text: impl Into<String>) -> Span<'static> {
     Span::styled(text.into(), Style::new().add_modifier(Modifier::REVERSED))
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct Words(Vec<(String, bool)>);
+
+impl Words {
+    pub fn loud(text: &str) -> Words {
+        Words(vec![(text.to_string(), false)])
+    }
+
+    pub fn quiet(text: &str) -> Words {
+        Words(vec![(text.to_string(), true)])
+    }
+
+    pub fn framed(open: &str, text: &str, close: &str) -> Words {
+        let ends = |end: &str| (end.to_string(), true);
+        Words(vec![ends(open), (text.to_string(), false), ends(close)])
+    }
+
+    pub fn beside(mut self, other: Words) -> Words {
+        if self.wide() > 0 && other.wide() > 0 {
+            self.0.push(("  ".to_string(), true));
+        }
+        self.0.extend(other.0);
+        self
+    }
+
+    pub fn wide(&self) -> usize {
+        self.0.iter().map(|(text, _)| wide(text)).sum()
+    }
+
+    pub fn text(&self) -> String {
+        self.0.iter().map(|(text, _)| text.as_str()).collect()
+    }
+
+    pub fn cut(&self, room: usize) -> Words {
+        let mut words = self.clone();
+        let over = words.wide().saturating_sub(room);
+        let loud = words.0.iter_mut().filter(|(_, quiet)| !quiet);
+        let longest = loud.max_by_key(|(text, _)| wide(text));
+        if let Some((text, _)) = longest.filter(|_| over > 0) {
+            *text = cut(text, wide(text).saturating_sub(over));
+        }
+        match words.wide() > room {
+            true => Words::loud(&cut(&words.text(), room)),
+            false => words,
+        }
+    }
+
+    pub fn spans(self) -> impl Iterator<Item = Span<'static>> {
+        self.0.into_iter().map(|(text, quiet)| match quiet {
+            true => dim(text),
+            false => Span::raw(text),
+        })
+    }
+}
+
+pub fn heading(text: &str, room: usize) -> Line<'static> {
+    Line::from(dim(cut(&text.to_uppercase(), room)))
+}
+
 pub fn tag(status: Status) -> String {
     let square = match status.square() {
         "▓" => "■",
@@ -115,12 +205,26 @@ pub fn tag(status: Status) -> String {
     format!("{square} {}", status.caps())
 }
 
-pub fn choice(text: &str, on: bool, room: usize) -> Line<'static> {
-    let text = cut(text, room.saturating_sub(3));
-    match on {
-        true => Line::from(vec![Span::raw(">"), flip(format!(" {text} "))]),
-        false => Line::from(format!("  {text}")),
+pub fn told_as(status: Status) -> String {
+    match status {
+        Status::Running => t("Running", &[]).to_uppercase(),
+        Status::NotRun => t("Not yet", &[]).to_uppercase(),
+        found => tag(found),
     }
+}
+
+pub fn choice(text: &str, on: bool, width: usize) -> Line<'static> {
+    let room = width.saturating_sub(GUTTER + 1);
+    match on {
+        true => Line::from(vec![Span::raw(">"), flip(format!(" {} ", pad(text, room)))]),
+        false => Line::from(format!("  {}", cut(text, room))),
+    }
+}
+
+pub fn inset(line: Line<'static>) -> Line<'static> {
+    let mut spans = vec![Span::raw(" ".repeat(GUTTER))];
+    spans.extend(line.spans);
+    Line::from(spans)
 }
 
 pub fn clean(buffer: &mut Buffer) {

@@ -1,16 +1,19 @@
+use std::ops::Range;
+
 use ratatui::text::{Line as Drawn, Span};
 use settings_core::job::Key;
+use solanum_common::status::Status;
 
 use super::entry::{Entry, Line, Spot, drawn};
-use super::text::{bold, cut, dim, flip, pad, tag, wide, wrap};
+use super::text::{GUTTER, Words, bold, cut, dim, flip, heading, inset, told, told_as, wide, wrap};
 
 const LEAST: usize = 10;
-const GUTTER: usize = 2;
 const STEP: usize = 2;
 
 pub struct Sight {
     pub lines: Vec<Drawn<'static>>,
     pub cursor: Option<(usize, usize)>,
+    pub scrolls: bool,
 }
 
 #[derive(Default)]
@@ -27,61 +30,169 @@ fn indent(entry: &Entry) -> usize {
     if entry.inside { STEP } else { 0 }
 }
 
-fn first(entry: &Entry, current: bool, held: bool, width: usize) -> Drawn<'static> {
-    let start = " ".repeat(indent(entry));
-    let room = width.saturating_sub(GUTTER + 1 + start.len());
-    let value = cut(&entry.value, room * 3 / 5);
-    let gap = if value.is_empty() { 0 } else { 2 };
-    let mut words = String::new();
-    if !entry.now.is_empty() {
-        words = format!("  {}", entry.now);
+struct Cells {
+    name: String,
+    now: String,
+    mark: String,
+    detail: String,
+    blank: String,
+    value: Words,
+}
+
+fn spaced(text: &str) -> String {
+    match text.is_empty() {
+        true => String::new(),
+        false => format!("  {text}"),
     }
-    if let Some(status) = entry.status {
-        words = format!("{words}  {}", tag(status));
+}
+
+fn marked(mark: &str, fails: bool) -> Vec<Span<'static>> {
+    let word = mark.trim_start().split_once(' ').map(|(_, word)| word);
+    let Some(word) = word.filter(|_| fails) else {
+        return vec![Span::raw(mark.to_string())];
+    };
+    let (start, end) = (mark.len() - word.len(), word.trim_end());
+    vec![
+        Span::raw(mark[..start].to_string()),
+        flip(end),
+        Span::raw(" ".repeat(word.len() - end.len())),
+    ]
+}
+
+fn valued(entry: &Entry, room: usize) -> Words {
+    let value = entry.value.clone().beside(entry.press.clone());
+    let barred = Words::loud(&entry.bar).beside(value.clone());
+    match barred.wide() <= room {
+        true => barred,
+        false => value.cut(room),
     }
-    let left = room.saturating_sub(wide(&value) + gap);
-    let words = cut(&words, left.saturating_sub(LEAST));
-    let name = cut(&entry.label, left.saturating_sub(wide(&words)));
-    let spare = left.saturating_sub(wide(&name) + wide(&words) + 2);
-    let detail = match spare >= LEAST && !entry.detail.is_empty() {
-        true => format!("  {}", cut(&entry.detail, spare)),
+}
+
+fn cells(entry: &Entry, room: usize) -> Cells {
+    let value = valued(entry, room * 3 / 5);
+    let gap = if value.wide() > 0 { 2 } else { 0 };
+    let left = room.saturating_sub(value.wide() + gap);
+    let most = left.saturating_sub(LEAST);
+    let mark = entry.status.map_or(String::new(), told_as);
+    let mark = Some(mark).filter(|mark| wide(mark) + 2 <= most);
+    let mark = mark.unwrap_or_default();
+    let taken = wide(&spaced(&mark));
+    let now = cut(&spaced(&entry.now), most - taken);
+    let taken = taken + wide(&now);
+    let name = cut(&entry.label, left - taken);
+    let taken = taken + wide(&name);
+    let spare = left.saturating_sub(taken + 2);
+    let detail = match spare >= LEAST {
+        true => spaced(&cut(&entry.detail, spare)),
         false => String::new(),
     };
-    let used = wide(&name) + wide(&words) + wide(&detail) + wide(&value);
-    let blank = " ".repeat(room.saturating_sub(used));
-    let cursor = if current { ">" } else { " " };
-    if current && held && entry.acts {
-        let text = format!(" {start}{name}{words}{detail}{blank}{value} ");
-        return Drawn::from(vec![Span::raw(cursor), flip(text)]);
-    }
-    let name = if current { bold(name) } else { Span::raw(name) };
-    Drawn::from(vec![
-        Span::raw(format!("{cursor} {start}")),
+    let blank = room.saturating_sub(taken + wide(&detail) + value.wide());
+    Cells {
         name,
-        Span::raw(words),
-        dim(detail),
-        Span::raw(format!("{blank}{value}")),
-    ])
+        now,
+        mark,
+        detail,
+        blank: " ".repeat(blank),
+        value,
+    }
+}
+
+fn room(entry: &Entry, width: usize) -> usize {
+    width.saturating_sub(GUTTER + 1 + indent(entry))
+}
+
+fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
+    let start = " ".repeat(indent(entry));
+    let cells = cells(entry, room(entry, width));
+    if held && entry.acts {
+        let left = format!("{start}{}{}", cells.name, cells.now);
+        let left = left + &spaced(&cells.mark);
+        let right = format!("{}{}{}", cells.detail, cells.blank, cells.value.text());
+        return Drawn::from(vec![Span::raw(">"), flip(format!(" {left}{right} "))]);
+    }
+    let (cursor, name) = match held {
+        true => (">", bold(cells.name)),
+        false => (" ", Span::raw(cells.name)),
+    };
+    let start = Span::raw(format!("{cursor} {start}"));
+    let mut spans = vec![start, name, Span::raw(cells.now)];
+    let fails = entry.status == Some(Status::Fail);
+    spans.extend(marked(&spaced(&cells.mark), fails));
+    spans.extend([dim(cells.detail), Span::raw(cells.blank)]);
+    spans.extend(cells.value.spans());
+    Drawn::from(spans)
 }
 
 fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
     let start = " ".repeat(GUTTER + STEP + indent(entry));
-    let across = width.saturating_sub(start.len());
-    let mut lines: Vec<String> = Vec::new();
+    let across = width.saturating_sub(start.len() + 1);
+    let mut lines: Vec<Drawn> = Vec::new();
     for line in &entry.under {
-        lines.extend(wrap(line, across));
+        lines.extend(told(line, across));
+    }
+    for line in &entry.notes {
+        let notes = wrap(line, across).into_iter();
+        lines.extend(notes.map(|line| Drawn::from(dim(line))));
     }
     if !entry.graph.is_empty() {
-        lines.extend(drawn(&entry.graph, across));
+        lines.extend(drawn(&entry.graph, across).into_iter().map(Drawn::from));
     }
     let skipped = match entry.spot {
         Spot::Run(_) => (lines.len() + 1).saturating_sub(room),
         Spot::At(_) => 0,
     };
-    let lines = lines.into_iter().skip(skipped);
-    lines
-        .map(|line| Drawn::from(format!("{start}{line}")))
-        .collect()
+    for line in &mut lines {
+        line.spans.insert(0, Span::raw(start.clone()));
+    }
+    lines.into_iter().skip(skipped).collect()
+}
+
+#[derive(Default)]
+struct Laid {
+    lines: Vec<Drawn<'static>>,
+    owners: Vec<Option<usize>>,
+    chosen: Range<usize>,
+}
+
+impl Laid {
+    fn heading(&mut self, text: &str, width: usize) {
+        if !self.lines.is_empty() {
+            self.lines.push(Drawn::default());
+        }
+        if !text.is_empty() {
+            let room = width.saturating_sub(GUTTER + 1);
+            self.lines.push(inset(heading(text, room)));
+        }
+        self.owners.resize(self.lines.len(), None);
+    }
+
+    fn entry(&mut self, at: usize, entry: &Entry, held: bool, [width, room]: [usize; 2]) {
+        self.lines.push(first(entry, held, width));
+        self.lines.extend(below(entry, width, room));
+        self.owners.resize(self.lines.len(), Some(at));
+    }
+
+    fn top(&self, now: usize, room: usize) -> usize {
+        let chosen = &self.chosen;
+        let head = chosen.start.checked_sub(1);
+        let head = head.filter(|head| self.owners.get(*head) == Some(&None));
+        let from = head.unwrap_or(chosen.start);
+        let top = now.max(chosen.end.saturating_sub(room));
+        let top = top.min(self.lines.len().saturating_sub(room));
+        match chosen.end - from > room {
+            true => top.min(chosen.start),
+            false => top.min(from),
+        }
+    }
+
+    fn shown(self, top: usize, room: usize) -> Vec<Drawn<'static>> {
+        let last = top + room;
+        let goes_on = last < self.owners.len();
+        let alone = self.owners.iter().take(last).rev();
+        let alone = alone.take_while(|owner| goes_on && owner.is_none()).count();
+        let shown = self.lines.into_iter().skip(top);
+        shown.take(room.saturating_sub(alone)).collect()
+    }
 }
 
 impl List {
@@ -140,6 +251,20 @@ impl List {
         self.entries().nth(self.at)
     }
 
+    pub fn help(&self, width: usize) -> String {
+        let Some(entry) = self.current() else {
+            return String::new();
+        };
+        let cells = cells(entry, room(entry, width));
+        let told = entry.help == entry.detail && cells.detail.trim_start() == entry.detail;
+        let help = if told { "" } else { entry.help.as_str() };
+        match (cells.name == entry.label, help) {
+            (true, help) => help.to_string(),
+            (false, "") => entry.label.clone(),
+            (false, help) => format!("{}. {help}", entry.label),
+        }
+    }
+
     pub fn step(&mut self, by: isize) {
         self.moved = true;
         let last = self.entries().count().saturating_sub(1);
@@ -150,53 +275,36 @@ impl List {
         (self.at + 1, self.entries().count())
     }
 
-    pub fn draw(&mut self, held: bool, width: usize, room: usize) -> Sight {
-        let (mut lines, mut owners) = (Vec::new(), Vec::new());
-        let (mut at, mut chosen) = (0, 0..0);
+    fn laid(&self, held: bool, width: usize, room: usize) -> Laid {
+        let (mut laid, mut at) = (Laid::default(), 0);
         for line in &self.lines {
-            let before = lines.len();
+            let before = laid.lines.len();
             match line {
-                Line::Heading(text) => {
-                    if before > 0 {
-                        lines.push(Drawn::default());
-                    }
-                    if !text.is_empty() {
-                        lines.push(Drawn::from(bold(cut(text, width))));
-                    }
-                    owners.resize(lines.len(), None);
-                }
+                Line::Heading(text) => laid.heading(text, width),
                 Line::Entry(entry) => {
-                    let current = at == self.at;
-                    lines.push(first(entry, current, held, width));
-                    lines.extend(below(entry, width, room));
-                    owners.resize(lines.len(), Some(at));
-                    if current {
-                        chosen = before..lines.len();
+                    laid.entry(at, entry, held && at == self.at, [width, room]);
+                    if at == self.at {
+                        laid.chosen = before..laid.lines.len();
                     }
                     at += 1;
                 }
             }
         }
-        let head = chosen.start.checked_sub(1);
-        let head = head.filter(|head| owners.get(*head) == Some(&None));
-        let from = head.unwrap_or(chosen.start);
-        self.top = self.top.max(chosen.end.saturating_sub(room));
-        self.top = self.top.min(lines.len().saturating_sub(room));
-        self.top = match chosen.end - from > room {
-            true => self.top.min(chosen.start),
-            false => self.top.min(from),
-        };
-        let seen = owners.iter().skip(self.top).take(room).flatten();
-        let spots: Vec<Spot> = self.entries().map(|entry| entry.spot.clone()).collect();
-        self.seen = seen.filter_map(|at| spots.get(*at).cloned()).collect();
-        let column = self.current().map_or(0, |entry| GUTTER + indent(entry));
-        let cursor = (!spots.is_empty()).then(|| (column, chosen.start - self.top));
-        let lines = lines.into_iter().skip(self.top).take(room).collect();
-        Sight { lines, cursor }
+        laid
     }
-}
 
-pub fn head(title: String, place: &str, width: usize) -> Drawn<'static> {
-    let title = pad(&title, width.saturating_sub(wide(place) + 1));
-    Drawn::from(vec![bold(title), Span::raw(" "), dim(place.to_string())])
+    pub fn draw(&mut self, held: bool, width: usize, room: usize) -> Sight {
+        let laid = self.laid(held, width, room);
+        let top = laid.top(self.top, room);
+        let spots: Vec<Spot> = self.entries().map(|entry| entry.spot.clone()).collect();
+        let seen = laid.owners.iter().skip(top).take(room).flatten();
+        self.seen = seen.filter_map(|at| spots.get(*at).cloned()).collect();
+        self.top = top;
+        let column = self.current().map_or(0, |entry| GUTTER + indent(entry));
+        Sight {
+            cursor: (!spots.is_empty()).then(|| (column, laid.chosen.start - top)),
+            scrolls: laid.lines.len() > room,
+            lines: laid.shown(top, room),
+        }
+    }
 }

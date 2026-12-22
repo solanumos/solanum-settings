@@ -48,7 +48,7 @@ pub enum Over {
 }
 
 pub struct Notice {
-    pub status: Status,
+    pub status: Option<Status>,
     pub text: String,
     until: Instant,
 }
@@ -63,6 +63,7 @@ pub struct Pages {
     pub held: Held,
     pub pages: Vec<Page>,
     pub page: usize,
+    pub top: usize,
     pub list: List,
     pub zone: Zone,
     pub typed: String,
@@ -82,6 +83,7 @@ impl Pages {
             held: Held::new(model),
             pages,
             page: 0,
+            top: 0,
             list: List::default(),
             zone: Zone::Rows,
             typed: String::new(),
@@ -176,7 +178,7 @@ impl Pages {
         self.aim = None;
     }
 
-    pub fn say(&mut self, status: Status, text: &str) {
+    pub fn say(&mut self, status: Option<Status>, text: &str) {
         self.notice = Some(Notice {
             status,
             text: text.to_string(),
@@ -204,7 +206,7 @@ impl Pages {
                     let seen = [Spot::At(key.clone()), Spot::Run(key.clone())];
                     if !seen.iter().any(|spot| self.list.seen.contains(spot)) {
                         let label = self.held.label(&key);
-                        self.say(Status::Fail, &format!("{label}: {why}"));
+                        self.say(Some(Status::Fail), &format!("{label}: {why}"));
                     }
                 }
                 self.held.told(Told::Done(key, done), None);
@@ -422,6 +424,6 @@ impl Pages {
     }
 
     pub fn without(&mut self) {
-        self.say(Status::NotRun, &desktop::words());
+        self.say(None, &desktop::words());
     }
 }

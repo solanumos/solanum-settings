@@ -50,5 +50,6 @@ pub fn draw(code: &Code, width: usize, room: usize) -> Sight {
     Sight {
         lines,
         cursor: Some((0, 0)),
+        scrolls: false,
     }
 }
