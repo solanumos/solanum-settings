@@ -208,5 +208,5 @@ fn tailscale_act(call: &Call) -> Result<(), String> {
             .map_err(|error| t("%s didn't start: %s", &[&TERMINAL, &error]));
     }
     let word = if call.action == "up" { "up" } else { "down" };
-    job::plain(&json::command(PKEXEC, &[TAILSCALE, word]), None)
+    job::steps(&json::command(PKEXEC, &[TAILSCALE, word]), call.talk)
 }

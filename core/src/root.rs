@@ -3,7 +3,7 @@ use solanum_common::privilege;
 use solanum_common::words::t;
 
 use crate::job::{self, Talk};
-use crate::{battery, computer, xkb};
+use crate::{aside, battery, computer, xkb};
 
 pub const HELPER: &str = "settings";
 pub const KEYBOARD: &str = "keyboard";
@@ -48,9 +48,14 @@ pub fn set(verb: &str, value: &str) -> Result<(), String> {
 
 fn start(verb: &str, args: &[&str]) -> Result<Events, String> {
     let helper = privilege::root(HELPER).verb(verb, args);
-    helper
+    let aside = aside::step();
+    let events = helper
         .run()
-        .map_err(|error| t("settings-helper didn't start: %s", &[&error]))
+        .map_err(|error| t("settings-helper didn't start: %s", &[&error]))?;
+    if let Some(aside) = aside {
+        aside.until_asked(events.id());
+    }
+    Ok(events)
 }
 
 pub fn steps(verb: &str, args: &[&str], talk: &Talk) -> Result<(), String> {

@@ -8,6 +8,7 @@ use solanum_common::run::Limit;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::aside;
 use crate::list::{ID, SET, TEXT, status};
 use crate::outside;
 use crate::question::{Asks, Question};
@@ -143,6 +144,7 @@ pub fn follow(mut events: Events, talk: &Talk) -> Result<(), String> {
             events.stop();
         }
         let Some(event) = events.wait(TICK) else {
+            aside::lend(events.id());
             continue;
         };
         if event.kind.asks() {
