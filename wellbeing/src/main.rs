@@ -31,6 +31,26 @@ pub enum Heard {
     Away,
     Back,
     Silent,
+    Stop,
+}
+
+fn heed_stop(tell: Sender<Heard>) -> Result<(), String> {
+    let mut stops: libc::sigset_t = unsafe { std::mem::zeroed() };
+    unsafe {
+        libc::sigemptyset(&mut stops);
+        libc::sigaddset(&mut stops, libc::SIGTERM);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &stops, std::ptr::null_mut());
+    }
+    let wait = move || {
+        let mut which = 0;
+        unsafe { libc::sigwait(&stops, &mut which) };
+        let _ = tell.send(Heard::Stop);
+    };
+    thread::Builder::new()
+        .name("stop".to_string())
+        .spawn(wait)
+        .map(drop)
+        .map_err(|error| t("A stop can't be waited for: %s", &[&error]))
 }
 
 fn listen(sway: &Sway, tell: Sender<Heard>) -> Result<(), String> {
@@ -65,6 +85,7 @@ fn follow() -> Result<(), String> {
     }
     let sway = Sway::connect().map_err(|error| t("Sway can't be reached: %s", &[&error]))?;
     let (tell, heard) = mpsc::channel();
+    heed_stop(tell.clone())?;
     listen(&sway, tell.clone())?;
     let _idle = idle::follow(tell)?;
     let mut watch = Watch::new(plan, sway);
@@ -78,7 +99,7 @@ fn follow() -> Result<(), String> {
             Ok(Heard::Sway(event)) => watch.saw(&event),
             Ok(Heard::Away) => watch.left(),
             Ok(Heard::Back) => watch.came(),
-            Ok(Heard::Gone) => {
+            Ok(Heard::Gone | Heard::Stop) => {
                 watch.end();
                 return Ok(());
             }
