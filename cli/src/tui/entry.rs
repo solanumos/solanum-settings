@@ -10,7 +10,7 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use super::held::{Held, Run};
-use super::text::{Words, console, tag};
+use super::text::{Words, console, pad, tag, wide};
 
 const CELLS: usize = 10;
 const TALL: usize = 3;
@@ -30,6 +30,7 @@ pub struct Entry {
     pub sentence: bool,
     pub bar: String,
     pub value: Words,
+    pub column: usize,
     pub press: Words,
     pub under: Vec<String>,
     pub notes: Vec<String>,
@@ -78,11 +79,13 @@ fn switch(choices: &[(String, String)], value: &str) -> Words {
         let own = choices.iter().find(|(own, _)| own == each);
         own.map_or(t(usual, &[]), |(_, label)| label.clone())
     };
+    let (on, off) = (word(YES, "On"), word(NO, "Off"));
+    let room = wide(&on).max(wide(&off));
     let (square, word) = match value == YES {
-        true => (lit().0, word(YES, "On")),
-        false => (lit().1, word(NO, "Off")),
+        true => (lit().0, on),
+        false => (lit().1, off),
     };
-    Words::loud(&format!("{square} {word}"))
+    Words::loud(&format!("{square} {}", pad(&word, room)))
 }
 
 fn shown(kind: Kind, choices: &[(String, String)], value: &str) -> Words {
@@ -102,7 +105,13 @@ fn slid(row: &Row, value: &str) -> Words {
     let [min, max] = [row.min, row.max].map(Option::unwrap_or_default);
     let part = (value.parse().unwrap_or(min) - min) / (max - min).max(f64::EPSILON);
     let on = (part.clamp(0.0, 1.0) * CELLS as f64).round() as usize;
-    Words::loud(&format!("{} {}", cells(on), row.reading(value)))
+    let last = max.to_string();
+    let near = row.stepped(&last, -1.0).unwrap_or_default();
+    let readings = [&last, &near, value].map(|each| wide(&row.reading(each)));
+    let reading = row.reading(value);
+    let blank = readings.into_iter().max().unwrap_or(0) - wide(&reading);
+    let blank = " ".repeat(blank);
+    Words::loud(&format!("{} {blank}{reading}", cells(on)))
 }
 
 fn placed(row: &Row, choices: &[(String, String)], value: &str) -> Vec<String> {
@@ -129,6 +138,7 @@ impl Entry {
             sentence: false,
             bar: String::new(),
             value: Words::default(),
+            column: 0,
             press: Words::default(),
             under: Vec::new(),
             notes: Vec::new(),
@@ -288,6 +298,18 @@ fn steps(run: &Run) -> Vec<String> {
     lines
 }
 
+fn alike(items: &[&Item]) -> bool {
+    let word = |item: &&Item| Some(item.actions.first()?.label.clone());
+    let mut words = items.iter().map(word);
+    let first = words.next().flatten();
+    items.len() > 1 && words.all(|word| word == first)
+}
+
+fn column(items: &[&Item]) -> usize {
+    let shared = items.iter().filter(|item| item.share.is_some());
+    shared.map(|item| wide(&item.value)).max().unwrap_or(0)
+}
+
 pub fn drawn(bars: &[Option<Bar>], width: usize) -> Vec<String> {
     let wide = bars.len().div_ceil(width.max(1)).max(1);
     let tallest = |bars: &[Option<Bar>]| {
@@ -361,7 +383,10 @@ impl Page<'_> {
             self.add(&list.section, Entry::head(self.held, list, why));
         }
         let items = self.held.items.get(&list.name);
-        for item in items.into_iter().flatten().flatten() {
+        let items: Vec<&Item> = items.into_iter().flatten().flatten().collect();
+        let same = alike(&items);
+        let column = if same { column(&items) } else { 0 };
+        for item in items {
             let key = Key::Item(list.name.clone(), item.id.clone());
             let place = (list.name.clone(), item.id.clone());
             let open = self.held.open.contains(&place);
@@ -371,7 +396,11 @@ impl Page<'_> {
             let read = self.held.inside.get(&place);
             let why = read.and_then(|read| read.as_ref().err());
             let why = why.map_or("", String::as_str);
-            let entry = Entry::item(self.held, key, &item.dressed(open), why);
+            let mut entry = Entry::item(self.held, key, &item.dressed(open), why);
+            entry.column = column;
+            if same && !open {
+                entry.press = Words::default();
+            }
             self.add(&list.section, entry);
             for own in read.into_iter().flatten().flatten() {
                 let key = Key::Inside(list.name.clone(), item.id.clone(), own.id.clone());

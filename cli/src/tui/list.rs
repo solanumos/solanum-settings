@@ -70,11 +70,12 @@ fn beside(entry: &Entry, room: usize) -> String {
 
 fn valued(entry: &Entry, room: usize) -> Words {
     let value = entry.value.clone().beside(entry.press.clone());
-    let barred = Words::loud(&entry.bar).beside(value.clone());
-    match barred.wide() <= room {
-        true => barred,
-        false => value.cut(room),
-    }
+    let short = entry.column.saturating_sub(entry.value.wide());
+    let column = Words::loud(&" ".repeat(short)).then_all(&value);
+    let bar = |value: Words| Words::loud(&entry.bar).beside(value);
+    let mut ways = [bar(column), bar(value.clone())].into_iter();
+    let fits = ways.find(|way| way.wide() <= room);
+    fits.unwrap_or_else(|| value.cut(room))
 }
 
 fn cells(entry: &Entry, room: usize) -> Cells {

@@ -155,6 +155,19 @@ impl Words {
         Words(vec![ends(open), (text.to_string(), false), ends(close)])
     }
 
+    pub fn then(mut self, (text, quiet): (&str, bool)) -> Words {
+        match self.0.last_mut().filter(|(_, last)| *last == quiet) {
+            Some((last, _)) => last.push_str(text),
+            None => self.0.push((text.to_string(), quiet)),
+        }
+        self
+    }
+
+    pub fn then_all(self, other: &Words) -> Words {
+        let parts = other.0.iter();
+        parts.fold(self, |words, (text, quiet)| words.then((text, *quiet)))
+    }
+
     pub fn beside(mut self, other: Words) -> Words {
         if self.wide() > 0 && other.wide() > 0 {
             self.0.push(("  ".to_string(), true));
