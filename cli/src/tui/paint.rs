@@ -155,7 +155,18 @@ impl Pages {
     }
 
     fn paint_over(&mut self, frame: &mut Frame, mut over: Over, width: usize, height: usize) {
-        let place = Place::across(0, width, height);
+        let mut place = Place::new(width, height);
+        let spreads = match &over {
+            Over::Dialog(dialog, _) => dialog.spreads(place.room()),
+            Over::Arrange(..) => false,
+            Over::Code(_) => true,
+        };
+        if spreads {
+            place = Place::across(0, width, height);
+        }
+        if place.side > 0 {
+            self.paint_names(frame, &place, false);
+        }
         let notice = self.notice.as_ref();
         let notice = notice.map_or(Lines::new(), |notice| noticed(notice, place.room()));
         let room = place.low.saturating_sub(notice.len());

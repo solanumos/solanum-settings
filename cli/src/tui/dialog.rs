@@ -393,6 +393,11 @@ impl Dialog {
         }
     }
 
+    pub fn spreads(&self, room: usize) -> bool {
+        let mut lines = self.text.lines();
+        self.text.contains('\n') && lines.any(|line| wide(line) > room)
+    }
+
     pub fn draw(&mut self, width: usize, height: usize) -> Sight {
         let room = width.saturating_sub(GUTTER + 1);
         let title = wrap(&self.title, room).into_iter();
