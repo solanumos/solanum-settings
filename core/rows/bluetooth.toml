@@ -24,7 +24,7 @@ name = "bluetooth.name"
 page = "bluetooth"
 section = "Bluetooth"
 label = "This computer's name"
-help = "What other devices see; empty it for the usual one"
+help = "What other devices see. Left empty, it's the computer's own"
 keywords = ["alias", "hostname"]
 kind = "text"
 own = true
@@ -35,9 +35,9 @@ name = "bluetooth.devices"
 page = "bluetooth"
 section = "Devices"
 label = "Your devices"
-help = "The ones you've paired; they connect by themselves when they're on"
+help = "They connect by themselves once they're on"
 keywords = ["headphones", "headset", "keyboard", "mouse", "connect", "battery"]
-empty = "None yet"
+empty = "None paired yet. Search below, with the device in pairing mode"
 every = 3
 own = true
 
@@ -45,23 +45,23 @@ own = true
 name = "bluetooth.near"
 page = "bluetooth"
 section = "Devices"
-label = "Pair another"
-help = "Looks for thirty seconds; if there's a code, a window asks about it"
+label = "Pair a device"
+help = "Searches for thirty seconds. If there's a code, a window asks about it"
 keywords = ["add", "new", "search", "scan", "discover"]
 every = 2
 own = true
 
 [[list.action]]
 name = "look"
-label = "Look"
+label = "Search"
 whole = true
 
 [[row]]
 name = "bluetooth.more"
 page = "bluetooth"
 section = "More"
-label = "Send a file, and everything else"
-help = "Opens the Bluetooth manager"
+label = "Bluetooth manager"
+help = "Sends files, and does what isn't here"
 keywords = ["blueman", "files", "transfer"]
 kind = "button"
 run = ["blueman-manager"]
