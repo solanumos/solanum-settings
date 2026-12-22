@@ -9,7 +9,7 @@ use crate::outside;
 
 pub const VERB: &str = "locale";
 pub const MAKE: &str = "time-locale";
-pub const NAMES: &str = r"[A-Za-z]{1,8}(?:_[A-Z]{2})?\.UTF-8(?:@[a-z]{1,16})?";
+pub const NAMES: &str = r"[A-Za-z]{1,8}(?:_[A-Z]{2})?(?:\.UTF-8)?(?:@[a-z]{1,16})?";
 const SUPPORTED: &str = "/usr/share/i18n/SUPPORTED";
 const SOURCES: &str = "/usr/share/i18n/locales";
 const GENERATED: &str = "/etc/locale.gen";
@@ -147,7 +147,7 @@ pub fn allows(name: &str) -> Result<(), String> {
 
 pub fn plain(name: &str) -> bool {
     let letter = |byte: u8| byte.is_ascii_alphanumeric() || b"_.@-".contains(&byte);
-    name.contains(UTF8) && name.bytes().all(letter)
+    name.starts_with(|first: char| first.is_ascii_alphabetic()) && name.bytes().all(letter)
 }
 
 fn listed(name: &str) -> String {
