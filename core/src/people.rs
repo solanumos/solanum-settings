@@ -187,13 +187,13 @@ pub fn chosen(whose: &str, ask: Ask) -> Option<String> {
     for _ in 0..TRIES {
         let password = ask(&words)?;
         if let Some(why) = weakness(&password) {
-            words = t("%s. Type another", &[&why]);
+            words = t("%s\nType another", &[&why]);
             continue;
         }
         if ask(&t("The same password once more", &[]))? == password {
             return Some(password);
         }
-        words = t("The two weren't the same. Type the password again", &[]);
+        words = t("The two weren't the same\nType the password again", &[]);
     }
     None
 }
