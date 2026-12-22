@@ -48,6 +48,7 @@ const BEARER: &str = "bearer";
 const TOKEN: usize = 8;
 const TEMPORARY: &str = ".solanum-";
 const DEEPEST: usize = 16;
+const ABOVE: usize = 2;
 const LONGEST: u64 = 8 << 20;
 const MOST: u64 = 64 * 1024;
 const MODE: u32 = 0o755;
@@ -173,11 +174,20 @@ pub fn shipped(target: &Path) -> bool {
 
 struct Look<'a> {
     root: &'a Path,
+    home: Option<PathBuf>,
     stays: &'a [String],
     found: Found,
 }
 
 impl Look<'_> {
+    fn yours(&self, path: &Path) -> bool {
+        let target = path.canonicalize().ok();
+        let home = self.home.as_ref();
+        target
+            .zip(home)
+            .is_some_and(|(target, home)| target.starts_with(home))
+    }
+
     fn file(&mut self, rel: &str, info: &Metadata) -> Option<Kept> {
         if !info.is_file() || secret_name(rel) {
             return None;
@@ -206,9 +216,10 @@ impl Look<'_> {
             };
         }
         let target = std::fs::read_link(&path).ok();
-        let kept = match target.filter(|target| shipped(target)) {
-            Some(target) => Some(Kept::Link(target)),
-            None => path.metadata().ok().and_then(|info| self.file(&rel, &info)),
+        let kept = match target {
+            Some(target) if shipped(&target) => Some(Kept::Link(target)),
+            Some(_) if !self.yours(&path) => None,
+            _ => path.metadata().ok().and_then(|info| self.file(&rel, &info)),
         };
         match kept {
             Some(kept) => drop(self.found.kept.insert(rel, kept)),
@@ -238,8 +249,10 @@ impl Look<'_> {
 }
 
 pub fn found(root: &Path, stays: &[String]) -> Found {
+    let home = root.ancestors().nth(ABOVE);
     let mut look = Look {
         root,
+        home: home.and_then(|home| home.canonicalize().ok()),
         stays,
         found: Found::default(),
     };
