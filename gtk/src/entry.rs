@@ -63,10 +63,6 @@ fn more_on_space(row: &look::Row, key: &Key, press: &Press) {
     row.add_controller(keys);
 }
 
-pub fn has_more(item: &Item) -> bool {
-    item.actions.len() > 1 || !item.whole.is_empty()
-}
-
 fn away(item: &Item) -> bool {
     let first = item.actions.first();
     item.actions.len() == 1 && first.is_some_and(|action| action.goes.is_some())
@@ -135,7 +131,7 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     if item.actions.len() > 1 {
         more(&row, key, press);
     }
-    if has_more(item) {
+    if item.has_more() {
         more_on_space(&row, key, press);
     }
     if away(item) {
@@ -197,7 +193,7 @@ impl Entry {
         self.item.label == item.label
             && self.item.control == item.control
             && names(&self.item) == names(item)
-            && has_more(&self.item) == has_more(item)
+            && self.item.has_more() == item.has_more()
             && self.item.graph.is_empty() == item.graph.is_empty()
             && self.item.share.is_none() == item.share.is_none()
             && self.item.picture.is_none() == item.picture.is_none()

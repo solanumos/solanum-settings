@@ -1,6 +1,10 @@
-use crate::row::Kind;
+use solanum_common::words::t;
+
+use crate::list::{Action, Item, REMOVE};
+use crate::row::{Kind, Row};
 
 pub type Hint = (&'static str, &'static str);
+pub type Said = (&'static str, String);
 
 pub const KEYS: Hint = ("?", "keys");
 pub const PAGES: [Hint; 3] = [("Up Down", "pages"), ("Enter", "open"), KEYS];
@@ -51,4 +55,49 @@ pub fn hints(kind: Kind) -> &'static [Hint] {
             KEYS,
         ],
     }
+}
+
+pub fn said(hints: &[Hint]) -> Vec<Said> {
+    let word = |(keys, word): &Hint| (*keys, t(word, &[]));
+    hints.iter().map(word).collect()
+}
+
+pub fn actions(actions: &[Action], more: bool) -> Vec<Said> {
+    let mut hints = said(&[MOVE]);
+    if let Some(first) = actions.first() {
+        hints.push(("Enter", first.label.to_lowercase()));
+    }
+    if more || actions.len() > 1 {
+        hints.push(("Space", t("more", &[])));
+    }
+    hints.extend(said(&[KEYS]));
+    hints
+}
+
+pub fn row(row: &Row) -> Vec<Said> {
+    match row.press.is_empty() {
+        true => said(hints(row.kind)),
+        false => actions(&[Action::new("press", &t(&row.press, &[]))], false),
+    }
+}
+
+pub fn item(item: &Item) -> Vec<Said> {
+    match &item.control {
+        Some(control) => said(hints(control.kind)),
+        None => actions(&item.actions, item.has_more()),
+    }
+}
+
+pub fn tile(item: &Item) -> Vec<Said> {
+    let [go, open, remove, more, keys] = TILE.map(|(keys, word)| (keys, t(word, &[])));
+    let first = item.actions.first().filter(|_| !item.now);
+    let first = first.map(|action| match item.id.is_empty() {
+        true => (open.0, item.label.to_lowercase()),
+        false => (open.0, action.label.to_lowercase()),
+    });
+    let removes = item.others().any(|action| action.name == REMOVE);
+    let others = item.others().any(|action| action.name != REMOVE);
+    let own = first.into_iter().chain(removes.then_some(remove));
+    let own = own.chain(others.then_some(more));
+    std::iter::once(go).chain(own).chain([keys]).collect()
 }

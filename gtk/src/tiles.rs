@@ -3,7 +3,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use settings_core::job::Key;
-use settings_core::list::{Action, Item, List};
+use settings_core::list::{Item, List, REMOVE};
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk};
 use solanum_common::look::{self, Mark};
@@ -19,7 +19,6 @@ use crate::print::Print;
 
 const HIGH: i32 = 126;
 const LAST: &str = "last";
-pub const REMOVE: &str = "remove";
 
 pub enum Went {
     Taken,
@@ -51,7 +50,7 @@ pub struct Tiles {
 }
 
 fn more(item: &Item, key: &Key, press: &Press) -> gtk::Button {
-    let mut others = others(item);
+    let mut others = item.others();
     let removes = others.next().is_some_and(|action| action.name == REMOVE);
     let only = removes && others.next().is_none();
     let button = gtk::Button::builder()
@@ -82,14 +81,6 @@ fn printed(root: &gtk::Overlay, high: i32, path: &Path) -> Print {
     print
 }
 
-pub fn others(item: &Item) -> impl Iterator<Item = &Action> {
-    let first = match item.id.is_empty() {
-        true => item.actions.len(),
-        false => usize::from(!item.now),
-    };
-    item.actions.iter().skip(first)
-}
-
 impl Tile {
     fn new(item: &Item, key: Key, press: &Press) -> Tile {
         let button = gtk::Button::builder().focus_on_click(false).build();
@@ -101,7 +92,7 @@ impl Tile {
         });
         let root = gtk::Overlay::builder().child(&button).build();
         root.add_css_class("spot");
-        if others(item).next().is_some() {
+        if item.others().next().is_some() {
             root.add_overlay(&more(item, &key, press));
             asks_more(&root, &key, press);
         }

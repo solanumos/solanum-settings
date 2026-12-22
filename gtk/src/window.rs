@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use settings_core::Part;
 use settings_core::job::Key;
-use settings_core::keys::{self, Hint};
-use settings_core::list::{Action, Item, List, SET};
+use settings_core::keys::{self, Said};
+use settings_core::list::{Action, Item, List, REMOVE, SET};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::Asks;
 use settings_core::row::{Choice, Kind, Row};
 use settings_core::whys::Whys;
-use solanum_common::events::{Event, Kind as Said};
+use solanum_common::events::{Event, Kind as Heard};
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
@@ -22,7 +22,7 @@ use solanum_common::words::t;
 use crate::aim::Aim;
 use crate::ask::ask;
 use crate::code;
-use crate::entry::{How, has_more};
+use crate::entry::How;
 use crate::find;
 use crate::items::Listed;
 use crate::line::Line;
@@ -31,7 +31,7 @@ use crate::rows::Shown;
 use crate::run::Run;
 use crate::sheet;
 use crate::start::{PATIENCE, Start};
-use crate::tiles::{REMOVE, Tile, Went, others};
+use crate::tiles::{Tile, Went};
 
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
@@ -93,7 +93,7 @@ fn walks(key: gdk::Key) -> bool {
 
 fn doing(event: &Event) -> String {
     match event.kind {
-        Said::Progress if event.total > 0 => {
+        Heard::Progress if event.total > 0 => {
             t("%s, %s of %s", &[&event.text, &event.done, &event.total])
         }
         _ => event.text.clone(),
@@ -164,66 +164,22 @@ impl Window {
         }
         if let Some(list) = find::classed::<gtk::ListBox>(self.frame.widget(), "pages") {
             list.invalidate_headers();
-            self.hints(&list, &keys::PAGES);
+            self.hints(&list, &keys::said(&keys::PAGES));
         }
     }
 
-    fn hints(&self, widget: &impl IsA<gtk::Widget>, hints: &[Hint]) {
-        let words: Vec<(&str, String)> = hints
-            .iter()
-            .map(|(keys, word)| (*keys, t(word, &[])))
-            .collect();
-        self.tell(widget, &words);
-    }
-
-    fn tell(&self, widget: &impl IsA<gtk::Widget>, pairs: &[(&str, String)]) {
-        let pairs: Vec<(&str, &str)> = pairs
+    fn hints(&self, widget: &impl IsA<gtk::Widget>, hints: &[Said]) {
+        let pairs: Vec<(&str, &str)> = hints
             .iter()
             .map(|(keys, word)| (*keys, word.as_str()))
             .collect();
         self.frame.hints(widget, &pairs);
     }
 
-    fn tile_hints(&self, widget: &gtk::Widget, item: &Item) {
-        let [go, open, remove, more, keys] = keys::TILE.map(|(keys, word)| (keys, t(word, &[])));
-        let first = item.actions.first().filter(|_| !item.now);
-        let first = first.map(|action| match item.id.is_empty() {
-            true => (open.0, item.label.to_lowercase()),
-            false => (open.0, action.label.to_lowercase()),
-        });
-        let removes = others(item).any(|action| action.name == REMOVE);
-        let more = others(item)
-            .any(|action| action.name != REMOVE)
-            .then_some(more);
-        let own = first
-            .into_iter()
-            .chain(removes.then_some(remove))
-            .chain(more);
-        let pairs: Vec<(&str, String)> = std::iter::once(go).chain(own).chain([keys]).collect();
-        self.tell(widget, &pairs);
-    }
-
-    fn item_hints(&self, widget: &impl IsA<gtk::Widget>, actions: &[Action], more: bool) {
-        let first = actions.first().map(|action| action.label.to_lowercase());
-        let [go, _, keys] = keys::hints(Kind::Button) else {
-            return;
-        };
-        let mut pairs = vec![(go.0, t(go.1, &[]))];
-        if let Some(first) = first {
-            pairs.push(("Enter", first));
-        }
-        if more || actions.len() > 1 {
-            pairs.push(("Space", t("more", &[])));
-        }
-        pairs.push((keys.0, t(keys.1, &[])));
-        self.tell(widget, &pairs);
-    }
-
     fn entry_hints(&self, widget: &gtk::Widget, item: &Item) {
-        match &item.control {
-            _ if !widget.is::<look::Row>() => self.tile_hints(widget, item),
-            Some(control) => self.hints(widget, keys::hints(control.kind)),
-            None => self.item_hints(widget, &item.actions, has_more(item)),
+        match widget.is::<look::Row>() {
+            true => self.hints(widget, &keys::item(item)),
+            false => self.hints(widget, &keys::tile(item)),
         }
     }
 
@@ -278,12 +234,7 @@ impl Window {
         let name = row.name.clone();
         let changed = move |value: &str| changed(&window, &name, value);
         let shown = Rc::new(Shown::new(row, shared, changed));
-        if row.press.is_empty() {
-            self.hints(&shown.line.widget, keys::hints(row.kind));
-        } else {
-            let press = Action::new("press", &t(&row.press, &[]));
-            self.item_hints(&shown.line.widget, &[press], false);
-        }
+        self.hints(&shown.line.widget, &keys::row(row));
         let name = row.name.clone();
         self.rows.borrow_mut().insert(name, shown.clone());
         shown
@@ -293,7 +244,7 @@ impl Window {
         let window = Rc::downgrade(self);
         let press = move |key: &Key, how: How| pressed(&window, key, how);
         let listed = Listed::new(list, sheet, over, Rc::new(press));
-        self.item_hints(&listed.head().widget, &list.beside(), false);
+        self.hints(&listed.head().widget, &keys::item(&list.head()));
         let name = list.name.clone();
         self.lists.borrow_mut().insert(name, Rc::new(listed));
     }
@@ -738,7 +689,7 @@ impl Window {
         let line = self.line(key).filter(|_| tile.is_none());
         let answered = self.answering(key).is_some_and(|listed| {
             look::spent();
-            self.item_hints(&listed.head().widget, &listed.list.beside(), false);
+            self.hints(&listed.head().widget, &keys::item(&listed.list.head()));
             let (missed, told) = (listed.missed(), listed.end(done));
             if told && !missed.is_empty() {
                 self.notice.say(&self.label(key), &missed);
@@ -834,7 +785,7 @@ impl Window {
         }
         if let Some(listed) = self.answering(key) {
             let stop = Action::new("stop", &t("Stop", &[]));
-            self.item_hints(&listed.head().widget, &[stop], false);
+            self.hints(&listed.head().widget, &keys::actions(&[stop], false));
             look::spent();
             return listed.begin();
         }
@@ -851,7 +802,7 @@ impl Window {
         let (window, own) = (Rc::downgrade(self), key.clone());
         run.on_escape(move || window.upgrade().is_some_and(|window| window.closed(&own)));
         page.insert_after(&run.line.widget, &line.widget);
-        self.hints(&run.line.widget, &keys::RUN);
+        self.hints(&run.line.widget, &keys::said(&keys::RUN));
         run.line.widget.grab_focus();
         self.runs.borrow_mut().insert(key.clone(), run);
     }
@@ -943,7 +894,7 @@ impl Window {
             return;
         }
         let actions: Vec<Action> = match self.tile(key) {
-            Some(_) => others(item).cloned().collect(),
+            Some(_) => item.others().cloned().collect(),
             None => item.actions.iter().skip(1).cloned().collect(),
         };
         if !actions.is_empty() {

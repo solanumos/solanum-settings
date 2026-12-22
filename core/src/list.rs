@@ -13,6 +13,7 @@ use crate::{own, pages};
 
 pub const ID: &str = "{id}";
 pub const TEXT: &str = "{text}";
+pub const REMOVE: &str = "remove";
 pub const SET: &str = "set";
 pub const WHOLE: u16 = 1000;
 
@@ -300,6 +301,18 @@ impl Item {
     pub fn does(mut self, action: Action) -> Item {
         self.actions.push(action);
         self
+    }
+
+    pub fn has_more(&self) -> bool {
+        self.actions.len() > 1 || !self.whole.is_empty()
+    }
+
+    pub fn others(&self) -> impl Iterator<Item = &Action> {
+        let first = match self.id.is_empty() {
+            true => self.actions.len(),
+            false => usize::from(!self.now),
+        };
+        self.actions.iter().skip(first)
     }
 
     pub fn opens(&self) -> bool {
