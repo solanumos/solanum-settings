@@ -255,8 +255,8 @@ fn pictures() -> Result<Vec<Item>, String> {
             }
         }
         if yours.contains(file) {
-            let question = t("Move %s to the Trash?", &[&title]);
-            item = item.does(Action::new("remove", &t("Remove", &[])).sure(&question));
+            let question = t("Move %s to the Trash? You can take it back out", &[&title]);
+            item = item.does(Action::new("remove", &t("Move to the Trash", &[])).sure(&question));
         }
         item
     };

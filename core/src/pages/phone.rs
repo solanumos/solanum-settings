@@ -62,7 +62,10 @@ fn charge(phone: &Value) -> String {
 
 fn yours(item: Item, phone: &Value) -> Item {
     let name = item.label.clone();
-    let unpair = Action::new("unpair", &t("Unpair", &[])).sure(&t("Unpair %s?", &[&name]));
+    let unpair = Action::new("unpair", &t("Unpair", &[])).sure(&t(
+        "Unpair %s? You'd have to pair it again to use it",
+        &[&name],
+    ));
     if phone["reachable"] != true {
         return item.detail(&t("Out of reach", &[])).does(unpair);
     }

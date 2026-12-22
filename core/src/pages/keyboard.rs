@@ -182,7 +182,10 @@ fn key(binding: &Binding, yours: Option<Yours>) -> Item {
     match yours {
         Some(Yours::Changed) => item.does(Action::new("undo", &t("Put it back", &[]))),
         Some(Yours::Added) => {
-            let question = t("Remove %s from your keys?", &[&binding.name]);
+            let question = t(
+                "Remove %s from your keys? It can't be undone",
+                &[&binding.name],
+            );
             item.does(Action::new("undo", &t("Remove", &[])).sure(&question))
         }
         None => item,

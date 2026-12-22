@@ -55,7 +55,10 @@ fn icon(person: &Person) -> Option<PathBuf> {
 }
 
 fn yours(you: &Person) -> Option<Item> {
-    let question = t("Remove your picture?", &[]);
+    let question = t(
+        "Remove your picture? The login screen shows your name alone",
+        &[],
+    );
     let remove = Action::new(people::REMOVE, &t("Remove", &[])).sure(&question);
     let item = Item::new(&you.login, you.label()).picture(&icon(you)?);
     Some(item.does(remove))

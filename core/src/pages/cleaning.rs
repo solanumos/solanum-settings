@@ -52,18 +52,18 @@ const KINDS: [Kind; 7] = [
         here: || on_path("apt-get"),
         find: || Ok(sized_at(clean::apt_size())),
         label: "Downloaded packages",
-        help: "Debian packages apt kept after installing them; it downloads one again if it needs it",
+        help: "What apt kept after installing. It downloads one again if it needs it",
         press: "Delete",
-        question: "Delete the downloaded packages?",
+        question: "Delete the downloaded packages? Debian downloads one again if it needs it",
     },
     Kind {
         id: clean::JOURNAL,
         here: || Path::new(JOURNALS).is_dir(),
         find: || Ok(sized_at(clean::journal_size())),
         label: "Old logs",
-        help: "The system's logs from more than 14 days ago; newer ones stay, for when something goes wrong",
+        help: "From more than 14 days ago. Newer ones stay, for when something goes wrong",
         press: "Delete",
-        question: "Delete the logs older than 14 days?",
+        question: "Delete the logs older than 14 days? It can't be undone",
     },
     Kind {
         id: clean::KERNELS,
@@ -77,9 +77,9 @@ const KINDS: [Kind; 7] = [
             })
         },
         label: "Old kernels",
-        help: "The ones apt no longer needs; the one running, the newest and one you keep stay",
+        help: "The one running, the newest and one you keep stay",
         press: "Remove",
-        question: "Remove the old kernels?",
+        question: "Remove the old kernels? The one running and the newest stay. These go:",
     },
     Kind {
         id: FLATPAK,
@@ -96,7 +96,7 @@ const KINDS: [Kind; 7] = [
         label: "Unused Flatpak runtimes",
         help: "What no Flatpak app needs any more",
         press: "Remove",
-        question: "Remove the runtimes no Flatpak app needs?",
+        question: "Remove the runtimes no Flatpak app needs? These go:",
     },
     Kind {
         id: TRASH,
@@ -105,7 +105,7 @@ const KINDS: [Kind; 7] = [
         label: "The trash",
         help: "What you deleted in the file manager",
         press: "Empty",
-        question: "Empty the trash? What's in it is gone for good.",
+        question: "Empty the trash? It can't be undone",
     },
     Kind {
         id: THUMBNAILS,
@@ -116,9 +116,9 @@ const KINDS: [Kind; 7] = [
             Ok(sized_at(size.unwrap_or(0)))
         },
         label: "Thumbnails",
-        help: "Small pictures of your files; the file manager makes them again when it needs them",
+        help: "Small pictures of your files. The file manager makes them again",
         press: "Delete",
-        question: "Delete the thumbnails?",
+        question: "Delete the thumbnails? The file manager makes them again when it needs them",
     },
     Kind {
         id: CACHES,
@@ -251,7 +251,7 @@ fn within(id: &str) -> Result<Vec<Item>, String> {
     }
     let item = |(name, size): (String, u64)| {
         let question = t(
-            "Delete the cache %s? Close the app first; it makes it again when it needs it.",
+            "Delete the cache %s? Close the app first. It makes a new one when it needs it",
             &[&name],
         );
         let delete = Action::new(&format!("{DELETE}{name}"), &t("Delete", &[]));

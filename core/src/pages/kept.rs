@@ -53,7 +53,7 @@ fn files() -> Item {
         RECENT,
         "Files you opened",
         "What apps show you as recent",
-        "Forget which files you opened? The files stay where they are.",
+        "Forget which files you opened? The files stay where they are",
         size,
     );
     if many > 0 {

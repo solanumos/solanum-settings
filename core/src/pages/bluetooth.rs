@@ -214,7 +214,10 @@ fn yours(device: &Device) -> Item {
     } else {
         item.does(Action::new("connect", &t("Connect", &[])))
     };
-    let question = t("Forget %s? You'd have to pair it again.", &[&device.name]);
+    let question = t(
+        "Forget %s? You'd have to pair it again to use it",
+        &[&device.name],
+    );
     let rename = t("A new name for %s", &[&device.name]);
     item.does(Action::new("rename", &t("Rename", &[])).text(&rename, &device.name))
         .does(Action::new("forget", &t("Forget", &[])).sure(&question))

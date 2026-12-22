@@ -98,7 +98,10 @@ fn short(screen: &str) -> String {
 fn arrangement(profile: &Profile, now: &str) -> Item {
     let screens: Vec<String> = profile.screens.iter().map(|name| short(name)).collect();
     let label = screens.join(", ");
-    let question = t("Forget how %s are arranged?", &[&label]);
+    let question = t(
+        "Forget how %s are arranged? They come back in their usual order",
+        &[&label],
+    );
     let forget = Action::new("forget", &t("Forget", &[])).sure(&question);
     let item = Item::new(&profile.id(), &label).detail(&profile.sizes.join(", "));
     let item = item.does(forget);
