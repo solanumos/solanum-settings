@@ -371,18 +371,19 @@ impl Pages {
     pub fn pick(&mut self, key: &Key) {
         let value = self.held.value(key).unwrap_or_default();
         let label = self.held.label(key);
-        let dialog = Dialog::menu(&label, "", self.held.options(key)).starts(&value);
+        let dialog = Dialog::menu(&label, "", self.held.options(key));
+        let dialog = dialog.helped(&self.held.help(key)).starts(&value);
         self.ask(dialog, Then::Set(key.clone()));
     }
 
     pub fn edit(&mut self, key: &Key, kind: Kind) {
         let value = self.held.value(key).unwrap_or_default();
-        let mut text = self.held.label(key);
-        if kind == Kind::Time {
-            text = format!("{text}\n{}", t("A time such as 21:30", &[]));
-        }
-        let question = Asks::Text.question(&text, &[&value]);
-        let dialog = Dialog::of(&question, &t("Save", &[]));
+        let help = match kind {
+            Kind::Time => t("A time such as 21:30", &[]),
+            _ => self.held.help(key),
+        };
+        let question = Asks::Text.question(&self.held.label(key), &[&value]);
+        let dialog = Dialog::of(&question, &t("Save", &[])).helped(&help);
         self.ask(dialog, Then::Set(key.clone()));
     }
 

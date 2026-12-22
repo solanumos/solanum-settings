@@ -96,6 +96,14 @@ impl Held {
         .unwrap_or_default()
     }
 
+    pub fn help(&self, key: &Key) -> String {
+        match key {
+            Key::Row(name) => self.row(name).map(|row| t(&row.help, &[])),
+            _ => self.item(key).map(|item| item.detail),
+        }
+        .unwrap_or_default()
+    }
+
     pub fn value(&self, key: &Key) -> Option<String> {
         match key {
             Key::Row(name) => self.values.get(name)?.clone().ok(),

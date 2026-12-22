@@ -9,7 +9,9 @@ use solanum_common::words::t;
 
 use super::field::{Field, control};
 use super::list::Sight;
-use super::text::{GUTTER, bold, choice, columns, cut, dim, inset, slab, tag, told, wide, wrap};
+use super::text::{
+    GUTTER, bold, choice, columns, cut, dim, inset, plain, slab, tag, told, wide, wrap,
+};
 
 const ANSWER: usize = 24;
 
@@ -47,6 +49,7 @@ pub struct Dialog {
     title: String,
     text: String,
     columns: bool,
+    help: String,
     pub body: Body,
 }
 
@@ -321,6 +324,7 @@ impl Dialog {
             title: title.to_string(),
             text: text.to_string(),
             columns: false,
+            help: String::new(),
             body: Body::Menu(Menu::new(items)),
         }
     }
@@ -328,6 +332,13 @@ impl Dialog {
     pub fn in_columns(self) -> Dialog {
         Dialog {
             columns: true,
+            ..self
+        }
+    }
+
+    pub fn helped(self, help: &str) -> Dialog {
+        Dialog {
+            help: plain(help),
             ..self
         }
     }
@@ -362,6 +373,7 @@ impl Dialog {
             title: title.to_string(),
             text: text.to_string(),
             columns: false,
+            help: String::new(),
             body: Body::Field(Box::new(Entered {
                 question: question.clone(),
                 field: Field::new(first),
@@ -413,6 +425,8 @@ impl Dialog {
         let title = wrap(&self.title, room).into_iter();
         let title = title.map(|line| inset(Line::from(bold(line))));
         let mut lines: Vec<Line> = title.collect();
+        let help = wrap(&self.help, room).into_iter();
+        lines.extend(help.map(|line| inset(Line::from(dim(line)))));
         lines.push(Line::default());
         let text = match self.columns {
             true => columns(&self.text, room),
