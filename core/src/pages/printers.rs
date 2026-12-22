@@ -49,6 +49,10 @@ pub const LISTS: &[Live] = &[
 
 static FOUND: Mutex<Option<(Instant, Vec<Found>)>> = Mutex::new(None);
 
+fn titled(name: &str) -> String {
+    name.replace('_', " ")
+}
+
 fn printer(printer: &Printer) -> Item {
     let options = cups::options(&printer.name);
     let label = options.get("printer-info").filter(|info| !info.is_empty());
@@ -157,7 +161,7 @@ fn near() -> Result<Vec<Item>, String> {
 fn found_item(found: &Found) -> Item {
     let place = cups::near(&found.address).map(str::to_string);
     let place = place.unwrap_or_else(|| t("On this computer, by USB", &[]));
-    let item = Item::new(&found.queue, &found.name).detail(&place);
+    let item = Item::new(&found.queue, &titled(&found.name)).detail(&place);
     item.does(Action::new("add", &t("Add", &[])))
 }
 
