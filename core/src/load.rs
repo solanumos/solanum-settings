@@ -107,6 +107,13 @@ impl<'a> Part<'a> {
         }
     }
 
+    pub fn page(&self) -> &'a str {
+        match self {
+            Part::Row(row) => &row.page,
+            Part::List(list) => &list.page,
+        }
+    }
+
     pub fn terminal(&self) -> bool {
         matches!(self, Part::Row(row) if row.terminal)
     }
@@ -186,6 +193,12 @@ impl Settings {
                 }
             }
         }
+    }
+
+    pub fn only(mut self, page: &str) -> Settings {
+        self.rows.retain(|row| row.page == page);
+        self.lists.retain(|list| list.page == page);
+        self
     }
 
     pub fn here(mut self) -> Settings {

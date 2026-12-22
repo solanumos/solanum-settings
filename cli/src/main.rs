@@ -132,6 +132,18 @@ fn service(args: &[&str]) -> Option<ExitCode> {
     Some(ended(done))
 }
 
+fn wanted(args: &[&str], all: Settings) -> Settings {
+    let there = |page: &str, word: &str| {
+        let part = all.named(page, word);
+        part.is_some_and(|part| part.page() == page)
+    };
+    match args {
+        ["open", page] => all.only(page),
+        ["open", page, word] if there(page, word) => all.only(page),
+        _ => all,
+    }
+}
+
 fn main() -> ExitCode {
     log::start("solanum-settings");
     words::start("settings");
@@ -144,7 +156,7 @@ fn main() -> ExitCode {
     if let Some(code) = started {
         return code;
     }
-    let all = settings_core::load().here();
+    let all = wanted(&args, settings_core::load()).here();
     let rows = &all.rows;
     let found = |name| find(rows, name);
     let done = match args.as_slice() {
