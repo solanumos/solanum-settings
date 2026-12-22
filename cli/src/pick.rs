@@ -11,14 +11,19 @@ use crate::{WINDOW, next, open};
 
 const PICK: &str = "/usr/lib/solanum/pick";
 const WIDTH: usize = 60;
+const LONGEST: usize = 30;
 const QUICK: Duration = Duration::from_millis(40);
 const PATIENCE: u64 = 60 * 60;
 
 fn line(row: &Row, value: Option<&str>) -> String {
     let value = match (row.kind, value) {
-        (Kind::Button, _) => "›".to_string(),
+        (Kind::Button | Kind::Arrange, _) => "›".to_string(),
         (_, Some(value)) => row.shown(value),
         (_, None) => String::new(),
+    };
+    let value = match value.chars().count() > LONGEST {
+        true => value.chars().take(LONGEST - 1).chain(['…']).collect(),
+        false => value,
     };
     let room = WIDTH.saturating_sub(value.chars().count() + 2);
     let label: String = row.label.chars().take(room).collect();
