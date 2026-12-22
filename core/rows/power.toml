@@ -3,7 +3,7 @@ name = "power.profile"
 page = "power"
 section = "Power"
 label = "Power profile"
-help = "Save the battery, balance, or give everything to speed"
+help = "Longer on battery, faster, or in between"
 keywords = ["performance", "power saver", "battery", "balanced"]
 kind = "choice"
 slow = true
@@ -90,7 +90,7 @@ name = "power.batteries"
 page = "power"
 section = "Charge"
 label = "Batteries"
-help = "Each one's charge; a checked bar is while it was charging"
+help = "A checked bar is while it was charging"
 keywords = ["charge", "health", "graph", "cycles", "level"]
 hide = true
 every = 30
@@ -122,7 +122,7 @@ name = "power.limit"
 page = "power"
 section = "Battery"
 label = "Charge limit"
-help = "Charging stops here; a battery that isn't kept full lasts for more years"
+help = "Charging stops here. A battery that isn't kept full lasts for more years"
 keywords = ["threshold", "stop charging", "80%", "health"]
 kind = "slider"
 min = 50
@@ -142,7 +142,7 @@ name = "power.saver-at"
 page = "power"
 section = "Battery"
 label = "Power saver below"
-help = "Changes to power saver when the battery gets there, and back on the charger"
+help = "Until the charger is back"
 keywords = ["low", "automatic"]
 kind = "choice"
 conf = "settings/power.conf"
@@ -221,7 +221,7 @@ name = "power.sleep"
 page = "power"
 section = "Sleep"
 label = "Sleep after"
-help = "Minutes without use, and 0 never sleeps; the same setting as in Lock screen and idle"
+help = "Without use, as in Lock screen and idle. 0 never sleeps"
 keywords = ["suspend", "idle", "away"]
 kind = "slider"
 min = 0
@@ -237,7 +237,7 @@ name = "power.battery-sleep"
 page = "power"
 section = "Sleep"
 label = "Sleep on battery after"
-help = "Minutes without use while the charger is out, when shorter times on battery are on"
+help = "Without use while the charger is out, once shorter times on battery are on in Lock screen and idle"
 keywords = ["suspend", "idle", "away"]
 kind = "slider"
 min = 0
@@ -248,28 +248,6 @@ conf = "idle/idle.conf"
 key = "battery-sleep"
 reload = ["idle"]
 needs = ["/sys/class/power_supply/BAT*"]
-
-[[row]]
-name = "power.sleep-now"
-page = "power"
-section = "Sleep"
-label = "Sleep now"
-help = "Everything stays open, and it wakes in a moment"
-keywords = ["suspend"]
-kind = "button"
-press = "Sleep"
-run = ["systemctl", "suspend"]
-
-[[row]]
-name = "power.hibernate"
-page = "power"
-section = "Sleep"
-label = "Hibernate now"
-help = "Everything is kept on the disk, and it uses no power"
-keywords = ["suspend to disk"]
-kind = "button"
-press = "Hibernate"
-own = true
 
 [[row]]
 name = "power.lid"
@@ -283,15 +261,15 @@ own = true
 
 [[row.choice]]
 value = "sleep"
-label = "Sleeps"
+label = "Sleep"
 
 [[row.choice]]
 value = "lock"
-label = "Locks the screen"
+label = "Lock the screen"
 
 [[row.choice]]
 value = "nothing"
-label = "Does nothing"
+label = "Do nothing"
 
 [[row]]
 name = "power.key"
@@ -308,25 +286,47 @@ needs = ["/usr/lib/systemd/user/solanum-power-key.service"]
 
 [[row.choice]]
 value = "menu"
-label = "Opens the system menu"
+label = "Open the system menu"
 put = "solanum-launcher system"
 
 [[row.choice]]
 value = "sleep"
-label = "Sleeps"
+label = "Sleep"
 put = "systemctl suspend"
 
 [[row.choice]]
 value = "lock"
-label = "Locks the screen"
+label = "Lock the screen"
 put = "loginctl lock-session"
 
 [[row.choice]]
 value = "off"
-label = "Shuts down"
+label = "Shut down"
 put = "systemctl poweroff"
 
 [[row.choice]]
 value = "nothing"
-label = "Does nothing"
+label = "Do nothing"
 put = "true"
+
+[[row]]
+name = "power.sleep-now"
+page = "power"
+section = "Now"
+label = "Sleep now"
+help = "Everything stays open, and the computer wakes in a moment"
+keywords = ["suspend"]
+kind = "button"
+press = "Sleep"
+run = ["systemctl", "suspend"]
+
+[[row]]
+name = "power.hibernate"
+page = "power"
+section = "Now"
+label = "Hibernate now"
+help = "Everything is kept on the disk, and it uses no power"
+keywords = ["suspend to disk"]
+kind = "button"
+press = "Hibernate"
+own = true
