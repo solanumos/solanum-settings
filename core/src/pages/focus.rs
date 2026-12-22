@@ -22,6 +22,7 @@ const FOCUS: &str = "focus";
 const START: &str = "start";
 const STOP: &str = "stop";
 const USUAL: u64 = 25;
+const REST: u64 = 5;
 const MANY: usize = 8;
 const WEEK: i64 = 7;
 const HOUR: u32 = 60 * 60;
@@ -90,13 +91,18 @@ fn minutes() -> u64 {
     conf.number("minutes", 1..=999).unwrap_or(USUAL)
 }
 
+fn rest() -> u64 {
+    let conf = Conf::load("bar", FILE);
+    conf.number("break", 1..=99).unwrap_or(REST)
+}
+
 fn timer_item(timer: Option<&Timer>) -> Item {
     let item = Item::new("timer", &t("Now", &[]));
     let start = |label: &str| Action::new(START, &t(label, &[]));
     let stop = Action::new(STOP, &t("Stop", &[]));
     let Some(timer) = timer else {
-        let words = "%d minutes, then a 5-minute break";
-        let item = item.detail(&t(words, &[&minutes()]));
+        let words = "%d minutes, then a %d-minute break";
+        let item = item.detail(&t(words, &[&minutes(), &rest()]));
         return item.value(&t("Off", &[])).does(start("Start"));
     };
     let left = t("%d min left", &[&(timer.left + 59).div_euclid(60)]);
