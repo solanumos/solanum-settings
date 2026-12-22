@@ -49,7 +49,7 @@ fn checked(limit: &Limit, program: &str, args: &[&str]) -> Result<Output, String
     if output.ok() {
         Ok(output)
     } else {
-        Err(t("%s failed: %s", &[&program, &why(program, &output)]))
+        Err(why(program, &output))
     }
 }
 
@@ -130,7 +130,12 @@ pub fn dunst_rules() -> Result<HashMap<String, bool>, String> {
 
 pub fn dunst_rule(rule: &str) -> Result<bool, String> {
     let on = dunst_rules()?.get(rule).copied();
-    on.ok_or_else(|| t("dunst has no rule %s", &[&rule]))
+    on.ok_or_else(|| {
+        t(
+            "It isn't set up in this session yet. Log out and in again",
+            &[],
+        )
+    })
 }
 
 pub fn set_dunst_rule(rule: &str, on: bool) -> Result<(), String> {
