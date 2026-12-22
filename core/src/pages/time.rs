@@ -11,7 +11,8 @@ pub const ROWS: &[Own] = &[
         here: || true,
         get: || {
             let conf = Conf::load("desktop", FILE);
-            Ok(conf.text(KEY).unwrap_or(ZONE).to_string())
+            let place = conf.text(KEY).filter(|place| *place != ZONE);
+            Ok(place.unwrap_or_default().to_string())
         },
         set: set_place,
         choices: None,
@@ -50,9 +51,10 @@ pub const ROWS: &[Own] = &[
 ];
 
 fn set_place(place: &str) -> Result<(), String> {
+    let place = if place.is_empty() { ZONE } else { place };
     if place != ZONE && place::read(place).is_none() {
         return Err(t(
-            "Your location is zone, or a latitude and a longitude such as 36.19,44.01",
+            "Your location is a latitude and a longitude, such as 36.19,44.01",
             &[],
         ));
     }
