@@ -1,0 +1,331 @@
+use std::collections::{HashMap, HashSet};
+use std::time::Instant;
+
+use settings_core::job::{self, Key, READ, SLOW};
+use settings_core::list::Item;
+use settings_core::model::{Model, Told};
+use settings_core::row::{Choice, Row};
+use settings_core::said::Said;
+use settings_core::search;
+use settings_core::steps::Steps;
+use settings_core::whys::Whys;
+use settings_core::{NO, Part, YES, pages};
+use solanum_common::events::Event;
+use solanum_common::status::Status;
+use solanum_common::words::t;
+
+pub type Items = Result<Vec<Item>, String>;
+
+pub struct Run {
+    pub steps: Steps,
+    pub running: bool,
+    pub stopping: bool,
+    pub said: Option<(Status, String)>,
+    pub closes: Option<Instant>,
+}
+
+pub struct Held {
+    pub model: Model,
+    pub values: HashMap<String, Result<String, String>>,
+    choices: HashMap<String, Vec<Choice>>,
+    pub items: HashMap<String, Items>,
+    pub inside: HashMap<(String, String), Items>,
+    pub open: HashSet<(String, String)>,
+    pub said: HashMap<Key, Said>,
+    pub whys: Whys,
+    pub runs: HashMap<Key, Run>,
+    pending: HashMap<Key, Instant>,
+    read: HashSet<&'static str>,
+}
+
+impl Held {
+    pub fn new(model: Model) -> Held {
+        Held {
+            model,
+            values: HashMap::new(),
+            choices: HashMap::new(),
+            items: HashMap::new(),
+            inside: HashMap::new(),
+            open: HashSet::new(),
+            said: HashMap::new(),
+            whys: Whys::default(),
+            runs: HashMap::new(),
+            pending: HashMap::new(),
+            read: HashSet::new(),
+        }
+    }
+
+    pub fn row(&self, name: &str) -> Option<&Row> {
+        let rows = &self.model.settings().rows;
+        rows.iter().find(|row| row.name == name)
+    }
+
+    pub fn item(&self, key: &Key) -> Option<Item> {
+        let same = |items: &Items, id: &String| {
+            let items = items.as_ref().ok()?;
+            items.iter().find(|item| item.id == *id).cloned()
+        };
+        match key {
+            Key::Row(_) => None,
+            Key::Item(list, id) if id.is_empty() => Some(self.model.list(list)?.head()),
+            Key::Item(list, id) => {
+                let open = self.open.contains(&(list.clone(), id.clone()));
+                Some(same(self.items.get(list)?, id)?.dressed(open))
+            }
+            Key::Inside(list, item, id) => {
+                same(self.inside.get(&(list.clone(), item.clone()))?, id)
+            }
+        }
+    }
+
+    pub fn page(&self, key: &Key) -> String {
+        match key {
+            Key::Row(name) => self.row(name).map(|row| row.page.clone()),
+            Key::Item(list, _) | Key::Inside(list, ..) => {
+                self.model.list(list).map(|list| list.page.clone())
+            }
+        }
+        .unwrap_or_default()
+    }
+
+    pub fn label(&self, key: &Key) -> String {
+        match key {
+            Key::Row(name) => self.row(name).map(|row| t(&row.label, &[])),
+            _ => self.item(key).map(|item| item.label),
+        }
+        .unwrap_or_default()
+    }
+
+    pub fn value(&self, key: &Key) -> Option<String> {
+        match key {
+            Key::Row(name) => self.values.get(name)?.clone().ok(),
+            _ => self.item(key).map(|item| item.value),
+        }
+    }
+
+    pub fn options(&self, key: &Key) -> Vec<(String, String)> {
+        if let Key::Row(name) = key {
+            let live = self.choices.get(name);
+            let own = self.row(name).map(|row| &row.choices);
+            let choices = live.or(own).into_iter().flatten();
+            let pair = |choice: &Choice| (choice.value.clone(), t(&choice.label, &[]));
+            return choices.map(pair).collect();
+        }
+        let control = self.item(key).and_then(|item| item.control);
+        control.map_or(Vec::new(), |control| control.choices)
+    }
+
+    pub fn hold(&mut self, key: &Key, value: &str) {
+        let items = match key {
+            Key::Row(name) => {
+                self.values.insert(name.clone(), Ok(value.to_string()));
+                return;
+            }
+            Key::Item(list, _) => self.items.get_mut(list),
+            Key::Inside(list, item, _) => self.inside.get_mut(&(list.clone(), item.clone())),
+        };
+        let (Key::Item(_, id) | Key::Inside(_, _, id)) = key else {
+            return;
+        };
+        let items = items.into_iter().flatten().flatten();
+        for item in items.filter(|item| item.id == *id) {
+            item.value = value.to_string();
+        }
+    }
+
+    pub fn flipped(&self, key: &Key) -> Option<&'static str> {
+        let value = self.value(key)?;
+        Some(if value == YES { NO } else { YES })
+    }
+
+    pub fn told(&mut self, told: Told, keeps: Option<&Key>) {
+        match told {
+            Told::Options(name, choices) => {
+                self.choices.insert(name, choices);
+            }
+            Told::Value(name, value) => {
+                let key = Key::Row(name.clone());
+                if !self.model.busy(&key) && keeps != Some(&key) {
+                    self.whys.told(&name, value.as_ref().err());
+                    self.values.insert(name, value);
+                }
+            }
+            Told::Items(name, items) => {
+                self.whys.told(&name, items.as_ref().err());
+                self.fresh(&name, &items);
+                self.items.insert(name, items);
+            }
+            Told::Inside(list, item, items) => {
+                let place = (list, item);
+                if self.open.contains(&place) {
+                    self.inside.insert(place, items);
+                }
+            }
+            Told::Said(key, event) => self.heard(key, &event),
+            Told::Done(key, done) => self.done(key, &done),
+            Told::Asked(..) | Told::Shown(_) => {}
+        }
+    }
+
+    fn fresh(&mut self, name: &str, items: &Items) {
+        let Ok(items) = items else {
+            return;
+        };
+        let there = |id: &String| {
+            let mut opens = items.iter().filter(|item| item.opens());
+            opens.any(|item| item.id == *id)
+        };
+        let open = self.open.iter();
+        let shut = open.filter(|(list, id)| list == name && !there(id));
+        for (list, id) in shut.cloned().collect::<Vec<_>>() {
+            self.turn(&list, &id, false);
+        }
+    }
+
+    fn heard(&mut self, key: Key, event: &Event) {
+        self.pending.remove(&key);
+        match self.runs.get_mut(&key) {
+            Some(run) => run.steps.hear(event),
+            None => {
+                let said = self.said.entry(key).or_default();
+                said.wait(&job::doing(event));
+            }
+        }
+    }
+
+    fn done(&mut self, key: Key, done: &Result<(), String>) {
+        self.pending.remove(&key);
+        let valued = match &key {
+            Key::Row(name) => self.row(name).is_some_and(Row::valued),
+            _ => false,
+        };
+        if let Some(run) = self.runs.get_mut(&key) {
+            run.running = false;
+            run.steps.end(done);
+            run.said = Some(run.steps.outcome(done));
+            run.closes = (valued && done.is_ok()).then(|| Instant::now() + READ);
+            return;
+        }
+        let why = done.as_ref().err().map_or("", String::as_str);
+        self.said.entry(key).or_default().end(why);
+    }
+
+    pub fn starts(&mut self, key: &Key, steps: bool) {
+        if !steps {
+            self.pending.insert(key.clone(), Instant::now() + SLOW);
+            return;
+        }
+        let run = Run {
+            steps: Steps::default(),
+            running: true,
+            stopping: false,
+            said: None,
+            closes: None,
+        };
+        self.runs.insert(key.clone(), run);
+    }
+
+    pub fn turn(&mut self, list: &str, id: &str, open: bool) {
+        let place = (list.to_string(), id.to_string());
+        self.inside.remove(&place);
+        if open {
+            self.open.insert(place);
+            self.model.enter(list, id);
+        } else {
+            self.open.remove(&place);
+            self.model.leave(list, id);
+        }
+    }
+
+    pub fn close(&mut self, key: &Key) -> bool {
+        let over = self.runs.get(key).is_some_and(|run| !run.running);
+        if over {
+            self.runs.remove(key);
+        }
+        over
+    }
+
+    pub fn halt(&mut self, key: &Key) {
+        self.model.stop(key);
+        if let Some(run) = self.runs.get_mut(key) {
+            run.stopping = true;
+        }
+    }
+
+    pub fn running(&self) -> Vec<Key> {
+        let running = self.runs.iter().filter(|(_, run)| run.running);
+        running.map(|(key, _)| key.clone()).collect()
+    }
+
+    pub fn calm(&mut self, page: &str) {
+        let model = self.model.clone();
+        let on = |name: &str| {
+            let list = model.list(name).map(|list| list.page.as_str());
+            list == Some(page)
+        };
+        let rows = &model.settings().rows;
+        self.said.retain(|key, _| {
+            let here = match key {
+                Key::Row(name) => rows.iter().any(|row| row.name == *name && row.page == page),
+                Key::Item(list, _) | Key::Inside(list, ..) => on(list),
+            };
+            here || model.busy(key)
+        });
+        let open = self.open.iter();
+        let shut = open.filter(|(list, _)| !on(list));
+        for (list, id) in shut.cloned().collect::<Vec<_>>() {
+            self.turn(&list, &id, false);
+        }
+    }
+
+    pub fn search(&mut self, typed: &str) {
+        for page in pages::all() {
+            if typed.is_empty() || self.read.contains(page.id) {
+                continue;
+            }
+            let parts = self.model.settings().parts(page.id);
+            let words = search::words(&parts);
+            if !parts.is_empty() && search::finds(typed, &t(page.label, &[]), &words) {
+                self.model.read(page.id);
+                self.read.insert(page.id);
+            }
+        }
+    }
+
+    pub fn opened(&mut self, page: &'static str) {
+        self.read.insert(page);
+        self.model.opened(page);
+    }
+
+    pub fn tick(&mut self) {
+        let now = Instant::now();
+        let slow = self.pending.iter().filter(|(_, at)| **at <= now);
+        for key in slow.map(|(key, _)| key.clone()).collect::<Vec<_>>() {
+            self.pending.remove(&key);
+            if self.model.busy(&key) {
+                let said = self.said.entry(key).or_default();
+                said.wait(&t("Working", &[]));
+            }
+        }
+        let kept = |run: &Run| run.closes.is_none_or(|at| at > now);
+        self.runs.retain(|_, run| kept(run));
+    }
+
+    pub fn next(&self) -> Option<Instant> {
+        let closes = self.runs.values().filter_map(|run| run.closes);
+        closes.chain(self.pending.values().copied()).min()
+    }
+
+    pub fn shows(&self, part: &Part) -> bool {
+        match part {
+            Part::Row(row) => {
+                let value = |name: &str| self.values.get(name)?.clone().ok();
+                !row.terminal && row.fitting(value)
+            }
+            Part::List(list) => match self.items.get(&list.name) {
+                Some(items) => list.heads(items),
+                None => !list.titled(),
+            },
+        }
+    }
+}
