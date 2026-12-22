@@ -204,6 +204,10 @@ live = ["exec systemctl --user restart solanum-wellbeing.service solanum-quiet.s
 needs = ["/usr/bin/solanum-wellbeing"]
 when = ["focus.bedtime=yes"]
 
+[row.same]
+row = "focus.bedtime-from"
+means = "It starts and ends at the same time, so bedtime never comes"
+
 [[row]]
 name = "focus.bedtime-quiet"
 page = "focus"

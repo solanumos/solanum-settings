@@ -203,6 +203,12 @@ impl Entry {
             entry.hints = keys::said(keys::hints(Kind::Note));
         }
         entry.says(held, &key, why);
+        let value = |name: &str| held.values.get(name)?.clone().ok();
+        let means = row.clashes(value).filter(|_| entry.status.is_none());
+        if let Some(means) = means {
+            entry.status = Some(Status::Warn);
+            entry.under.insert(0, means);
+        }
         entry
     }
 

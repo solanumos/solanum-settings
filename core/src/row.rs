@@ -50,6 +50,13 @@ pub struct Tip {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Same {
+    pub row: String,
+    pub means: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Row {
     pub name: String,
     pub page: String,
@@ -117,6 +124,7 @@ pub struct Row {
     pub events: bool,
     pub tip: Option<Tip>,
     pub warn: Option<String>,
+    pub same: Option<Same>,
     #[serde(skip)]
     pub from: String,
 }

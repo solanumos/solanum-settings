@@ -1,5 +1,7 @@
+use solanum_common::words::t;
+
 use crate::devices::KINDS;
-use crate::row::{Choice, Keep, Kind, Row, Tip};
+use crate::row::{Choice, Keep, Kind, Row, Same, Tip};
 use crate::{own, pages};
 
 pub fn named(text: &str) -> bool {
@@ -213,6 +215,10 @@ impl Row {
         if self.tip.as_ref().is_some_and(|tip| !said(tip)) {
             return Err("a tip has a label and help, one line each".to_string());
         }
+        let told = |same: &Same| named(&same.row) && one_line(&same.means);
+        if self.same.as_ref().is_some_and(|same| !told(same)) {
+            return Err("same names another row, and what it means in one line".to_string());
+        }
         if self.terminal && !self.valued() {
             return Err("a row for the terminal alone has a value".to_string());
         }
@@ -223,6 +229,12 @@ impl Row {
             return Err("only a button has a word to press".to_string());
         }
         Ok(())
+    }
+
+    pub fn clashes(&self, value: impl Fn(&str) -> Option<String>) -> Option<String> {
+        let same = self.same.as_ref()?;
+        let alike = value(&self.name)? == value(&same.row)?;
+        alike.then(|| t(&same.means, &[]))
     }
 
     pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {

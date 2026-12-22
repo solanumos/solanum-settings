@@ -77,6 +77,10 @@ key = "to"
 live = ["exec systemctl --user restart solanum-quiet.service"]
 when = ["notifications.hours=yes"]
 
+[row.same]
+row = "notifications.from"
+means = "It starts and ends at the same time, so it never comes on"
+
 [[row]]
 name = "notifications.place"
 page = "notifications"
