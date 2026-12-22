@@ -6,6 +6,7 @@ pub mod arrange;
 mod audio;
 pub mod battery;
 pub mod bedtime;
+pub mod browse;
 mod buses;
 pub mod carry;
 mod check;
