@@ -6,7 +6,7 @@ use solanum_common::status::Status;
 
 use super::entry::{Entry, Line, Spot, drawn};
 use super::text::{
-    GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, told, told_as, wide, wrap,
+    GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, plain, told, told_as, wide, wrap,
 };
 
 const LEAST: usize = 10;
@@ -137,7 +137,7 @@ fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
         lines.extend(told(line, across));
     }
     for line in &entry.notes {
-        let notes = wrap(line, across).into_iter();
+        let notes = wrap(&plain(line), across).into_iter();
         lines.extend(notes.map(|line| Drawn::from(dim(line))));
     }
     if !entry.graph.is_empty() {

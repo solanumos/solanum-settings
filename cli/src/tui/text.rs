@@ -8,6 +8,7 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 pub const GUTTER: usize = 2;
+const CODE: &str = "\u{2060}";
 const PLAIN: [(&str, &str); 9] = [
     ("…", "."),
     ("‹", "<"),
@@ -103,17 +104,42 @@ pub fn wrap(text: &str, room: usize) -> Vec<String> {
     lines
 }
 
+pub fn plain(text: &str) -> String {
+    match text.matches('`').count() >= 2 {
+        true => text.replace('`', ""),
+        false => text.to_string(),
+    }
+}
+
 pub fn told(text: &str, room: usize) -> Vec<Line<'static>> {
-    wrap(text, room).into_iter().map(Line::from).collect()
+    few(text, room, usize::MAX)
 }
 
 pub fn few(text: &str, room: usize, most: usize) -> Vec<Line<'static>> {
-    let mut lines = wrap(text, room);
+    let text = match text.matches('`').count() >= 2 {
+        true => text.replace('`', CODE),
+        false => text.to_string(),
+    };
+    let mut lines = wrap(&text, room);
     if lines.len() > most {
         let rest = lines.split_off(most.saturating_sub(1)).join(" ");
         lines.push(cut(&rest, room));
     }
-    lines.into_iter().map(Line::from).collect()
+    let mut code = false;
+    lines
+        .into_iter()
+        .map(|line| {
+            let parts = line.split(CODE).enumerate();
+            let spans = parts.map(|(at, part)| {
+                code ^= at > 0;
+                match code {
+                    true => bold(part),
+                    false => Span::raw(part.to_string()),
+                }
+            });
+            Line::from(spans.collect::<Vec<_>>())
+        })
+        .collect()
 }
 
 pub fn slab(text: &str, room: usize) -> Vec<Line<'static>> {
