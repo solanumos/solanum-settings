@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use solanum_common::look::Mark;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, glib};
+use solanum_common::look::{self, Mark};
 use solanum_common::status::Status;
 
 const SHOWN: Duration = Duration::from_secs(12);
@@ -44,7 +44,7 @@ impl Notice {
     pub fn say(&self, label: &str, why: &str) {
         self.hide();
         let text = format!("{label}: {why}");
-        self.words.set_text(&text);
+        look::put(&self.words, &text);
         self.root.set_visible(true);
         self.root
             .announce(&text, gtk::AccessibleAnnouncementPriority::High);
