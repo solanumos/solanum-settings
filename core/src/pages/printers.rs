@@ -178,7 +178,7 @@ fn act_on_found(call: &Call) -> Result<(), String> {
 fn size(bytes: u64) -> String {
     match bytes {
         _ if bytes >= KB * KB => format!("{:.1} MB", bytes as f64 / (KB * KB) as f64),
-        _ if bytes >= KB => format!("{} KB", bytes / KB),
+        _ if bytes >= KB => format!("{} kB", bytes / KB),
         _ => format!("{bytes} B"),
     }
 }

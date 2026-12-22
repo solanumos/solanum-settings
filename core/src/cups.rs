@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
+use crate::clock;
 use crate::here::on_path;
 use crate::outside::why;
 use crate::root;
@@ -80,6 +81,14 @@ fn printer(line: &str) -> Option<(String, State)> {
     Some((name.to_string(), state))
 }
 
+fn when(words: &[&str]) -> String {
+    let told = match words {
+        [_, month, day, hour, _] => clock::told(month, day, hour),
+        _ => None,
+    };
+    told.unwrap_or_else(|| words.join(" "))
+}
+
 fn job(line: &str) -> Option<Job> {
     let mut words = line.split_whitespace();
     let (id, owner, bytes) = (words.next()?, words.next()?, words.next()?);
@@ -89,7 +98,7 @@ fn job(line: &str) -> Option<Job> {
         id: id.to_string(),
         owner: owner.to_string(),
         bytes: bytes.parse().ok()?,
-        when: words.collect::<Vec<_>>().join(" "),
+        when: when(&words.collect::<Vec<_>>()),
     })
 }
 

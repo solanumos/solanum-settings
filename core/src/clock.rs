@@ -93,6 +93,13 @@ pub fn day(at: i64) -> String {
     )
 }
 
+pub fn told(month: &str, day: &str, hour: &str) -> Option<String> {
+    let month = MONTHS.iter().find(|name| name.starts_with(month))?;
+    let (hour, _) = hour.rsplit_once(':')?;
+    let day = format!("{day} {}", t(month, &[]));
+    Some(t("%s at %s", &[&day, &hour]))
+}
+
 pub fn when(at: i64) -> String {
     let parts = local(at);
     let day = format!("{} {}", parts.tm_mday, month(&parts));
