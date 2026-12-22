@@ -53,7 +53,7 @@ impl Shown {
         let keywords: Vec<&str> = row.keywords.iter().map(String::as_str).collect();
         let whose = match row.whose {
             Whose::Yours => String::new(),
-            Whose::Computer => t("Everyone", &[]),
+            Whose::Computer => t("All users", &[]),
         };
         let widget = widget(row);
         match row.kind {
