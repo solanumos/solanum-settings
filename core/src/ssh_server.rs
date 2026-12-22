@@ -8,9 +8,9 @@ use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::people::{PASSWD, Person, people_in};
+use crate::people::{PASSWD, Person, SHADOW, able_in, logins_in};
 use crate::values::{NO, YES};
-use crate::{accounts, firewall, outside};
+use crate::{accounts, clock, firewall, outside};
 
 pub mod keys;
 pub mod rules;
@@ -41,6 +41,7 @@ const USUAL: &str = "22/tcp";
 const MODE: u32 = 0o644;
 const MOST: u64 = 1 << 20;
 const PATIENCE: u64 = 60;
+const DAY: i64 = 24 * 60 * 60;
 
 pub type Said<'a> = &'a dyn Fn(&str, &[&str]) -> Result<String, String>;
 
@@ -133,14 +134,21 @@ impl Server<'_> {
     }
 
     fn who(&self) -> Result<Vec<Person>, String> {
-        let people = fs::read_text(&self.at(PASSWD), MOST)
-            .map_err(|error| t("%s couldn't be read: %s", &[&PASSWD, &error]))?;
+        let read = |file: &str| {
+            fs::read_text(&self.at(file), MOST)
+                .map_err(|error| t("%s couldn't be read: %s", &[&file, &error]))
+        };
+        let able = able_in(&read(SHADOW)?, clock::now() / DAY);
+        let counts = |person: &Person| {
+            person.login != ROOT && (person.is_someone() || able.contains(&person.login))
+        };
+        let people = logins_in(&read(PASSWD)?).into_iter().filter(counts);
         let root = Person {
             login: ROOT.to_string(),
             home: PathBuf::from("/root"),
             ..Person::default()
         };
-        Ok(people_in(&people).into_iter().chain([root]).collect())
+        Ok(people.chain([root]).collect())
     }
 
     pub fn everyone(&self, over: &[&str]) -> Result<Everyone, String> {

@@ -22,7 +22,7 @@ pub const DELETE: &str = "delete";
 pub const ON: &str = "yes|no";
 pub const PASSWD: &str = "/etc/passwd";
 const GROUP: &str = "/etc/group";
-const SHADOW: &str = "/etc/shadow";
+pub const SHADOW: &str = "/etc/shadow";
 const HOMES: &str = "/home";
 const SESSIONS: &str = "/run/user";
 const PRINTS: &str = "/var/lib/fprint";
@@ -65,6 +65,10 @@ pub struct Computer<'a> {
 }
 
 impl Person {
+    pub fn is_someone(&self) -> bool {
+        (FIRST..ENDS).contains(&self.id)
+    }
+
     pub fn label(&self) -> &str {
         match self.name.as_str() {
             "" => &self.login,
@@ -73,7 +77,7 @@ impl Person {
     }
 }
 
-pub fn people_in(passwd: &str) -> Vec<Person> {
+pub fn logins_in(passwd: &str) -> Vec<Person> {
     let person = |line: &str| {
         let fields: Vec<&str> = line.split(':').collect();
         let [login, _, id, group, words, home, shell] = fields[..] else {
@@ -81,8 +85,7 @@ pub fn people_in(passwd: &str) -> Vec<Person> {
         };
         let id: u32 = id.parse().ok()?;
         let shell = shell.rsplit('/').next().unwrap_or(shell);
-        let person = (FIRST..ENDS).contains(&id) && !SHUT.contains(&shell);
-        person.then(|| Person {
+        (!SHUT.contains(&shell)).then(|| Person {
             login: login.to_string(),
             name: account::name_in(words),
             id,
@@ -91,6 +94,11 @@ pub fn people_in(passwd: &str) -> Vec<Person> {
         })
     };
     passwd.lines().filter_map(person).collect()
+}
+
+pub fn people_in(passwd: &str) -> Vec<Person> {
+    let logins = logins_in(passwd).into_iter();
+    logins.filter(Person::is_someone).collect()
 }
 
 pub fn admins_in(group: &str, people: &[Person]) -> Vec<String> {
