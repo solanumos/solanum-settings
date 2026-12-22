@@ -2,8 +2,8 @@
 name = "wallpaper.shows"
 page = "wallpaper"
 section = "Wallpaper"
-label = "The wallpaper is"
-help = "What's behind your windows, on every screen that has no picture of its own"
+label = "The wallpaper shows"
+help = "On every screen that has no picture of its own"
 keywords = ["background", "desktop", "picture", "colour", "gradient", "live"]
 kind = "choice"
 own = true
@@ -176,7 +176,7 @@ name = "wallpaper.fit"
 page = "wallpaper"
 section = "Pictures"
 label = "How a picture fits"
-help = "Fill crops what's too much, fit shows all of it, and tile repeats it at its own size"
+help = "Filling the screen crops what's too much, and fitting inside it shows all of the picture"
 keywords = ["scale", "stretch", "centre", "crop"]
 kind = "choice"
 conf = "wallpaper/wallpaper.conf"
@@ -185,32 +185,32 @@ live = ["exec solanum-background show"]
 
 [[row.choice]]
 value = "fill"
-label = "Fills the screen"
+label = "Fill the screen"
 
 [[row.choice]]
 value = "fit"
-label = "Fits inside it"
+label = "Fit inside it"
 
 [[row.choice]]
 value = "stretch"
-label = "Is stretched to it"
+label = "Stretch to it"
 
 [[row.choice]]
 value = "centre"
-label = "Sits in the middle"
+label = "In the middle"
 
 [[row.choice]]
 value = "tile"
-label = "Is repeated"
+label = "Repeat it"
 
 [[list]]
 name = "wallpaper.pictures"
 page = "wallpaper"
 section = "Pictures"
 label = "Pictures"
-help = "The theme's and yours; a picture you add is copied into your own folder"
+help = "The theme's and yours. One you add is copied into your own folder"
 keywords = ["background", "photo", "image", "add", "remove"]
-empty = "None: add some of yours"
+empty = "None for this theme yet. Add one of yours, and it shows at once"
 own = true
 
 [[list.action]]
@@ -233,7 +233,7 @@ name = "wallpaper.screens"
 page = "wallpaper"
 section = "Pictures"
 label = "A picture for one screen"
-help = "With more than one screen, More on a picture shows it on the one you choose"
+help = "More on a picture above puts it on one screen"
 keywords = ["monitor", "screen", "each"]
 hide = true
 own = true
@@ -345,9 +345,9 @@ name = "wallpaper.videos"
 page = "wallpaper"
 section = "Moving"
 label = "Videos"
-help = "Played over and over without sound, from your Videos folder and ~/.config/solanum/backgrounds"
+help = "From your Videos folder and `~/.config/solanum/backgrounds`, over and over without sound"
 keywords = ["video", "movie", "animated", "mp4"]
-empty = "None found"
+empty = "None in your Videos folder or `~/.config/solanum/backgrounds`"
 own = true
 
 [[list.action]]
