@@ -28,6 +28,10 @@ const MONTHS: [&str; 12] = [
     "December",
 ];
 
+unsafe extern "C" {
+    safe fn tzset();
+}
+
 pub fn now() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |since| {
@@ -38,6 +42,7 @@ pub fn now() -> i64 {
 pub fn local(at: i64) -> libc::tm {
     let time: libc::time_t = at;
     let mut parts: libc::tm = unsafe { std::mem::zeroed() };
+    tzset();
     unsafe { libc::localtime_r(&time, &mut parts) };
     parts
 }
