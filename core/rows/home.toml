@@ -1,8 +1,9 @@
 [[list]]
 name = "home.tips"
 page = "home"
+section = "Worth a look"
 label = "Worth a look"
-help = "Settings that are off here, and may be better on"
+help = "Off here, and maybe better on"
 keywords = ["tips", "suggestions"]
 hide = true
 own = true
@@ -10,8 +11,9 @@ own = true
 [[list]]
 name = "home.pages"
 page = "home"
-label = "The pages you open most"
-help = "Only this computer keeps count"
+section = "Most opened"
+label = "Most opened"
+help = "The pages you open most, counted on this computer and nowhere else"
 keywords = ["recent", "most used"]
 hide = true
 own = true
@@ -19,6 +21,7 @@ own = true
 [[list]]
 name = "home.computer"
 page = "home"
+section = "This computer"
 label = "This computer"
 help = "What it is and what's in it"
 keywords = ["version", "model", "processor", "memory", "disk", "specs", "hardware"]
