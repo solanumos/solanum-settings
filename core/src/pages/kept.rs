@@ -86,7 +86,7 @@ fn read() -> Result<Vec<Item>, String> {
         let mut item = kept(
             clean::JOURNAL,
             "The system's logs",
-            "Forgetting takes the ones from more than 14 days ago; the newer stay, for when something goes wrong",
+            "The last 14 days stay, for when something goes wrong",
             "Forget the logs from more than 14 days ago?",
             clean::journal_size(),
         );

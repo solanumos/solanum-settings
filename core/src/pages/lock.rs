@@ -57,11 +57,11 @@ fn warning() -> Option<Item> {
     let item = Item::new("disk", &t("This disk isn't encrypted", &[]));
     let (words, mark) = match login::who().as_str() {
         login::NOBODY => (
-            "With someone logging in by themselves, whoever has the computer would have their files as soon as it's on",
+            "Once someone logs in by themselves, whoever has the computer has their files",
             Status::NotRun,
         ),
         _ => (
-            "Someone logs in with no password, so whoever has the computer has their files as soon as it's on",
+            "Someone logs in with no password, so whoever has the computer has their files",
             Status::Warn,
         ),
     };

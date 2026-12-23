@@ -129,7 +129,7 @@ pub fn change(size: &str) -> Result<(), String> {
 pub fn sizes() -> Vec<(String, String)> {
     let words = [
         (NO, "Off"),
-        (USUAL, "Half of your memory, 4 GB at most"),
+        (USUAL, "Half, 4 GB at most"),
         ("25", "A quarter of your memory"),
         ("50", "Half of your memory"),
         ("100", "As much as your memory"),

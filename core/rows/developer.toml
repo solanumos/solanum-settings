@@ -3,7 +3,7 @@ name = "developer.keys"
 page = "developer"
 section = "SSH keys"
 label = "Your SSH keys"
-help = "For servers and sites such as GitHub. Give them the public half, and keep the private one here"
+help = "For servers and sites such as GitHub. Give them the public half, never the private one"
 keywords = ["ssh", "key", "git", "github", "public key", "id_ed25519", "agent"]
 own = true
 

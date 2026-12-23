@@ -14,7 +14,7 @@ section = "Text"
 label = "Languages to read"
 help = "For copying text from the screen. The fewer are on, the better it reads"
 keywords = ["ocr", "tesseract", "text", "recognise"]
-empty = "None installed. The package `tesseract-ocr-eng` reads English, and each language has its own"
+empty = "None installed. `tesseract-ocr-eng` reads English, and each language has its own"
 own = true
 
 [[row]]

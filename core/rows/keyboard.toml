@@ -258,11 +258,11 @@ label = "Alt and Super swapped"
 
 [[row.choice]]
 value = "ctrl-alt"
-label = "Left Ctrl and left Alt swapped"
+label = "Left Ctrl and Alt swapped"
 
 [[row.choice]]
 value = "ctrl-super"
-label = "Left Ctrl and left Super swapped"
+label = "Left Ctrl and Super swapped"
 
 [[list]]
 name = "keyboard.yours"
