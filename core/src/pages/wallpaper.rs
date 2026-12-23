@@ -22,7 +22,7 @@ const ON: &str = "on-";
 const FEW: usize = 200;
 const VIDEOS: [&str; 5] = ["mp4", "webm", "mkv", "mov", "m4v"];
 const SEED: usize = 8;
-const STYLES: [&str; 10] = [
+const STYLES: [&str; 20] = [
     "contours",
     "cubes",
     "tiles",
@@ -33,6 +33,16 @@ const STYLES: [&str; 10] = [
     "dither",
     "bauhaus",
     "burst",
+    "sky",
+    "sea",
+    "planet",
+    "orbits",
+    "aurora",
+    "city",
+    "rings",
+    "layers",
+    "sand",
+    "bloom",
 ];
 
 pub const ROWS: &[Own] = &[
