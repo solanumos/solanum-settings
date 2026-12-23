@@ -4,6 +4,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 
 use crate::dialog::{self, caption};
+use crate::find::type_at_once;
 
 pub const FEW: usize = 6;
 const WIDE: i32 = 420;
@@ -87,6 +88,7 @@ pub fn ask(
     });
     dialog::closes_on(&window, &[gdk::Key::Escape]);
     search.set_key_capture_widget(Some(&window));
+    type_at_once(&search);
     GtkWindowExt::set_focus(&window, Some(&search));
     window.present();
 }
