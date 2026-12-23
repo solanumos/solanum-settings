@@ -30,6 +30,7 @@ impl Answer {
             row.add_css_class("named");
         }
         let words = classed::<gtk::Label>(row, "label");
+        words.iter().for_each(|label| label.set_hexpand(false));
         if let Some(control) = classed::<gtk::Box>(row, "control") {
             control.set_valign(gtk::Align::Start);
         }
@@ -73,7 +74,6 @@ impl Answer {
         self.missed.take();
         self.stopping.set(false);
         self.row.set(&t("Stop", &[]));
-        self.words.iter().for_each(|label| label.set_hexpand(false));
     }
 
     pub fn hear(&self, event: &Event) -> String {

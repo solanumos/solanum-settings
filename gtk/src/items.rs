@@ -322,6 +322,7 @@ impl Listed {
         };
         if let Some((answer, first)) = first {
             self.head.describe(&first.detail);
+            self.head.mark(first.mark);
             answer.tell(first);
         } else if let Some(answer) = &self.answer {
             answer.wait(&t(&self.list.label, &[]));
