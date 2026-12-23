@@ -295,9 +295,11 @@ impl Model {
     }
 
     pub fn look(&self, page: &str) {
-        locked(&self.inner.page.shown).replace(page.to_string());
+        let before = locked(&self.inner.page.shown).replace(page.to_string());
         self.inner.page.changed.notify_all();
-        self.read(page);
+        if before.as_deref() != Some(page) {
+            self.read(page);
+        }
     }
 
     pub fn opened(&self, page: &str) {

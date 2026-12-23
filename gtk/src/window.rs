@@ -265,7 +265,10 @@ impl Window {
             }
         }
         self.fit();
-        self.model.read(sheet.id());
+        match sheet.id() == self.frame.current() {
+            true => self.model.look(sheet.id()),
+            false => self.model.read(sheet.id()),
+        }
     }
 
     fn row(self: &Rc<Self>, row: &Row, shared: bool) -> Rc<Shown> {
@@ -994,6 +997,14 @@ impl Window {
         self.window.present();
     }
 
+    fn page_up(&self, page: &str) {
+        let here = self.frame.current() == page;
+        self.frame.show(page);
+        if here {
+            self.model.read(page);
+        }
+    }
+
     pub fn go(self: &Rc<Self>, page: &str, word: Option<&str>) {
         let settings = self.model.settings();
         let part = word.and_then(|word| settings.named(page, word));
@@ -1003,13 +1014,9 @@ impl Window {
                 let key = Key::Item(list.name.clone(), String::new());
                 (key, list.page.as_str())
             }
-            None => {
-                self.frame.show(page);
-                return self.model.look(page);
-            }
+            None => return self.page_up(page),
         };
-        self.frame.show(page);
-        self.model.look(page);
+        self.page_up(page);
         self.start.over();
         if let Key::Row(name) = &key {
             self.aim.want(name);
