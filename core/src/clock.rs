@@ -1,5 +1,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use solanum_common::clock;
+pub use solanum_common::clock::when;
 use solanum_common::words::t;
 
 pub const HOUR: i32 = 60;
@@ -62,7 +64,7 @@ pub fn minutes(text: &str) -> Option<i32> {
 }
 
 pub fn shown(minute: i32) -> String {
-    format!("{:02}:{:02}", minute / HOUR, minute % HOUR)
+    clock::time(minute / HOUR, minute % HOUR)
 }
 
 pub fn inside(minute: i32, start: i32, end: i32) -> bool {
@@ -97,7 +99,7 @@ pub fn told(month: &str, day: &str, hour: &str) -> Option<String> {
     let month = MONTHS.iter().find(|name| name.starts_with(month))?;
     let (hour, _) = hour.rsplit_once(':')?;
     let day = format!("{day} {}", t(month, &[]));
-    Some(t("%s at %s", &[&day, &hour]))
+    Some(t("%s at %s", &[&day, &shown(minutes(hour)?)]))
 }
 
 pub fn lately(at: i64) -> String {
@@ -106,11 +108,4 @@ pub fn lately(at: i64) -> String {
         return when(at);
     }
     t("today at %s", &[&shown(minute(&parts))])
-}
-
-pub fn when(at: i64) -> String {
-    let parts = local(at);
-    let day = format!("{} {}", parts.tm_mday, month(&parts));
-    let hour = format!("{:02}:{:02}", parts.tm_hour, parts.tm_min);
-    t("%s at %s", &[&day, &hour])
 }
