@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::iter::successors;
 use std::time::{Duration, Instant};
 
 use solanum_common::look;
@@ -8,8 +9,8 @@ use solanum_common::look::gtk::{self, glib};
 const MANY: usize = 12;
 const SETTLING: Duration = Duration::from_millis(600);
 
-fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {
-    std::iter::successors(widget.first_child(), |child| child.next_sibling())
+pub fn children(widget: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> {
+    successors(widget.first_child(), WidgetExt::next_sibling)
 }
 
 pub fn labels(widget: &impl IsA<gtk::Widget>, act: &impl Fn(&gtk::Label)) {
@@ -61,8 +62,8 @@ pub fn type_at_once(search: &gtk::SearchEntry) {
     });
 }
 
-fn viewport(row: &look::Row) -> Option<gtk::Viewport> {
-    let view = row.ancestor(gtk::Viewport::static_type());
+fn viewport(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Viewport> {
+    let view = widget.ancestor(gtk::Viewport::static_type());
     view.and_downcast::<gtk::Viewport>()
 }
 
@@ -71,9 +72,15 @@ fn place(row: &look::Row) -> Option<(f32, f32)> {
     (row.height() > 0).then(|| (bounds.y(), bounds.height()))
 }
 
+fn part(row: &look::Row, view: &gtk::Viewport) -> gtk::Widget {
+    let inside = successors(row.focus_child(), WidgetExt::focus_child).last();
+    let inside = inside.filter(|_| row.height() > view.height());
+    inside.unwrap_or_else(|| row.clone().upcast())
+}
+
 pub fn reveal(row: &look::Row) {
     if let Some(view) = viewport(row) {
-        view.scroll_to(row, None);
+        view.scroll_to(&part(row, &view), None);
     }
 }
 
@@ -109,6 +116,39 @@ pub fn focus(row: &look::Row) {
     row.grab_focus();
     follow(true);
     reveal_soon(row);
+}
+
+fn rows(frame: &impl IsA<gtk::Widget>) -> Vec<look::Row> {
+    let sections = classed::<gtk::Box>(frame, "sections");
+    let mut found = Vec::new();
+    let pages = sections
+        .iter()
+        .flat_map(|sections| children(sections.upcast_ref()));
+    for list in pages.filter_map(|page| first::<gtk::ListBox>(&page)) {
+        let rows =
+            children(list.upcast_ref()).filter_map(|child| child.downcast::<look::Row>().ok());
+        let stops = |row: &look::Row| row.is_mapped() && row.is_sensitive() && row.is_focusable();
+        found.extend(rows.filter(stops));
+    }
+    found
+}
+
+pub fn step(frame: &impl IsA<gtk::Widget>, row: &look::Row, way: i32) {
+    let rows = rows(frame);
+    let at = rows.iter().position(|each| each == row);
+    let next = at.and_then(|at| at.checked_add_signed(way as isize));
+    if let Some(next) = next.and_then(|next| rows.get(next)) {
+        next.grab_focus();
+    }
+}
+
+pub fn below(row: &gtk::Widget, other: &gtk::Widget) -> Option<i32> {
+    let list = row.parent()?;
+    let top = |widget: &gtk::Widget| Some(widget.compute_bounds(&list)?.y());
+    let away = other
+        .is_ancestor(&list)
+        .then(|| Some(top(other)? - top(row)?))??;
+    (away != 0.0).then_some(if away > 0.0 { -1 } else { 1 })
 }
 
 pub fn view(frame: &impl IsA<gtk::Widget>) -> Option<gtk::ScrolledWindow> {

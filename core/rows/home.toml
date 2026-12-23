@@ -26,4 +26,5 @@ label = "Most opened"
 help = "The pages you open most, counted on this computer and nowhere else"
 keywords = ["recent", "most used"]
 hide = true
+look = "tiles"
 own = true

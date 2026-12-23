@@ -12,11 +12,13 @@ use crate::entry::{Entry, How, Press, last, widget};
 use crate::facts::Facts;
 use crate::find::focus;
 use crate::line::Line;
+use crate::tiles::{Tile, Tiles};
 
-pub type Made = Vec<(Rc<Line>, Item)>;
+pub type Made = Vec<(gtk::Widget, Item)>;
 
 pub struct Listed {
     pub list: List,
+    pub tiles: Option<Tiles>,
     facts: Option<Facts>,
     page: look::Page,
     head: Rc<Line>,
@@ -46,7 +48,7 @@ fn close_on_escape(row: &look::Row, key: Key, press: &Press) {
 }
 
 fn titled(list: &List) -> bool {
-    list.section == list.label && list.whole().is_empty()
+    list.section == list.label && list.beside().is_empty()
 }
 
 impl Place<'_> {
@@ -113,7 +115,7 @@ impl Place<'_> {
             }
             let entry = self.add(item, &mut stale, &below);
             below = entry.last();
-            made.push((entry.line.clone(), entry.dressed()));
+            made.push((entry.line.widget.clone().upcast(), entry.dressed()));
             entries.push(entry);
         }
         entries.sort_by_key(|entry| items.iter().position(|item| item.id == entry.item.id));
@@ -132,15 +134,20 @@ impl Place<'_> {
 impl Listed {
     pub fn new(list: &List, page: &look::Page, press: Press) -> Listed {
         let mut item = Item::new("", &t(&list.label, &[]));
-        item.actions = list.whole();
+        item.actions = list.beside();
         let key = Key::Item(list.name.clone(), String::new());
         let head = widget(list, &item, &key, &press);
         head.set_visible(!titled(list));
         page.add(&head);
+        let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
+        tiles
+            .iter()
+            .for_each(|tiles| page.insert_after(&tiles.line.widget, &head));
         facts.iter().for_each(|facts| page.add(&facts.line.widget));
         Listed {
             list: list.clone(),
+            tiles,
             facts,
             page: page.clone(),
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
@@ -163,18 +170,28 @@ impl Listed {
         matches!(key, Key::Item(_, id) if id.is_empty())
     }
 
+    pub fn tile(&self, key: &Key) -> Option<Rc<Tile>> {
+        self.tiles.as_ref().and_then(|tiles| tiles.tile(key))
+    }
+
     pub fn line(&self, key: &Key) -> Option<Rc<Line>> {
         if self.whole(key) {
             return Some(self.head.clone());
         }
-        self.with(key, |entry| entry.line.clone())
+        match &self.tiles {
+            Some(tiles) => Some(tiles.line.clone()),
+            None => self.with(key, |entry| entry.line.clone()),
+        }
     }
 
     pub fn item(&self, key: &Key) -> Option<Item> {
         if self.whole(key) {
             let mut item = Item::new("", &t(&self.list.label, &[]));
-            item.actions = self.list.whole();
+            item.actions = self.list.beside();
             return Some(item);
+        }
+        if let Some(tile) = self.tile(key) {
+            return Some(tile.item.clone());
         }
         self.with(key, Entry::dressed)
     }
@@ -196,11 +213,7 @@ impl Listed {
         }
     }
 
-    pub fn show(
-        &self,
-        read: &Result<Vec<Item>, String>,
-        busy: &dyn Fn(&Key) -> bool,
-    ) -> Vec<(Rc<Line>, Item)> {
+    pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         let items = self.most(read.as_deref().unwrap_or_default());
         let nothing = read.is_ok() && items.is_empty();
         let bare = titled(&self.list) && !items.is_empty();
@@ -211,11 +224,17 @@ impl Listed {
             return Vec::new();
         }
         let help = match nothing && !self.list.empty.is_empty() {
-            true => &self.list.empty,
-            false => &self.list.help,
+            true => self.list.empty.as_str(),
+            false if self.tiles.is_some() => "",
+            false => self.list.help.as_str(),
         };
         self.head.describe(&t(help, &[]));
         let above = last(&self.head.widget);
+        if let Some(tiles) = &self.tiles {
+            let made = tiles.show(items, busy).into_iter();
+            let told = made.map(|tile| (tile.button.clone().upcast(), tile.item.clone()));
+            return told.collect();
+        }
         let before = self.entries.take();
         let (entries, made) = self.place(None, busy).arrange(before, items, &above);
         self.entries.replace(entries);
@@ -241,8 +260,8 @@ impl Listed {
                 let before = std::mem::take(&mut entry.inside);
                 let place = self.place(Some(id), busy);
                 (entry.inside, made) = place.arrange(before, items, &above);
-                if let Some((line, _)) = made.first().filter(|_| first) {
-                    focus(&line.widget);
+                if let Some(inner) = entry.inside.first().filter(|_| first) {
+                    focus(&inner.line.widget);
                 }
             }
         }
@@ -283,5 +302,6 @@ impl Listed {
                 entry.line.end("");
             }
         }
+        self.tiles.iter().for_each(|tiles| tiles.calm(&busy));
     }
 }

@@ -147,4 +147,9 @@ impl Print {
             want(&self.widget, &self.path, self.size);
         }
     }
+
+    pub fn like(&self, other: &Print) {
+        self.path.replace(other.path.borrow().clone());
+        self.widget.set_paintable(other.widget.paintable().as_ref());
+    }
 }

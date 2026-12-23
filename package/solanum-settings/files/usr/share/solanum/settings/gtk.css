@@ -19,11 +19,13 @@ image.arrow {
   color: var(--soft);
 }
 
-list.rows > row.facts > box {
+list.rows > row.facts > box,
+list.rows > row.shelf > box {
   padding: 0;
 }
 
-list.rows > row.facts > box > * {
+list.rows > row.facts > box > *,
+list.rows > row.shelf > box > * {
   margin: 0;
 }
 
@@ -34,6 +36,38 @@ list.rows > row.facts {
 
 list.rows > row.facts:focus-within {
   box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+list.rows > row.shelf,
+list.rows > row.shelf:hover,
+list.rows > row.shelf:focus-within {
+  --ink: var(--fg);
+  --paper: var(--bg);
+  --soft: var(--fg-2);
+  padding: 0 16px;
+  background-color: transparent;
+  color: var(--fg);
+  box-shadow: none;
+}
+
+overlay.spot > button.face {
+  all: unset;
+}
+
+overlay.spot > button.face > box.name {
+  min-height: 36pt;
+  padding: 0 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+overlay.spot:hover > button.face > box.name {
+  background-color: var(--dim);
+}
+
+overlay.spot:focus-within > button.face > box.name {
+  background-color: var(--accent);
+  color: var(--bg);
+  box-shadow: none;
 }
 
 }

@@ -19,6 +19,7 @@ const SIDE: i32 = 40;
 pub enum How<'a> {
     First,
     More,
+    Remove,
     Value(&'a str),
     Close,
 }

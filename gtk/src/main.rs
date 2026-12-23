@@ -7,6 +7,7 @@ mod dialog;
 mod entry;
 mod facts;
 mod find;
+mod flow;
 mod front;
 mod graph;
 mod identify;
@@ -22,6 +23,7 @@ mod run;
 mod share;
 mod sheet;
 mod strip;
+mod tiles;
 mod window;
 
 use std::cell::RefCell;

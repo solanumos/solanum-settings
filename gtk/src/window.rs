@@ -9,6 +9,7 @@ use settings_core::keys::{self, Hint};
 use settings_core::list::{Action, Item, List, SET};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
+use settings_core::question::Asks;
 use settings_core::row::{Choice, Kind, Row};
 use solanum_common::events::{Event, Kind as Said};
 use solanum_common::log;
@@ -28,6 +29,7 @@ use crate::notice::Notice;
 use crate::rows::Shown;
 use crate::run::Run;
 use crate::sheet;
+use crate::tiles::{REMOVE, Tile, Went, others};
 
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
@@ -45,6 +47,7 @@ pub struct Window {
     values: RefCell<HashMap<String, String>>,
     whys: RefCell<HashMap<String, String>>,
     aim: Aim,
+    before: glib::WeakRef<gtk::Widget>,
     leaving: Cell<bool>,
 }
 
@@ -93,6 +96,7 @@ impl Window {
             values: RefCell::default(),
             whys: RefCell::default(),
             aim: Aim::default(),
+            before: glib::WeakRef::new(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -123,14 +127,37 @@ impl Window {
             .iter()
             .map(|(keys, word)| (*keys, t(word, &[])))
             .collect();
-        let pairs: Vec<(&str, &str)> = words
+        self.tell(widget, &words);
+    }
+
+    fn tell(&self, widget: &impl IsA<gtk::Widget>, pairs: &[(&str, String)]) {
+        let pairs: Vec<(&str, &str)> = pairs
             .iter()
             .map(|(keys, word)| (*keys, word.as_str()))
             .collect();
         self.frame.hints(widget, &pairs);
     }
 
-    fn item_hints(&self, line: &Line, actions: &[Action]) {
+    fn tile_hints(&self, widget: &gtk::Widget, item: &Item) {
+        let [go, open, remove, more, keys] = keys::TILE.map(|(keys, word)| (keys, t(word, &[])));
+        let first = item.actions.first().filter(|_| !item.now);
+        let first = first.map(|action| match item.id.is_empty() {
+            true => (open.0, item.label.to_lowercase()),
+            false => (open.0, action.label.to_lowercase()),
+        });
+        let removes = others(item).any(|action| action.name == REMOVE);
+        let more = others(item)
+            .any(|action| action.name != REMOVE)
+            .then_some(more);
+        let own = first
+            .into_iter()
+            .chain(removes.then_some(remove))
+            .chain(more);
+        let pairs: Vec<(&str, String)> = std::iter::once(go).chain(own).chain([keys]).collect();
+        self.tell(widget, &pairs);
+    }
+
+    fn item_hints(&self, widget: &impl IsA<gtk::Widget>, actions: &[Action]) {
         let first = actions.first().map(|action| action.label.to_lowercase());
         let more = t("more", &[]);
         let [go, _, keys] = keys::hints(Kind::Button) else {
@@ -144,17 +171,14 @@ impl Window {
             pairs.push(("Space", more));
         }
         pairs.push((keys.0, t(keys.1, &[])));
-        let pairs: Vec<(&str, &str)> = pairs
-            .iter()
-            .map(|(keys, word)| (*keys, word.as_str()))
-            .collect();
-        self.frame.hints(&line.widget, &pairs);
+        self.tell(widget, &pairs);
     }
 
-    fn entry_hints(&self, line: &Line, item: &Item) {
+    fn entry_hints(&self, widget: &gtk::Widget, item: &Item) {
         match &item.control {
-            Some(control) => self.hints(&line.widget, keys::hints(control.kind)),
-            None => self.item_hints(line, &item.actions),
+            _ if !widget.is::<look::Row>() => self.tile_hints(widget, item),
+            Some(control) => self.hints(widget, keys::hints(control.kind)),
+            None => self.item_hints(widget, &item.actions),
         }
     }
 
@@ -208,7 +232,7 @@ impl Window {
             self.hints(&shown.line.widget, keys::hints(row.kind));
         } else {
             let press = Action::new("press", &t(&row.press, &[]));
-            self.item_hints(&shown.line, &[press]);
+            self.item_hints(&shown.line.widget, &[press]);
         }
         let name = row.name.clone();
         self.rows.borrow_mut().insert(name, shown.clone());
@@ -219,7 +243,7 @@ impl Window {
         let window = Rc::downgrade(self);
         let press = move |key: &Key, how: How| pressed(&window, key, how);
         let listed = Listed::new(list, sheet, Rc::new(press));
-        self.item_hints(listed.head(), &list.whole());
+        self.item_hints(&listed.head().widget, &list.beside());
         let name = list.name.clone();
         self.lists.borrow_mut().insert(name, Rc::new(listed));
     }
@@ -267,12 +291,26 @@ impl Window {
         });
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let asked = self.window.downgrade();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            let window = asked.upgrade().filter(|_| key == gdk::Key::question);
-            glib::Propagation::from(window.is_some_and(|window| sheet::asked(&window)))
+        let window = Rc::downgrade(self);
+        keys.connect_key_pressed(move |_, key, _, state| {
+            let window = window.upgrade();
+            glib::Propagation::from(window.is_some_and(|window| window.key(key, state)))
         });
         self.window.add_controller(keys);
+        let window = Rc::downgrade(self);
+        self.window.connect_focus_widget_notify(move |_| {
+            if let Some(window) = window.upgrade() {
+                window.focused();
+            }
+        });
+        let window = Rc::downgrade(self);
+        self.frame.on_search(move |words| {
+            if let Some(window) = window.upgrade() {
+                for listed in window.lists.borrow().values() {
+                    listed.tiles.iter().for_each(|tiles| tiles.seek(words));
+                }
+            }
+        });
         let window = Rc::downgrade(self);
         self.window.connect_is_active_notify(move |active| {
             let Some(window) = window.upgrade() else {
@@ -284,6 +322,64 @@ impl Window {
                 window.model.rest();
             }
         });
+    }
+
+    fn shelf(&self, focus: &gtk::Widget) -> Option<Rc<Listed>> {
+        let row = focus.ancestor(look::Row::static_type())?;
+        let held = |listed: &&Rc<Listed>| {
+            let tiles = listed.tiles.as_ref();
+            tiles.is_some_and(|tiles| *tiles.line.widget.upcast_ref::<gtk::Widget>() == row)
+        };
+        let lists = self.lists.borrow();
+        lists.values().find(held).cloned()
+    }
+
+    fn focus(&self) -> Option<gtk::Widget> {
+        gtk::prelude::RootExt::focus(&self.window)
+    }
+
+    fn focused(&self) {
+        let focus = self.focus();
+        let row = focus.as_ref().filter(|focus| focus.is::<look::Row>());
+        let listed = row.and_then(|row| self.shelf(row));
+        if let Some((listed, row)) = listed.zip(row) {
+            let before = self.before.upgrade();
+            let from = before.and_then(|before| find::below(row, &before));
+            if let Some(tiles) = &listed.tiles {
+                tiles.enter(from.unwrap_or(0));
+            }
+        }
+        let focus = self.focus();
+        let listed = focus.as_ref().and_then(|focus| self.shelf(focus));
+        if let Some(tiles) = listed.as_ref().and_then(|listed| listed.tiles.as_ref()) {
+            tiles.hold();
+        }
+        self.before.set(focus.as_ref());
+    }
+
+    fn key(&self, key: gdk::Key, state: gdk::ModifierType) -> bool {
+        if key == gdk::Key::question {
+            return sheet::asked(&self.window);
+        }
+        let held = gdk::ModifierType::CONTROL_MASK
+            | gdk::ModifierType::ALT_MASK
+            | gdk::ModifierType::SUPER_MASK
+            | gdk::ModifierType::SHIFT_MASK;
+        let focus = self.focus().filter(|_| !state.intersects(held));
+        let Some(listed) = focus.and_then(|focus| self.shelf(&focus)) else {
+            return false;
+        };
+        let Some(tiles) = &listed.tiles else {
+            return false;
+        };
+        match tiles.key(key) {
+            Went::Taken => true,
+            Went::Off(way) => {
+                find::step(self.frame.widget(), &tiles.line.widget, way);
+                true
+            }
+            Went::Nowhere => false,
+        }
     }
 
     fn stays(self: &Rc<Self>) -> bool {
@@ -331,7 +427,18 @@ impl Window {
         }
     }
 
+    fn tile(&self, key: &Key) -> Option<Rc<Tile>> {
+        let (Key::Item(list, _) | Key::Inside(list, ..)) = key else {
+            return None;
+        };
+        let listed = self.lists.borrow().get(list).cloned();
+        listed.and_then(|listed| listed.tile(key))
+    }
+
     fn label(&self, key: &Key) -> String {
+        if let Some(tile) = self.tile(key) {
+            return tile.item.label.clone();
+        }
         let line = self.line(key);
         line.map_or(String::new(), |(line, _)| line.widget.label())
     }
@@ -346,16 +453,17 @@ impl Window {
                     self.unread(&listed.list.page, &name, items.as_ref().err());
                 }
                 let busy = |key: &Key| self.model.busy(key);
-                for (line, item) in listed.iter().flat_map(|listed| listed.show(&items, &busy)) {
-                    self.entry_hints(&line, &item);
+                let made = listed.iter().flat_map(|listed| listed.show(&items, &busy));
+                for (widget, item) in made {
+                    self.entry_hints(&widget, &item);
                 }
             }
             Told::Inside(name, id, items) => {
                 let listed = self.lists.borrow().get(&name).cloned();
                 let busy = |key: &Key| self.model.busy(key);
                 let made = listed.map(|listed| listed.show_inside(&id, &items, &busy));
-                for (line, item) in made.unwrap_or_default() {
-                    self.entry_hints(&line, &item);
+                for (widget, item) in made.unwrap_or_default() {
+                    self.entry_hints(&widget, &item);
                 }
             }
             Told::Said(key, event) => self.heard(&key, &event),
@@ -449,6 +557,8 @@ impl Window {
         let run = self.runs.borrow().get(key).cloned();
         if let Some(run) = run {
             run.hear(event);
+        } else if let Some(tile) = self.tile(key) {
+            tile.wait(true);
         } else if let Some((line, _)) = self.line(key) {
             line.wait(&doing(event));
         }
@@ -457,7 +567,9 @@ impl Window {
     fn done(self: &Rc<Self>, key: &Key, done: &Result<(), String>) {
         let run = self.runs.borrow().get(key).cloned();
         let why = done.as_ref().err().map_or("", String::as_str);
-        let line = self.line(key);
+        let tile = self.tile(key);
+        tile.iter().for_each(|tile| tile.wait(false));
+        let line = self.line(key).filter(|_| tile.is_none());
         if let Some((line, _)) = &line {
             line.end(if run.is_some() { "" } else { why });
         }
@@ -520,8 +632,13 @@ impl Window {
             let Some(window) = window.upgrade() else {
                 return;
             };
-            let shown = window.line(&key).filter(|_| window.model.busy(&key));
-            if let Some((line, _)) = shown.filter(|(line, _)| !line.waits()) {
+            if !window.model.busy(&key) {
+                return;
+            }
+            if let Some(tile) = window.tile(&key) {
+                return tile.wait(true);
+            }
+            if let Some((line, _)) = window.line(&key).filter(|(line, _)| !line.waits()) {
                 line.wait("");
             }
         });
@@ -591,7 +708,7 @@ impl Window {
         }
         let key = Key::Item(name.clone(), id.to_string());
         if let (Some(line), Some(item)) = (listed.line(&key), listed.item(&key)) {
-            self.entry_hints(&line, &item);
+            self.entry_hints(line.widget.upcast_ref(), &item);
         }
     }
 
@@ -636,13 +753,24 @@ impl Window {
         self.model.act(key, &action.name, text);
     }
 
-    fn more(self: &Rc<Self>, key: &Key, item: Item) {
-        let actions: Vec<Action> = item.actions.into_iter().skip(1).collect();
-        let labels: Vec<String> = actions.iter().map(|action| action.label.clone()).collect();
-        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    fn more(self: &Rc<Self>, key: &Key, item: &Item) {
+        let actions: Vec<Action> = match self.tile(key) {
+            Some(_) => others(item).cloned().collect(),
+            None => item.actions.iter().skip(1).cloned().collect(),
+        };
+        if !actions.is_empty() {
+            self.choose(key, &item.label, "", actions);
+        }
+    }
+
+    fn choose(self: &Rc<Self>, key: &Key, title: &str, words: &str, actions: Vec<Action>) {
+        let labels: Vec<&str> = actions.iter().map(|action| action.label.as_str()).collect();
+        let text = [title, words].join("\n");
+        let question = Asks::Sure.question(text.trim_end(), &labels);
         let (window, key) = (self.clone(), key.clone());
-        look::choose(&self.window, &item.label, &labels, move |at| {
-            let action = at.and_then(|at| actions.get(at).cloned());
+        ask(&self.window, &question, "", move |answer| {
+            let mut actions = actions.into_iter();
+            let action = answer.and_then(|answer| actions.find(|action| action.label == answer));
             if let Some(action) = action {
                 window.chosen(&key, action);
             }
@@ -651,12 +779,22 @@ impl Window {
 
     fn pressed(self: &Rc<Self>, key: &Key, item: Item, how: How) {
         match how {
+            How::First if item.id.is_empty() && self.tile(key).is_some() => {
+                self.choose(key, &item.label, &item.detail, item.actions.clone());
+            }
             How::First => {
-                if let Some(action) = item.actions.into_iter().next() {
+                let used = item.now && self.tile(key).is_some();
+                if let Some(action) = item.actions.into_iter().next().filter(|_| !used) {
                     self.chosen(key, action);
                 }
             }
-            How::More => self.more(key, item),
+            How::Remove => {
+                let mut actions = item.actions.into_iter();
+                if let Some(action) = actions.find(|action| action.name == REMOVE) {
+                    self.chosen(key, action);
+                }
+            }
+            How::More => self.more(key, &item),
             How::Close => self.inside(key, Some(false)),
             How::Value(value) => {
                 let name = match key {

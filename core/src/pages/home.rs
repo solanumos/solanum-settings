@@ -14,8 +14,10 @@ use crate::row::Row;
 use crate::value::values;
 
 const HOME: &str = "home";
-const SHOWN: usize = 5;
-const USUAL: [&str; SHOWN] = ["network", "sound", "display", "updates", "restore"];
+const SHOWN: usize = 6;
+const USUAL: [&str; SHOWN] = [
+    "updates", "restore", "display", "sound", "network", "capture",
+];
 const PATIENCE: Duration = Duration::from_secs(5);
 const MOST: u64 = 1 << 20;
 const ROOT: &CStr = c"/";

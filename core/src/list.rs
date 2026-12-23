@@ -57,6 +57,8 @@ pub struct Does {
     #[serde(default)]
     pub whole: bool,
     #[serde(default)]
+    pub last: bool,
+    #[serde(default)]
     pub only: String,
     #[serde(default)]
     pub needs: Vec<String>,
@@ -93,6 +95,8 @@ pub struct List {
     pub look: Look,
     #[serde(default)]
     pub most: usize,
+    #[serde(default)]
+    pub last: String,
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
@@ -370,6 +374,22 @@ impl List {
         whole.map(|does| does.action(&self.label)).collect()
     }
 
+    fn parted(&self, last: bool) -> Vec<Action> {
+        let whole = self.actions.iter().filter(|does| does.whole);
+        let own = whole.filter(|does| does.last == last);
+        own.map(|does| does.action(&self.label)).collect()
+    }
+
+    pub fn beside(&self) -> Vec<Action> {
+        self.parted(false)
+    }
+
+    pub fn end(&self) -> Option<Item> {
+        let actions = self.parted(true);
+        let end = Item::new("", &t(&self.last, &[])).detail(&t(&self.help, &[]));
+        (!actions.is_empty()).then_some(Item { actions, ..end })
+    }
+
     pub fn does(&self, name: &str, whole: bool) -> Option<&Does> {
         self.actions
             .iter()
@@ -406,6 +426,10 @@ impl List {
         }
         if self.marks.values().any(|word| status(word).is_none()) {
             return Err("a mark is pass, fail, warn, running or not-run".to_string());
+        }
+        let last = self.actions.iter().any(|does| does.whole && does.last);
+        if last == self.last.is_empty() || (last && self.look != Look::Tiles) {
+            return Err("last names the tile after the others, for its own actions".to_string());
         }
         for (at, does) in self.actions.iter().enumerate() {
             does.check(self.own)?;
