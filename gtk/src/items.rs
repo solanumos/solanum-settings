@@ -150,10 +150,11 @@ impl Listed {
         }
         match list.look {
             Look::Row => page.add(&head),
-            Look::Facts => head.set_visible(false),
+            Look::Facts => {}
             Look::Answer => page.heading(look::Heading::from(&head).large()),
             _ => page.heading(&head),
         }
+        head.set_visible(!list.hide && list.look != Look::Facts);
         page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
         page.marks(answer.is_some() && !list.own);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
