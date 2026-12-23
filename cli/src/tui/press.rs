@@ -36,11 +36,16 @@ impl Pages {
             return;
         }
         let place = |pages: &Pages| (pages.began, pages.zone, pages.list.spot.clone());
-        let before = place(self);
+        let (before, asked) = (place(self), !self.over.is_empty());
         self.pressed(key);
-        if key.code == KeyCode::Enter && before != place(self) {
-            self.enters = Some(Instant::now() + HELD);
+        let asks = asked || !self.over.is_empty();
+        if key.code == KeyCode::Enter && (asks || before != place(self)) {
+            self.wary();
         }
+    }
+
+    pub fn wary(&mut self) {
+        self.enters = Some(Instant::now() + HELD);
     }
 
     fn pressed(&mut self, key: &KeyEvent) {

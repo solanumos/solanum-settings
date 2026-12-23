@@ -234,6 +234,9 @@ impl Pages {
                 let below = self.over.len().saturating_sub(1);
                 let asked = Over::Dialog(Box::new(dialog), Then::Answer(key));
                 self.over.insert(below, asked);
+                if self.over.len() == 1 {
+                    self.wary();
+                }
             }
             Told::Shown(code) => self.over.push(Over::Code(code)),
             Told::Done(key, done) => {
