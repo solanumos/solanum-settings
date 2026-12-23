@@ -117,6 +117,26 @@ link = "bar/options/accessibility.jsonc"
 to = "/usr/share/solanum/bar/options/accessibility.jsonc"
 
 [[row]]
+name = "bar.load"
+page = "bar"
+section = "Widgets"
+label = "Processor and memory in the bar"
+help = "High is 80% of the processor or 85% of the memory for half a minute"
+keywords = ["cpu", "ram", "memory", "processor", "load", "usage", "temperature", "numbers", "widget"]
+kind = "choice"
+reload = ["bar"]
+
+[[row.choice]]
+value = "high"
+label = "When they're high"
+
+[[row.choice]]
+value = "always"
+label = "Always"
+link = "bar/options/numbers.jsonc"
+to = "/usr/share/solanum/bar/options/numbers.jsonc"
+
+[[row]]
 name = "bar.widgets"
 page = "bar"
 section = "Widgets"
