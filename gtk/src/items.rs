@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use settings_core::job::Key;
 use settings_core::list::{Item, List, Look};
+use solanum_common::events::Event;
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
@@ -171,6 +172,34 @@ impl Listed {
 
     pub fn head(&self) -> &Rc<Line> {
         &self.head
+    }
+
+    pub fn answers(&self) -> bool {
+        self.answer.is_some()
+    }
+
+    pub fn begin(&self) {
+        self.answer.iter().for_each(Answer::begin);
+        self.head.wait("");
+    }
+
+    pub fn hear(&self, event: &Event) {
+        let words = self.answer.as_ref().map(|answer| answer.hear(event));
+        if let Some(words) = words.filter(|words| !words.is_empty()) {
+            self.head.wait(&words);
+        }
+    }
+
+    pub fn stop(&self) {
+        let words = self.answer.as_ref().map(Answer::stop);
+        self.head.wait(&words.unwrap_or_default());
+    }
+
+    pub fn end(&self, done: &Result<(), String>) -> bool {
+        let press = self.list.beside().into_iter().next();
+        let press = press.map_or(String::new(), |action| action.label);
+        let answer = self.answer.as_ref();
+        answer.is_some_and(|answer| answer.end(done, &press))
     }
 
     fn with<R>(&self, key: &Key, work: impl FnOnce(&Entry) -> R) -> Option<R> {

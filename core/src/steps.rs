@@ -15,6 +15,7 @@ pub struct Steps {
     pub progress: Option<(String, u64, u64)>,
     pub said: Vec<String>,
     pub lines: VecDeque<String>,
+    pub told: bool,
 }
 
 impl Steps {
@@ -45,6 +46,7 @@ impl Steps {
             Kind::Result => {
                 let word = event.items.last().map_or("", String::as_str);
                 self.steps.push((status(word), text.to_string()));
+                self.told = true;
             }
             Kind::Progress => {
                 self.progress = Some((text.to_string(), event.done, event.total));
@@ -63,9 +65,18 @@ impl Steps {
         }
     }
 
+    pub fn part(&self) -> Option<f64> {
+        let (_, done, total) = self.progress.as_ref()?;
+        (*total > 0).then(|| *done as f64 / *total as f64)
+    }
+
     pub fn doing(&self) -> String {
-        if let Some((text, ..)) = &self.progress {
-            return text.clone();
+        match &self.progress {
+            Some((text, done, total)) if *total > 0 => {
+                return t("%s, %s of %s", &[text, done, total]);
+            }
+            Some((text, ..)) => return text.clone(),
+            None => {}
         }
         let running = |step: &&(Option<Status>, String)| step.0 == Some(Status::Running);
         let last = self.steps.iter().rev().find(running);

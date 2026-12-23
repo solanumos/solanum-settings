@@ -20,4 +20,8 @@ impl Share {
         self.0.set_fraction(part);
         self.0.set_visible(true);
     }
+
+    pub fn hide(&self) {
+        self.0.set_visible(false);
+    }
 }

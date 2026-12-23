@@ -383,14 +383,17 @@ impl Window {
         }
     }
 
+    fn running(&self) -> Vec<Key> {
+        let whole = |listed: &Rc<Listed>| Key::Item(listed.list.name.clone(), String::new());
+        let (runs, lists) = (self.runs.borrow(), self.lists.borrow());
+        let runs = runs.iter().filter(|(_, run)| run.running());
+        let answers = lists.values().filter(|listed| listed.answers()).map(whole);
+        let answers = answers.filter(|key| self.model.busy(key));
+        runs.map(|(key, _)| key.clone()).chain(answers).collect()
+    }
+
     fn stays(self: &Rc<Self>) -> bool {
-        let running: Vec<Key> = self
-            .runs
-            .borrow()
-            .iter()
-            .filter(|(_, run)| run.running())
-            .map(|(key, _)| key.clone())
-            .collect();
+        let running = self.running();
         if !running.is_empty() && !self.leaving.get() {
             let window = self.clone();
             let question = t(
@@ -426,6 +429,14 @@ impl Window {
                 Some((listed.line(key)?, listed.list.page.clone()))
             }
         }
+    }
+
+    fn answering(&self, key: &Key) -> Option<Rc<Listed>> {
+        let Key::Item(name, id) = key else {
+            return None;
+        };
+        let listed = self.lists.borrow().get(name).cloned();
+        listed.filter(|listed| id.is_empty() && listed.answers())
     }
 
     fn tile(&self, key: &Key) -> Option<Rc<Tile>> {
@@ -565,6 +576,8 @@ impl Window {
         let run = self.runs.borrow().get(key).cloned();
         if let Some(run) = run {
             run.hear(event);
+        } else if let Some(listed) = self.answering(key) {
+            listed.hear(event);
         } else if let Some(tile) = self.tile(key) {
             tile.wait(true);
         } else if let Some((line, _)) = self.line(key) {
@@ -578,6 +591,11 @@ impl Window {
         let tile = self.tile(key);
         tile.iter().for_each(|tile| tile.wait(false));
         let line = self.line(key).filter(|_| tile.is_none());
+        let answered = self.answering(key).is_some_and(|listed| {
+            self.item_hints(&listed.head().widget, &listed.list.beside(), false);
+            listed.end(done)
+        });
+        let why = if answered { "" } else { why };
         if let Some((line, _)) = &line {
             line.end(if run.is_some() { "" } else { why });
         }
@@ -664,6 +682,11 @@ impl Window {
         if self.frame.current() != page {
             self.frame.show(&page);
         }
+        if let Some(listed) = self.answering(key) {
+            let stop = Action::new("stop", &t("Stop", &[]));
+            self.item_hints(&listed.head().widget, &[stop], false);
+            return listed.begin();
+        }
         let Some(page) = line.widget.page() else {
             return;
         };
@@ -686,6 +709,8 @@ impl Window {
         self.model.stop(key);
         if let Some(run) = self.runs.borrow().get(key) {
             run.stopping();
+        } else if let Some(listed) = self.answering(key) {
+            listed.stop();
         }
     }
 
@@ -791,6 +816,7 @@ impl Window {
 
     fn pressed(self: &Rc<Self>, key: &Key, item: Item, how: How) {
         match how {
+            How::First if self.answering(key).is_some() && self.model.busy(key) => self.halt(key),
             How::First if item.id.is_empty() && self.tile(key).is_some() => {
                 self.choose(key, &item.label, &item.detail, item.actions.clone());
             }

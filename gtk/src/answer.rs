@@ -1,9 +1,12 @@
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell, RefCell};
 
 use settings_core::list::Item;
+use settings_core::steps::Steps;
+use solanum_common::events::Event;
 use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
+use solanum_common::words::t;
 
 use crate::dialog::caption;
 use crate::entry::shared;
@@ -14,6 +17,9 @@ pub struct Answer {
     row: look::Row,
     words: Option<gtk::Label>,
     share: OnceCell<Share>,
+    going: OnceCell<Share>,
+    steps: RefCell<Steps>,
+    stopping: Cell<bool>,
 }
 
 impl Answer {
@@ -36,6 +42,9 @@ impl Answer {
             row: row.clone(),
             words,
             share: OnceCell::new(),
+            going: OnceCell::new(),
+            steps: RefCell::default(),
+            stopping: Cell::new(false),
         }
     }
 
@@ -55,5 +64,42 @@ impl Answer {
             let share = self.share.get_or_init(|| Share::below(&self.row));
             share.draw(shared(part));
         }
+    }
+
+    pub fn begin(&self) {
+        self.steps.take();
+        self.stopping.set(false);
+        self.row.set(&t("Stop", &[]));
+        self.words.iter().for_each(|label| label.set_hexpand(false));
+    }
+
+    pub fn hear(&self, event: &Event) -> String {
+        let mut steps = self.steps.borrow_mut();
+        steps.hear(event);
+        if let Some(part) = steps.part() {
+            let bar = self.going.get_or_init(|| Share::below(&self.row));
+            bar.draw(part);
+        }
+        match self.stopping.get() {
+            true => String::new(),
+            false => steps.doing(),
+        }
+    }
+
+    pub fn stop(&self) -> String {
+        let words = t("Stopping", &[]);
+        self.stopping.set(true);
+        self.row.set(&words);
+        words
+    }
+
+    pub fn end(&self, done: &Result<(), String>, press: &str) -> bool {
+        self.going.get().iter().for_each(|bar| bar.hide());
+        self.row.set(press);
+        let mut steps = self.steps.take();
+        steps.end(done);
+        let urgent = gtk::AccessibleAnnouncementPriority::High;
+        self.row.announce(&steps.outcome(done).1, urgent);
+        steps.told
     }
 }
