@@ -155,6 +155,7 @@ impl Listed {
             Look::Answer => page.heading(look::Heading::from(&head).large()),
             _ => page.heading(&head),
         }
+        answer.iter().for_each(Answer::placed);
         head.set_visible(!list.hide && list.look != Look::Facts);
         page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
         page.marks(answer.is_some() && !list.own);

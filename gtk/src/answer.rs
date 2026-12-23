@@ -30,7 +30,6 @@ impl Answer {
             row.add_css_class("named");
         }
         let words = classed::<gtk::Label>(row, "label");
-        words.iter().for_each(|label| label.set_hexpand(false));
         if let Some(control) = classed::<gtk::Box>(row, "control") {
             control.set_valign(gtk::Align::Start);
         }
@@ -49,6 +48,10 @@ impl Answer {
             missed: RefCell::default(),
             stopping: Cell::new(false),
         }
+    }
+
+    pub fn placed(&self) {
+        self.words.iter().for_each(|label| label.set_hexpand(false));
     }
 
     pub fn wait(&self, words: &str) {
