@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use solanum_common::words::t;
@@ -234,17 +234,20 @@ fn titled(file: &Path) -> String {
 }
 
 fn titles(files: &[String]) -> Vec<String> {
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    let title = |file: &String| {
-        let title = titled(Path::new(file));
-        let count = counts.entry(title.clone()).or_default();
-        *count += 1;
-        match *count {
-            1 => title,
-            count => format!("{title} {count}"),
+    let own: Vec<String> = files.iter().map(|file| titled(Path::new(file))).collect();
+    let mut taken: HashSet<String> = own.iter().cloned().collect();
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut names = Vec::with_capacity(own.len());
+    for title in &own {
+        let mut name = title.clone();
+        if !seen.insert(title) {
+            let mut numbered = (2..).map(|count| format!("{title} {count}"));
+            name = numbered.find(|name| !taken.contains(name)).unwrap_or(name);
+            taken.insert(name.clone());
         }
-    };
-    files.iter().map(title).collect()
+        names.push(name);
+    }
+    names
 }
 
 fn unnumbered(name: &str) -> &str {
