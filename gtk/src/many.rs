@@ -4,7 +4,6 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 
 use crate::dialog::{self, caption};
-use crate::find::type_at_once;
 
 pub const FEW: usize = 6;
 const WIDE: i32 = 420;
@@ -44,6 +43,17 @@ fn filtered(items: &[String], search: &gtk::SearchEntry) -> gtk::ListBox {
     });
     list.select_row(first(&list).as_ref());
     list
+}
+
+fn type_at_once(search: &gtk::SearchEntry) {
+    search.connect_changed(|search| {
+        let focus = search.root().and_then(|root| root.focus());
+        let inside = focus.is_some_and(|focus| focus.is_ancestor(search));
+        if !search.text().is_empty() && !inside {
+            search.grab_focus();
+            search.set_position(-1);
+        }
+    });
 }
 
 pub fn ask(

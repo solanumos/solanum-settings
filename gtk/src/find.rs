@@ -32,7 +32,7 @@ pub fn classed<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str)
     children(widget).find_map(|child| classed(&child, class))
 }
 
-pub fn first<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>) -> Option<T> {
+fn first<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>) -> Option<T> {
     let widget = widget.upcast_ref::<gtk::Widget>();
     let found = widget.downcast_ref::<T>().cloned();
     found.or_else(|| children(widget).find_map(|child| first(&child)))
@@ -49,17 +49,6 @@ pub fn search_in_many(row: &look::Row, count: usize) {
     menu.set_expression(Some(words));
     menu.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
     menu.set_enable_search(many);
-}
-
-pub fn type_at_once(search: &gtk::SearchEntry) {
-    search.connect_changed(|search| {
-        let focus = search.root().and_then(|root| root.focus());
-        let inside = focus.is_some_and(|focus| focus.is_ancestor(search));
-        if !search.text().is_empty() && !inside {
-            search.grab_focus();
-            search.set_position(-1);
-        }
-    });
 }
 
 fn viewport(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Viewport> {
