@@ -52,6 +52,7 @@ pub fn ask(
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
     let search = look::search();
+    search.set_search_delay(0);
     let list = filtered(&question.items, &search);
     let view = gtk::ScrolledWindow::builder()
         .child(&list)
