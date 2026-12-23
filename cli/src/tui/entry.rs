@@ -23,6 +23,18 @@ pub enum Spot {
     Run(Key),
 }
 
+impl Spot {
+    pub fn over(&self) -> Option<Spot> {
+        match self {
+            Spot::Run(key) => Some(Spot::At(key.clone())),
+            Spot::At(Key::Inside(list, item, _)) => {
+                Some(Spot::At(Key::Item(list.clone(), item.clone())))
+            }
+            Spot::At(_) => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kin {
     Row,

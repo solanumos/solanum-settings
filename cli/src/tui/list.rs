@@ -1,3 +1,4 @@
+use std::iter::successors;
 use std::ops::Range;
 
 use ratatui::text::{Line as Drawn, Span};
@@ -330,8 +331,8 @@ impl List {
                 false => self.land(),
             };
         }
-        let spot = self.spot.as_ref();
-        let same = self.entries().position(|entry| Some(&entry.spot) == spot);
+        let same = |spot: Spot| self.entries().position(|entry| entry.spot == spot);
+        let same = successors(self.spot.clone(), Spot::over).find_map(same);
         self.go(same.unwrap_or(self.at.min(count.saturating_sub(1))));
     }
 
