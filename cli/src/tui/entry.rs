@@ -408,6 +408,13 @@ impl Page<'_> {
         search::finds(self.typed, &t(self.page.label, &[]), &words)
     }
 
+    fn over<'b>(&self, list: &'b List, over: &'b str) -> &'b str {
+        match self.typed.is_empty() {
+            true => over,
+            false => &list.section,
+        }
+    }
+
     fn under(&mut self, text: &str, shared: bool) {
         let (page, text) = (t(self.page.label, &[]), t(text, &[]));
         let text = match (self.typed.is_empty(), text.as_str()) {
@@ -454,13 +461,8 @@ impl Page<'_> {
             entry.kin = Kin::Heading;
             entry.label = entry.label.to_uppercase();
         }
-        let over = if self.typed.is_empty() {
-            over
-        } else {
-            &list.section
-        };
         if entry.kin != Kin::Heading {
-            self.under(over, false);
+            self.under(self.over(list, over), false);
         } else if !self.lines.is_empty() {
             self.lines.push(Line::Heading(String::new(), String::new()));
         }
@@ -501,14 +503,7 @@ impl Page<'_> {
         if facts.is_empty() {
             return;
         }
-        self.under(
-            if self.typed.is_empty() {
-                over
-            } else {
-                &list.section
-            },
-            false,
-        );
+        self.under(self.over(list, over), false);
         let room = facts.iter().map(|fact| wide(&fact.label)).max();
         let line = |fact: &Item| {
             let name = pad(&fact.label, room.unwrap_or(0) + GUTTER);

@@ -237,9 +237,9 @@ impl Laid {
 
     fn top(&self, now: usize, room: usize) -> usize {
         let chosen = &self.chosen;
-        let head = chosen.start.checked_sub(1);
-        let head = head.filter(|head| self.owners.get(*head) == Some(&None));
-        let from = head.unwrap_or(chosen.start);
+        let mut before = self.owners.iter().take(chosen.start);
+        let last = before.rposition(Option::is_some);
+        let from = last.map_or(0, |last| (last + 2).min(chosen.start));
         let top = now.max(chosen.end.saturating_sub(room));
         let top = top.min(self.lines.len().saturating_sub(room));
         match chosen.end - from > room {
