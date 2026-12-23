@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use settings_core::job::{self, Key, READ, SLOW};
-use settings_core::list::Item;
+use settings_core::list::{Item, Look};
 use settings_core::model::{Model, Told};
 use settings_core::row::{Choice, Row};
 use settings_core::said::Said;
@@ -204,12 +204,25 @@ impl Held {
         }
     }
 
+    fn answers(&self, key: &Key) -> bool {
+        let Key::Item(name, id) = key else {
+            return false;
+        };
+        let list = self.model.list(name).filter(|_| id.is_empty());
+        list.is_some_and(|list| list.look == Look::Answer)
+    }
+
     fn done(&mut self, key: Key, done: &Result<(), String>) {
         self.pending.remove(&key);
         let valued = match &key {
             Key::Row(name) => self.row(name).is_some_and(Row::valued),
             _ => false,
         };
+        let told = self.runs.get(&key).is_some_and(|run| run.steps.told);
+        if told && self.answers(&key) {
+            self.runs.remove(&key);
+            return;
+        }
         if let Some(run) = self.runs.get_mut(&key) {
             run.running = false;
             run.steps.end(done);
