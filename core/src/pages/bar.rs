@@ -26,7 +26,7 @@ const CLOCKS: [(&str, &str, u64); 4] = [
     ("time", "{:%H:%M}", 60),
     ("seconds", "{:%H:%M:%S}", 1),
 ];
-const NAMES: [(&str, &str); 28] = [
+const NAMES: [(&str, &str); 31] = [
     ("custom/search", "Search"),
     ("sway/workspaces", "Workspaces"),
     ("sway/mode", "Key mode"),
@@ -39,8 +39,10 @@ const NAMES: [(&str, &str); 28] = [
     ("custom/weather", "Weather"),
     ("custom/recording", "Recording"),
     ("privacy", "Camera and microphone"),
-    ("idle_inhibitor", "Stay awake"),
+    ("custom/awake", "Stay awake"),
+    ("idle_inhibitor", "Stay awake button"),
     ("tray", "Tray"),
+    ("group/load", "Processor and memory"),
     ("cpu", "Processor"),
     ("memory", "Memory"),
     ("temperature", "Temperature"),
@@ -52,6 +54,7 @@ const NAMES: [(&str, &str); 28] = [
     ("backlight", "Brightness"),
     ("power-profiles-daemon", "Power profile"),
     ("battery", "Battery"),
+    ("custom/power", "Power"),
     ("sway/language", "Keyboard layout"),
     ("custom/accessibility", "Accessibility"),
     ("custom/notifications", "Notifications"),
@@ -239,11 +242,14 @@ fn set_widgets(value: &str) -> Result<(), String> {
 
 fn names() -> Vec<(String, String)> {
     let modules = read(&paths::package("bar").join("modules.jsonc")).unwrap_or_default();
+    let modules = modules.as_object().cloned().unwrap_or_default();
+    let grouped = modules
+        .values()
+        .filter_map(|value| value["modules"].as_array());
+    let grouped: Vec<&str> = grouped.flatten().filter_map(Value::as_str).collect();
     let mut found: Vec<String> = modules
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter(|(_, value)| value.is_object())
+        .iter()
+        .filter(|(name, value)| value.is_object() && !grouped.contains(&name.as_str()))
         .map(|(name, _)| name.clone())
         .collect();
     let shown = LAYOUTS.iter().filter_map(|layout| shipped(layout).ok());
