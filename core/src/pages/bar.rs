@@ -12,6 +12,7 @@ use crate::{apps, live, outside};
 const MOST: u64 = 1 << 20;
 const FILE: &str = "bar/config.jsonc";
 const CLOCK: &str = "bar/options/clock.jsonc";
+const SIDE: &str = "bar/side/clock.jsonc";
 const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
 const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
 const DESKTOP: &str = "org.gnome.desktop.interface";
@@ -175,6 +176,14 @@ fn remove(file: &str) -> Result<(), String> {
     }
 }
 
+fn link(target: &std::path::Path, file: &str) -> Result<(), String> {
+    let path = paths::yours(file);
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    folder
+        .and_then(|()| fs::link(target, &path))
+        .map_err(|error| failed(&path, error))
+}
+
 fn layout() -> Result<String, String> {
     config().map(|config| config.layout.to_string())
 }
@@ -184,11 +193,7 @@ fn set_layout(layout: &str) -> Result<(), String> {
     if layout == LAYOUTS[0] {
         return remove(FILE);
     }
-    let path = paths::yours(FILE);
-    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-    folder
-        .and_then(|()| fs::link(&preset(layout), &path))
-        .map_err(|error| failed(&path, error))
+    link(&preset(layout), FILE)
 }
 
 fn arranged(value: &Value) -> String {
@@ -314,8 +319,30 @@ fn hours() -> Result<String, String> {
     Ok(if half { HALF } else { WHOLE }.to_string())
 }
 
+fn set_side(half: bool) -> Result<(), String> {
+    let target = paths::package("bar").join("side").join("12h.jsonc");
+    let path = paths::yours(SIDE);
+    match std::fs::read_link(&path) {
+        Ok(own) if own != target => Ok(()),
+        Err(_) if path.exists() => Ok(()),
+        _ if half && target.is_file() => link(&target, SIDE),
+        _ => remove(SIDE),
+    }
+}
+
+fn set_lock(hours: &str) -> Result<(), String> {
+    let mut conf = Conf::load("lock", "lock.conf");
+    if conf.text("hours").is_none_or(|now| now == hours) {
+        return Ok(());
+    }
+    let failed = |error| t("lock.conf can't be written: %s", &[&error]);
+    conf.set("hours", hours).map_err(failed)
+}
+
 fn set_hours(value: &str) -> Result<(), String> {
     show_clock(shown_clock()?.0, value == HALF)?;
+    set_side(value == HALF)?;
+    set_lock(value)?;
     outside::set_gsettings(DESKTOP, HOURS, value)
 }
 

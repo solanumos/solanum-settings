@@ -10,8 +10,9 @@ use super::find::{Kept, shipped, text};
 use super::pack::Carried;
 use crate::dunst;
 
-const SETTINGS: [&str; 19] = [
+const SETTINGS: [&str; 20] = [
     "bar/calendar.conf",
+    "bar/focus.conf",
     "bar/weather.conf",
     "clipboard/clipboard.conf",
     "desktop/dock.conf",
@@ -73,10 +74,11 @@ fn option(rel: &str, target: &Path) -> bool {
         let name = target.extension().is_some_and(|own| own == end);
         name && rel.ends_with(&format!(".{end}"))
     };
-    let from_options = folder.ends_with("options") && shipped(target);
+    let from = |name: &str| folder.ends_with(name) && shipped(target);
     match rel.split('/').collect::<Vec<_>>()[..] {
-        ["sway", _] => from_options && end("conf"),
-        ["bar", "options", _] => from_options && end("jsonc"),
+        ["sway", _] => from("options") && end("conf"),
+        ["bar", "options", _] => from("options") && end("jsonc"),
+        ["bar", "side", _] => from("side") && end("jsonc"),
         _ => rel == BAR && folder == Path::new(BARS) && end("jsonc"),
     }
 }
