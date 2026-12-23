@@ -81,29 +81,36 @@ impl Place<'_> {
         }
     }
 
-    fn add(&self, item: &Item, stale: &mut [Entry], above: &look::Row) -> Entry {
+    fn add(&self, item: &Item, stale: &mut Vec<Entry>, above: &look::Row) -> Entry {
         let mut entry = self.entry(item);
-        self.page.insert_after(&entry.line.widget, above);
-        let old = stale.iter_mut().find(|old| old.item.id == item.id);
-        if let Some(old) = old.filter(|old| old.open && entry.opens()) {
+        let old = stale.iter().position(|old| old.item.id == item.id);
+        let Some(mut old) = old.map(|at| stale.remove(at)) else {
+            self.page.insert_after(&entry.line.widget, above);
+            return entry;
+        };
+        self.page.insert_after(&entry.line.widget, &old.line.widget);
+        if old.open && entry.opens() {
             entry.open = true;
             entry.inside = std::mem::take(&mut old.inside);
             entry.word();
         }
+        old.remove(self.page);
+        self.settle(&entry, above);
         entry
     }
 
     fn arrange(&self, before: Vec<Entry>, items: &[Item], above: &look::Row) -> (Vec<Entry>, Made) {
         let focused = before.iter().position(|entry| entry.line.focused());
-        let fits = |entry: &Entry| {
-            let item = items.iter().find(|item| item.id == entry.item.id);
-            item.is_some_and(|item| entry.fits(item))
-        };
-        let (mut entries, mut stale): (Vec<Entry>, Vec<Entry>) = before.into_iter().partition(fits);
+        let now = |entry: &Entry| items.iter().find(|item| item.id == entry.item.id);
+        let fits = |entry: &Entry| now(entry).is_some_and(|item| entry.fits(item));
+        let (mut entries, stale): (Vec<Entry>, Vec<Entry>) = before.into_iter().partition(fits);
         let was = stale.iter().find(|entry| entry.line.focused());
         let was = was.map(|entry| entry.item.id.clone());
+        let (mut stale, gone): (Vec<Entry>, Vec<Entry>) =
+            stale.into_iter().partition(|entry| now(entry).is_some());
+        gone.iter().for_each(|entry| entry.remove(self.page));
         let mut made = Vec::new();
-        let mut below = above.clone();
+        let mut below = last(above);
         for item in items {
             let same = |entry: &&mut Entry| entry.item.id == item.id;
             if let Some(entry) = entries.iter_mut().find(same) {
@@ -122,9 +129,6 @@ impl Place<'_> {
             let next = entries.iter().find(|entry| entry.item.id == was);
             let next = next.or_else(|| entries.get(at)).or(entries.last());
             focus(next.map_or(above, |entry| &entry.line.widget));
-        }
-        for entry in stale {
-            entry.remove(self.page);
         }
         (entries, made)
     }
@@ -269,7 +273,6 @@ impl Listed {
             false => self.list.help.as_str(),
         };
         self.head.describe(&t(help, &[]));
-        let above = last(&self.head.widget);
         if !self.head.widget.is_activatable() {
             let words = self.list.keywords.iter().filter(|_| nothing);
             let words: Vec<&str> = words.map(String::as_str).collect();
@@ -291,7 +294,8 @@ impl Listed {
             return told.collect();
         }
         let before = self.entries.take();
-        let (entries, made) = self.place(None, busy).arrange(before, items, &above);
+        let place = self.place(None, busy);
+        let (entries, made) = place.arrange(before, items, &self.head.widget);
         self.entries.replace(entries);
         made
     }
@@ -311,10 +315,9 @@ impl Listed {
                 .unread(read.as_ref().err().map_or("", String::as_str));
             if let Ok(items) = read {
                 let first = entry.inside.is_empty() && entry.line.focused();
-                let above = last(&entry.line.widget);
                 let before = std::mem::take(&mut entry.inside);
                 let place = self.place(Some(id), busy);
-                (entry.inside, made) = place.arrange(before, items, &above);
+                (entry.inside, made) = place.arrange(before, items, &entry.line.widget);
                 if let Some(inner) = entry.inside.first().filter(|_| first) {
                     focus(&inner.line.widget);
                 }
