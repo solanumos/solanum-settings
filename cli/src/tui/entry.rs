@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
+use settings_core::group::Group;
 use settings_core::job::Key;
 use settings_core::keys::{self, Said as Hint};
-use settings_core::list::{Action, Bar, Item, List, WHOLE, filled};
+use settings_core::list::{Action, Bar, Item, List, Look, WHOLE, filled};
 use settings_core::row::{Kind, Row, Whose};
 use settings_core::steps::SHOWN;
 use settings_core::{NO, Part, YES, arrange::Order, desktop, pages, search};
@@ -10,9 +11,10 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use super::held::{Held, Run};
-use super::text::{Words, console, pad, wide};
+use super::text::{GUTTER, Words, console, pad, wide};
 
 const FOUND: [Status; 3] = [Status::Pass, Status::Fail, Status::Warn];
+const LAST: &str = "last";
 const CELLS: usize = 10;
 pub const TALL: usize = 3;
 
@@ -22,8 +24,16 @@ pub enum Spot {
     Run(Key),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kin {
+    Row,
+    Heading,
+    Answer,
+}
+
 pub struct Entry {
     pub spot: Spot,
+    pub kin: Kin,
     pub label: String,
     pub now: String,
     pub found: Option<Option<Status>>,
@@ -31,6 +41,7 @@ pub struct Entry {
     pub detail: String,
     pub sentence: bool,
     pub bar: String,
+    pub share: Option<u16>,
     pub value: Words,
     pub column: usize,
     pub press: Words,
@@ -47,7 +58,8 @@ pub struct Entry {
 }
 
 pub enum Line {
-    Heading(String),
+    Heading(String, String),
+    Fact(String, String),
     Entry(Box<Entry>),
 }
 
@@ -58,9 +70,13 @@ fn lit() -> (&'static str, &'static str) {
     }
 }
 
-fn cells(on: usize) -> String {
+fn cells(on: usize, all: usize) -> String {
     let (full, empty) = lit();
-    full.repeat(on) + &empty.repeat(CELLS.saturating_sub(on))
+    full.repeat(on) + &empty.repeat(all.saturating_sub(on))
+}
+
+pub fn shared(part: u16, all: usize) -> String {
+    cells(filled(part, all), all)
 }
 
 fn button(text: &str) -> Words {
@@ -116,7 +132,7 @@ fn slid(row: &Row, value: &str) -> Words {
     let reading = row.reading(value);
     let blank = readings.into_iter().max().unwrap_or(0) - wide(&reading);
     let blank = " ".repeat(blank);
-    Words::loud(&format!("{} {blank}{reading}", cells(on)))
+    Words::loud(&format!("{} {blank}{reading}", cells(on, CELLS)))
 }
 
 fn placed(row: &Row, choices: &[(String, String)], value: &str) -> Vec<String> {
@@ -136,6 +152,7 @@ impl Entry {
     fn new(spot: Spot, label: &str) -> Entry {
         Entry {
             spot,
+            kin: Kin::Row,
             label: label.to_string(),
             now: String::new(),
             found: None,
@@ -143,6 +160,7 @@ impl Entry {
             detail: String::new(),
             sentence: false,
             bar: String::new(),
+            share: None,
             value: Words::default(),
             column: 0,
             press: Words::default(),
@@ -169,11 +187,11 @@ impl Entry {
         self.under = under;
     }
 
-    fn row(held: &Held, row: &Row, why: &str) -> Entry {
+    fn row(held: &Held, row: &Row, shared: bool, why: &str) -> Entry {
         let key = Key::Row(row.name.clone());
         let mut entry = Entry::new(Spot::At(key.clone()), &t(&row.label, &[]));
         entry.help = t(&row.help, &[]);
-        if row.whose == Whose::Computer {
+        if row.whose == Whose::Computer && !shared {
             entry.help = format!("{}. {}", t("All users", &[]), entry.help);
         }
         entry.hints = keys::row(row);
@@ -231,7 +249,10 @@ impl Entry {
         entry.inside = matches!(key, Key::Inside(..));
         entry.status = item.mark;
         entry.detail = item.detail.replace('\n', ", ");
-        entry.help = item.detail.clone();
+        entry.help = match item.whole.is_empty() {
+            true => item.detail.clone(),
+            false => item.whole.clone(),
+        };
         entry.hints = keys::item(item);
         entry.graph = item.graph.clone();
         entry.acts = item.control.is_some() || !item.actions.is_empty();
@@ -247,17 +268,10 @@ impl Entry {
             }
         }
         if let Some(part) = item.share {
-            entry.bar = cells(filled(part, CELLS));
+            entry.bar = shared(part, CELLS);
         }
         entry.says(held, &key, why);
         entry
-    }
-
-    fn in_column(mut self, mark: Option<Status>) -> Entry {
-        let found = mark.filter(|mark| FOUND.contains(mark));
-        self.status = self.status.filter(|status| Some(*status) != found);
-        self.found = Some(found);
-        self
     }
 
     fn head(held: &Held, list: &List, why: &str) -> Entry {
@@ -277,6 +291,17 @@ impl Entry {
             entry.notes.push(says);
         }
         entry
+    }
+
+    fn answers(&mut self, item: &Item) {
+        self.kin = Kin::Answer;
+        self.label = match item.value.is_empty() {
+            true => item.label.clone(),
+            false => item.value.clone(),
+        };
+        self.status = self.status.or(item.mark);
+        self.notes = item.detail.lines().map(str::to_string).collect();
+        self.share = item.share;
     }
 
     fn run(key: &Key, run: &Run) -> Entry {
@@ -299,37 +324,44 @@ impl Entry {
         entry.hints = vec![("Enter", t(word, &[]).to_lowercase())];
         entry.inside = true;
         entry.status = Some(status);
-        entry.steps = earlier(&steps.steps, &words);
+        let earlier = steps.earlier(&words);
+        entry.steps = earlier[earlier.len().saturating_sub(SHOWN)..].to_vec();
         entry.under = steps.said.clone();
-        if let Some((_, done, total)) = &steps.progress {
-            let part = done * u64::from(WHOLE) / (*total).max(1);
-            let on = cells(filled(part.min(WHOLE.into()) as u16, CELLS));
-            let part = t("%s of %s", &[done, total]);
-            entry.under.push(format!("{on}  {part}"));
-        }
+        entry.share = steps.part().map(|part| (part * f64::from(WHOLE)) as u16);
         entry.log = steps.lines.iter().cloned().collect();
         entry
     }
 }
 
-fn earlier(steps: &[(Option<Status>, String)], now: &str) -> Vec<(Option<Status>, String)> {
-    let steps = match steps.split_last() {
-        Some(((_, last), before)) if now.starts_with(last.as_str()) => before,
-        _ => steps,
-    };
-    steps[steps.len().saturating_sub(SHOWN)..].to_vec()
+struct Alike {
+    press: bool,
+    column: usize,
+    marks: bool,
 }
 
-fn alike(items: &[&Item]) -> bool {
-    let word = |item: &&Item| Some(item.actions.first()?.label.clone());
-    let mut words = items.iter().map(word);
-    let first = words.next().flatten();
-    items.len() > 1 && words.all(|word| word == first)
-}
+impl Alike {
+    fn of(items: &[Item]) -> Alike {
+        let word = |item: &Item| Some(item.actions.first()?.label.clone());
+        let mut words = items.iter().map(word);
+        let first = words.next().flatten();
+        let press = items.len() > 1 && words.all(|word| word == first);
+        let shared = items.iter().filter(|item| press && item.share.is_some());
+        let mut marks = items.iter().filter_map(|item| item.mark);
+        Alike {
+            press,
+            column: shared.map(|item| wide(&item.value)).max().unwrap_or(0),
+            marks: marks.any(|mark| FOUND.contains(&mark)),
+        }
+    }
 
-fn column(items: &[&Item]) -> usize {
-    let shared = items.iter().filter(|item| item.share.is_some());
-    shared.map(|item| wide(&item.value)).max().unwrap_or(0)
+    fn marked(&self, mut entry: Entry, item: &Item) -> Entry {
+        if self.marks {
+            let found = item.mark.filter(|mark| FOUND.contains(mark));
+            entry.status = entry.status.filter(|status| Some(*status) != found);
+            entry.found = Some(found);
+        }
+        entry
+    }
 }
 
 pub fn drawn(bars: &[Option<Bar>], width: usize) -> Vec<Words> {
@@ -364,7 +396,7 @@ struct Page<'a> {
     page: pages::Page,
     typed: &'a str,
     lines: Vec<Line>,
-    section: String,
+    section: Option<String>,
 }
 
 impl Page<'_> {
@@ -376,17 +408,25 @@ impl Page<'_> {
         search::finds(self.typed, &t(self.page.label, &[]), &words)
     }
 
-    fn add(&mut self, section: &str, entry: Entry) {
-        let heading = match (self.typed.is_empty(), section) {
-            (true, "") => String::new(),
-            (true, section) => t(section, &[]),
-            (false, "") => t(self.page.label, &[]),
-            (false, section) => format!("{} / {}", t(self.page.label, &[]), t(section, &[])),
+    fn under(&mut self, text: &str, shared: bool) {
+        let (page, text) = (t(self.page.label, &[]), t(text, &[]));
+        let text = match (self.typed.is_empty(), text.as_str()) {
+            (true, _) => text,
+            (false, "") => page,
+            (false, text) => format!("{page} / {text}"),
         };
-        if heading != self.section || self.lines.is_empty() {
-            self.lines.push(Line::Heading(heading.clone()));
-            self.section = heading;
+        if self.section.as_ref() != Some(&text) {
+            let whose = if shared {
+                t("All users", &[])
+            } else {
+                String::new()
+            };
+            self.lines.push(Line::Heading(text.clone(), whose));
+            self.section = Some(text);
         }
+    }
+
+    fn add(&mut self, entry: Entry) {
         let Spot::At(key) = entry.spot.clone() else {
             return;
         };
@@ -397,70 +437,137 @@ impl Page<'_> {
         }
     }
 
-    fn list(&mut self, list: &List, why: &str) {
+    fn head(&mut self, list: &List, over: &str, answer: Option<&Item>, why: &str) {
         let part = Part::List(list);
-        if self.held.shows(&part) && self.finds("", &part.words()) {
-            self.add(&list.section, Entry::head(self.held, list, why));
+        if !self.held.shows(&part) || !self.finds("", &part.words()) {
+            return;
         }
-        let items = self.held.items.get(&list.name);
-        let items: Vec<&Item> = items.into_iter().flatten().flatten().collect();
-        let same = alike(&items);
-        let column = if same { column(&items) } else { 0 };
-        let marks = items.iter().filter_map(|item| item.mark);
-        let marks = marks.filter(|mark| FOUND.contains(mark)).count() > 0;
-        for item in items {
-            let key = Key::Item(list.name.clone(), item.id.clone());
-            let place = (list.name.clone(), item.id.clone());
-            let open = self.held.open.contains(&place);
-            if !self.finds(&item.label, &list.words(item)) {
-                continue;
+        let mut entry = Entry::head(self.held, list, why);
+        if let Some(answer) = answer {
+            entry.answers(answer);
+        }
+        let named = self.typed.is_empty() && over.is_empty();
+        if named && part.heads() && list.look != Look::Answer {
+            if !entry.acts && entry.under.is_empty() && entry.notes.is_empty() {
+                return self.under(&list.label, false);
             }
-            let read = self.held.inside.get(&place);
-            let why = read.and_then(|read| read.as_ref().err());
-            let why = why.map_or("", String::as_str);
-            let mut entry = Entry::item(self.held, key, &item.dressed(open), why);
-            entry.column = column;
-            if same && !open {
-                entry.press = Words::default();
+            entry.kin = Kin::Heading;
+            entry.label = entry.label.to_uppercase();
+        }
+        let over = if self.typed.is_empty() {
+            over
+        } else {
+            &list.section
+        };
+        if entry.kin != Kin::Heading {
+            self.under(over, false);
+        } else if !self.lines.is_empty() {
+            self.lines.push(Line::Heading(String::new(), String::new()));
+        }
+        self.add(entry);
+    }
+
+    fn list(&mut self, list: &List, over: &str, why: &str) {
+        let read = self.held.items.get(&list.name);
+        let read = read.and_then(|read| read.as_deref().ok());
+        let (answer, items) = list.shown(read.unwrap_or_default());
+        if list.look == Look::Facts {
+            return self.facts(list, over, items);
+        }
+        self.head(list, over, answer, why);
+        let fitting = items.iter().filter(|item| {
+            let words = list.words(item);
+            self.finds(&item.label, &words)
+        });
+        let fitting: Vec<&Item> = fitting.collect();
+        let look = Alike::of(items);
+        for item in fitting {
+            if !self.typed.is_empty() {
+                self.under(&list.section, false);
             }
-            let entry = match marks {
-                true => entry.in_column(item.mark),
-                false => entry,
-            };
-            self.add(&list.section, entry);
-            for own in read.into_iter().flatten().flatten() {
-                let key = Key::Inside(list.name.clone(), item.id.clone(), own.id.clone());
-                let entry = Entry::item(self.held, key, own, "");
-                let entry = match marks {
-                    true => entry.in_column(own.mark),
-                    false => entry,
-                };
-                self.add(&list.section, entry);
+            self.item(list, item, &look);
+        }
+        if let Some(end) = list.end().filter(|_| self.typed.is_empty()) {
+            let key = Key::Inside(list.name.clone(), String::new(), LAST.to_string());
+            let mut end = Entry::item(self.held, key, &end, "");
+            end.inside = false;
+            self.add(end);
+        }
+    }
+
+    fn facts(&mut self, list: &List, over: &str, facts: &[Item]) {
+        let fits = |fact: &&Item| self.finds(&fact.label, &Part::List(list).words());
+        let facts: Vec<&Item> = facts.iter().filter(fits).collect();
+        if facts.is_empty() {
+            return;
+        }
+        self.under(
+            if self.typed.is_empty() {
+                over
+            } else {
+                &list.section
+            },
+            false,
+        );
+        let room = facts.iter().map(|fact| wide(&fact.label)).max();
+        let line = |fact: &Item| {
+            let name = pad(&fact.label, room.unwrap_or(0) + GUTTER);
+            Line::Fact(name, fact.value.clone())
+        };
+        self.lines.extend(facts.into_iter().map(line));
+    }
+
+    fn item(&mut self, list: &List, item: &Item, look: &Alike) {
+        let place = (list.name.clone(), item.id.clone());
+        let open = self.held.open.contains(&place);
+        let read = self.held.inside.get(&place);
+        let why = read.and_then(|read| read.as_ref().err());
+        let why = why.map_or("", String::as_str);
+        let key = Key::Item(list.name.clone(), item.id.clone());
+        let mut entry = Entry::item(self.held, key, &item.dressed(open), why);
+        entry.column = look.column;
+        if look.press && !open {
+            entry.press = Words::default();
+        }
+        self.add(look.marked(entry, item));
+        for own in read.into_iter().flatten().flatten() {
+            let key = Key::Inside(list.name.clone(), item.id.clone(), own.id.clone());
+            let entry = Entry::item(self.held, key, own, "");
+            self.add(look.marked(entry, own));
+        }
+    }
+
+    fn group(&mut self, group: &Group, whys: &HashMap<&str, &str>) {
+        for part in &group.parts {
+            let why = whys.get(part.name()).copied().unwrap_or_default();
+            match part {
+                Part::List(list) => self.list(list, group.text, why),
+                Part::Row(row) => {
+                    if self.held.shows(part) && self.finds("", &part.words()) {
+                        let entry = Entry::row(self.held, row, group.shared, why);
+                        self.under(group.text, group.shared);
+                        self.add(entry);
+                    }
+                }
             }
         }
     }
 }
 
 pub fn lines(held: &Held, page: pages::Page, typed: &str) -> Vec<Line> {
-    let parts = held.model.settings().parts(page.id);
+    let settings = held.model.settings();
+    let parts = settings.parts(page.id);
     let whys: HashMap<&str, &str> = held.whys.once(&parts).into_iter().collect();
     let mut made = Page {
         held,
         page,
         typed,
         lines: Vec::new(),
-        section: String::new(),
+        section: None,
     };
-    for part in &parts {
-        let why = whys.get(part.name()).copied().unwrap_or_default();
-        match part {
-            Part::List(list) => made.list(list, why),
-            Part::Row(row) => {
-                if held.shows(part) && made.finds("", &part.words()) {
-                    made.add(&row.section, Entry::row(held, row, why));
-                }
-            }
-        }
+    for group in settings.groups(page.id) {
+        made.section = made.section.filter(|_| !typed.is_empty());
+        made.group(&group, &whys);
     }
     made.lines
 }

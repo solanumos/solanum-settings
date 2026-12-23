@@ -4,7 +4,7 @@ use settings_core::arrange::Order;
 use settings_core::browse::Found;
 use settings_core::job::{self, Code, Key, SLOW};
 use settings_core::keys::{self, SHEET};
-use settings_core::list::Action;
+use settings_core::list::{Action, Item};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::{Asks, Question};
@@ -385,13 +385,14 @@ impl Pages {
     }
 
     pub fn more(&mut self, key: &Key) {
-        let Some(item) = self.held.item(key).filter(|item| item.actions.len() > 1) else {
+        let Some(item) = self.held.item(key).filter(Item::has_more) else {
             return;
         };
-        let actions: Vec<Action> = item.actions.into_iter().skip(1).collect();
+        let first = usize::from(item.whole.is_empty());
+        let actions: Vec<Action> = item.actions.into_iter().skip(first).collect();
         let labels = actions.iter().enumerate();
         let labels = labels.map(|(at, action)| (at.to_string(), action.label.clone()));
-        let dialog = Dialog::menu(&item.label, "", labels.collect());
+        let dialog = Dialog::menu(&item.label, &item.whole, labels.collect());
         self.ask(dialog, Then::More(key.clone(), actions));
     }
 

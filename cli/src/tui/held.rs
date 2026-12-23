@@ -74,6 +74,7 @@ impl Held {
                 let open = self.open.contains(&(list.clone(), id.clone()));
                 Some(same(self.items.get(list)?, id)?.dressed(open))
             }
+            Key::Inside(list, item, _) if item.is_empty() => self.model.list(list)?.end(),
             Key::Inside(list, item, id) => {
                 same(self.inside.get(&(list.clone(), item.clone()))?, id)
             }

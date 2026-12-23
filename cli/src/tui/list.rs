@@ -4,7 +4,7 @@ use ratatui::text::{Line as Drawn, Span};
 use settings_core::job::Key;
 use solanum_common::status::Status;
 
-use super::entry::{Entry, Line, Spot, TALL, drawn};
+use super::entry::{Entry, Kin, Line, Spot, TALL, drawn, shared};
 use super::text::{
     GUTTER, Words, bold, cut, dim, flip, heading, inset, pad, phrases, plain, tag, told, told_as,
     wide, wrap,
@@ -13,6 +13,7 @@ use super::text::{
 const LEAST: usize = 10;
 const MARK: usize = 8;
 const STEP: usize = 2;
+const WIDEST: usize = 40;
 
 pub struct Sight {
     pub lines: Vec<Drawn<'static>>,
@@ -124,9 +125,11 @@ fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
         let right = format!("{}{}{}", cells.detail, cells.blank, cells.value.text());
         return Drawn::from(vec![Span::raw(">"), flip(format!(" {left}{right} "))]);
     }
-    let (cursor, name) = match held {
-        true => (">", bold(cells.name)),
-        false => (" ", Span::raw(cells.name)),
+    let cursor = if held { ">" } else { " " };
+    let name = match (held, entry.kin) {
+        (false, Kin::Heading) => dim(cells.name),
+        (false, Kin::Row) => Span::raw(cells.name),
+        _ => bold(cells.name),
     };
     let mut spans = vec![Span::raw(format!("{cursor} {start}"))];
     let failed = entry.found.flatten() == Some(Status::Fail);
@@ -166,6 +169,9 @@ fn below(entry: &Entry, width: usize, room: usize) -> Vec<Drawn<'static>> {
         let notes = wrap(&plain(line), across).into_iter();
         lines.extend(notes.map(|line| Drawn::from(dim(line))));
     }
+    if let Some(part) = entry.share {
+        lines.push(Drawn::from(shared(part, across.min(WIDEST))));
+    }
     let log = entry.log.iter().map(|line| dim(cut(line, across)));
     lines.extend(log.map(Drawn::from));
     if !entry.graph.is_empty() {
@@ -191,13 +197,30 @@ struct Laid {
 }
 
 impl Laid {
-    fn heading(&mut self, text: &str, width: usize) {
+    fn heading(&mut self, text: &str, whose: &str, width: usize) {
         if !self.lines.is_empty() {
             self.lines.push(Drawn::default());
         }
         if !text.is_empty() {
             let room = width.saturating_sub(GUTTER + 1);
-            self.lines.push(inset(heading(text, room)));
+            let mut line = heading(text, room);
+            line.spans.push(dim(spaced(whose)));
+            self.lines.push(inset(line));
+        }
+        self.owners.resize(self.lines.len(), None);
+    }
+
+    fn fact(&mut self, name: &str, value: &str, width: usize) {
+        let room = width.saturating_sub(GUTTER + 1 + wide(name));
+        for (at, line) in told(value, room.max(LEAST)).into_iter().enumerate() {
+            let start = if at == 0 {
+                name.to_string()
+            } else {
+                " ".repeat(wide(name))
+            };
+            let mut spans = vec![dim(start)];
+            spans.extend(line.spans);
+            self.lines.push(inset(Drawn::from(spans)));
         }
         self.owners.resize(self.lines.len(), None);
     }
@@ -245,7 +268,7 @@ impl List {
     fn entries(&self) -> impl Iterator<Item = &Entry> {
         self.lines.iter().filter_map(|line| match line {
             Line::Entry(entry) => Some(entry.as_ref()),
-            Line::Heading(_) => None,
+            Line::Heading(..) | Line::Fact(..) => None,
         })
     }
 
@@ -331,7 +354,8 @@ impl List {
         for line in &self.lines {
             let before = laid.lines.len();
             match line {
-                Line::Heading(text) => laid.heading(text, width),
+                Line::Heading(text, whose) => laid.heading(text, whose, width),
+                Line::Fact(name, value) => laid.fact(name, value, width),
                 Line::Entry(entry) => {
                     laid.entry(at, entry, held && at == self.at, [width, room]);
                     if at == self.at {

@@ -100,13 +100,20 @@ fn terminal(all: &Settings, page: Option<&str>, row: Option<&str>) -> Result<Exi
     Ok(tui::open(all.clone(), page, row))
 }
 
+fn windowed() -> bool {
+    Path::new(WINDOW).exists()
+}
+
+fn in_terminal() -> bool {
+    tui::usable() && !(windowed() && desktop::here())
+}
+
 pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, ExitCode> {
     shown(all, page)?;
-    let window = Path::new(WINDOW).exists();
-    if tui::usable() && !(window && desktop::here()) {
+    if in_terminal() {
         return Ok(tui::open(all.clone(), Some(page), row));
     }
-    if window {
+    if windowed() {
         let error = Command::new(WINDOW).arg("open").arg(page).args(row).exec();
         return Err(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])));
     }
@@ -115,8 +122,7 @@ pub fn open(all: &Settings, page: &str, row: Option<&str>) -> Result<ExitCode, E
 
 fn window() -> Option<ExitCode> {
     std::env::var_os("WAYLAND_DISPLAY")?;
-    let there = Path::new(WINDOW).exists();
-    let error = there.then(|| Command::new(WINDOW).exec())?;
+    let error = windowed().then(|| Command::new(WINDOW).exec())?;
     Some(said(FAILED, &t("%s didn't start: %s", &[&WINDOW, &error])))
 }
 
@@ -160,6 +166,7 @@ fn wanted(args: &[&str], all: Settings) -> Settings {
         part.is_some_and(|part| part.page() == page)
     };
     match args {
+        ["open", ..] if in_terminal() => all,
         ["open", page] => all.only(page),
         ["open", page, word] if there(page, word) => all.only(page),
         _ => all,
