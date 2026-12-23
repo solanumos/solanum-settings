@@ -53,11 +53,9 @@ impl Run {
         let row = look::Row::button(label, &t("Stop", &[])).on_change(move |_| pressed());
         row.add_css_class("run");
         let below = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        below.set_visible(false);
         let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        let bar = gtk::ProgressBar::builder()
-            .show_text(true)
-            .visible(false)
-            .build();
+        let bar = gtk::ProgressBar::builder().visible(false).build();
         bar.update_property(&[gtk::accessible::Property::Label(label)]);
         let said = caption("", "step");
         said.set_visible(false);
@@ -98,27 +96,25 @@ impl Run {
         self.running.get()
     }
 
-    fn draw(&self) {
+    fn draw(&self, now: &str) {
         let steps = self.steps.borrow();
         while let Some(child) = self.list.first_child() {
             self.list.remove(&child);
         }
-        let skipped = steps.steps.len().saturating_sub(SHOWN);
-        for (status, text) in &steps.steps[skipped..] {
+        let shown = steps.earlier(now);
+        let skipped = shown.len().saturating_sub(SHOWN);
+        for (status, text) in &shown[skipped..] {
             self.list.append(&step(*status, text));
         }
-        self.bar.set_visible(steps.progress.is_some());
-        if let Some((_, done, total)) = &steps.progress {
-            self.bar.set_fraction(*done as f64 / (*total).max(1) as f64);
-            self.bar.set_text(Some(&t("%s of %s", &[done, total])));
-        }
+        self.bar.set_visible(steps.part().is_some());
+        self.bar.set_fraction(steps.part().unwrap_or_default());
         self.said.set_text(&steps.said.join("\n"));
         self.said.set_visible(!steps.said.is_empty());
         let lines: Vec<&str> = steps.lines.iter().map(String::as_str).collect();
         self.words.set_text(&lines.join("\n"));
         self.words.set_visible(!lines.is_empty());
-        let empty = steps.steps.is_empty() && steps.said.is_empty() && lines.is_empty();
-        self.below.set_visible(!empty);
+        let empty = shown.is_empty() && steps.said.is_empty() && lines.is_empty();
+        self.below.set_visible(!empty || steps.part().is_some());
         self.follow();
     }
 
@@ -142,7 +138,7 @@ impl Run {
         if !self.stopping.get() {
             self.line.wait(&doing);
         }
-        self.draw();
+        self.draw(&doing);
     }
 
     pub fn end(&self, done: &Result<(), String>) {
@@ -153,7 +149,7 @@ impl Run {
         self.line.describe(&words);
         self.line.mark(Some(status));
         self.line.end("");
-        self.draw();
+        self.draw(&words);
         let urgent = gtk::AccessibleAnnouncementPriority::High;
         self.line.widget.announce(&words, urgent);
     }

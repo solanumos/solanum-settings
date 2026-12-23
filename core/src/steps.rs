@@ -83,6 +83,13 @@ impl Steps {
         last.map_or(String::new(), |(_, text)| text.clone())
     }
 
+    pub fn earlier(&self, said: &str) -> &[(Option<Status>, String)] {
+        match self.steps.split_last() {
+            Some(((_, text), before)) if said.starts_with(text.as_str()) => before,
+            _ => &self.steps,
+        }
+    }
+
     pub fn end(&mut self, done: &Result<(), String>) {
         self.progress = None;
         let failed = |step: &(Option<Status>, String)| step.0 == Some(Status::Fail);
