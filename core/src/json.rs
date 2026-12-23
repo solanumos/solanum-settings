@@ -125,11 +125,12 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
         }
         let word = field(each, &list.item.mark);
         let label = fields(each, &list.item.label);
+        let detail = fields(each, &list.item.detail);
         let actions = list.actions.iter();
         let actions = actions.filter(|does| !does.whole && offered(each, &does.only));
         Some(Item {
-            actions: actions.map(|does| does.action(&label)).collect(),
-            detail: fields(each, &list.item.detail),
+            actions: actions.map(|does| does.action(&label, &detail)).collect(),
+            detail,
             said: said(each, &list.item.detail),
             value: fields(each, &list.item.value),
             mark: status(list.marks.get(&word).unwrap_or(&word)),

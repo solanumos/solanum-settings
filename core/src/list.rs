@@ -330,9 +330,9 @@ pub fn status(word: &str) -> Option<Status> {
 }
 
 impl Does {
-    pub fn action(&self, label: &str) -> Action {
+    pub fn action(&self, label: &str, detail: &str) -> Action {
         let words = t(&self.label, &[]);
-        let question = t(&self.question, &[&label]);
+        let question = t(&self.question, &[&label, &detail]);
         let items: Vec<&str> = match self.asks {
             Some(Asks::Sure) => vec![words.as_str()],
             _ => self.files.iter().map(String::as_str).collect(),
@@ -389,13 +389,13 @@ impl Does {
 impl List {
     pub fn whole(&self) -> Vec<Action> {
         let whole = self.actions.iter().filter(|does| does.whole);
-        whole.map(|does| does.action(&self.label)).collect()
+        whole.map(|does| does.action(&self.label, "")).collect()
     }
 
     fn parted(&self, last: bool) -> Vec<Action> {
         let whole = self.actions.iter().filter(|does| does.whole);
         let own = whole.filter(|does| does.last == last);
-        own.map(|does| does.action(&self.label)).collect()
+        own.map(|does| does.action(&self.label, "")).collect()
     }
 
     pub fn beside(&self) -> Vec<Action> {
