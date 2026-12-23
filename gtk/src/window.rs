@@ -227,9 +227,11 @@ impl Window {
 
     fn fit(&self) {
         let values = self.values.borrow();
+        let value = |name: &str| values.get(name).cloned();
         let mut found = None;
         for (name, shown) in self.rows.borrow().iter() {
-            let fits = shown.row.fitting(|name| values.get(name).cloned());
+            shown.clash(shown.row.clashes(value));
+            let fits = shown.row.fitting(value);
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
                 if fits && self.aim.reached(name) {
