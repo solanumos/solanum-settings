@@ -2,7 +2,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 
 use settings_core::list::Item;
 use settings_core::steps::Steps;
-use solanum_common::events::Event;
+use solanum_common::events::{Event, Kind};
 use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
@@ -19,6 +19,7 @@ pub struct Answer {
     share: OnceCell<Share>,
     going: OnceCell<Share>,
     steps: RefCell<Steps>,
+    missed: RefCell<Vec<String>>,
     stopping: Cell<bool>,
 }
 
@@ -44,6 +45,7 @@ impl Answer {
             share: OnceCell::new(),
             going: OnceCell::new(),
             steps: RefCell::default(),
+            missed: RefCell::default(),
             stopping: Cell::new(false),
         }
     }
@@ -68,6 +70,7 @@ impl Answer {
 
     pub fn begin(&self) {
         self.steps.take();
+        self.missed.take();
         self.stopping.set(false);
         self.row.set(&t("Stop", &[]));
         self.words.iter().for_each(|label| label.set_hexpand(false));
@@ -76,6 +79,10 @@ impl Answer {
     pub fn hear(&self, event: &Event) -> String {
         let mut steps = self.steps.borrow_mut();
         steps.hear(event);
+        let failed = matches!(event.kind, Kind::Fail | Kind::Skip) && event.items.is_empty();
+        if failed && !self.stopping.get() {
+            self.missed.borrow_mut().push(event.text.clone());
+        }
         if let Some(part) = steps.part() {
             let bar = self.going.get_or_init(|| Share::below(&self.row));
             bar.draw(part);
@@ -84,6 +91,10 @@ impl Answer {
             true => String::new(),
             false => steps.doing(),
         }
+    }
+
+    pub fn missed(&self) -> String {
+        self.missed.take().join("\n")
     }
 
     pub fn stop(&self) -> String {

@@ -731,7 +731,11 @@ impl Window {
         let line = self.line(key).filter(|_| tile.is_none());
         let answered = self.answering(key).is_some_and(|listed| {
             self.item_hints(&listed.head().widget, &listed.list.beside(), false);
-            listed.end(done)
+            let (missed, told) = (listed.missed(), listed.end(done));
+            if told && !missed.is_empty() {
+                self.notice.say(&self.label(key), &missed);
+            }
+            told
         });
         let why = if answered { "" } else { why };
         if let Some((line, _)) = &line {

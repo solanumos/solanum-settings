@@ -206,6 +206,10 @@ impl Listed {
         self.head.wait(&words.unwrap_or_default());
     }
 
+    pub fn missed(&self) -> String {
+        self.answer.as_ref().map(Answer::missed).unwrap_or_default()
+    }
+
     pub fn end(&self, done: &Result<(), String>) -> bool {
         let press = self.list.beside().into_iter().next();
         let press = press.map_or(String::new(), |action| action.label);
