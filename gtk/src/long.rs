@@ -14,6 +14,15 @@ pub fn fits(question: &Question) -> bool {
     question.asks == Asks::Sure && (text.lines().count() > LINES || text.len() > LETTERS)
 }
 
+fn parts(text: &str) -> (&str, &str) {
+    if let Some((title, rest)) = text.split_once('\n') {
+        return (title, rest.trim_start_matches('\n'));
+    }
+    let end = text.find("? ").map_or(0, |at| at + 1);
+    let (title, rest) = text.split_at(end);
+    (title, rest.trim_start())
+}
+
 fn words(text: &str) -> gtk::ScrolledWindow {
     let view = gtk::TextView::builder()
         .editable(false)
@@ -36,11 +45,8 @@ pub fn ask(
     question: &Question,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
-    let (title, rest) = question
-        .text
-        .split_once('\n')
-        .unwrap_or(("", &question.text));
-    let rest = words(rest.trim_start_matches('\n'));
+    let (title, rest) = parts(&question.text);
+    let rest = words(rest);
     let (window, buttons) = dialog::window(parent, title, &rest);
     let answer = dialog::once(&window, answered);
     for word in &question.items {
