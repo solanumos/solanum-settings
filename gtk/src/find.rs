@@ -126,6 +126,12 @@ fn rows(frame: &impl IsA<gtk::Widget>) -> Vec<look::Row> {
     found
 }
 
+pub fn enter(frame: &impl IsA<gtk::Widget>) {
+    if let Some(row) = rows(frame).first() {
+        row.grab_focus();
+    }
+}
+
 pub fn step(frame: &impl IsA<gtk::Widget>, row: &look::Row, way: i32) {
     let rows = rows(frame);
     let at = rows.iter().position(|each| each == row);

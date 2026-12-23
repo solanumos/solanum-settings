@@ -29,10 +29,12 @@ use crate::notice::Notice;
 use crate::rows::Shown;
 use crate::run::Run;
 use crate::sheet;
+use crate::start::{PATIENCE, Start};
 use crate::tiles::{REMOVE, Tile, Went, others};
 
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
+const DRAWN: u32 = 2;
 const SLOW: Duration = Duration::from_millis(400);
 const READ: Duration = Duration::from_secs(4);
 
@@ -48,8 +50,7 @@ pub struct Window {
     whys: RefCell<HashMap<String, String>>,
     aim: Aim,
     before: glib::WeakRef<gtk::Widget>,
-    arriving: Cell<bool>,
-    sent: RefCell<Option<String>>,
+    start: Start,
     leaving: Cell<bool>,
 }
 
@@ -64,6 +65,28 @@ fn words(parts: &[Part]) -> Vec<String> {
         words.extend(keywords.iter().cloned());
     }
     words
+}
+
+fn inside(focus: &gtk::Widget) -> bool {
+    focus.ancestor(look::Row::static_type()).is_some()
+}
+
+fn walks(key: gdk::Key) -> bool {
+    matches!(
+        key,
+        gdk::Key::Up
+            | gdk::Key::Down
+            | gdk::Key::Left
+            | gdk::Key::Right
+            | gdk::Key::Home
+            | gdk::Key::End
+            | gdk::Key::Page_Up
+            | gdk::Key::Page_Down
+            | gdk::Key::Tab
+            | gdk::Key::Return
+            | gdk::Key::KP_Enter
+            | gdk::Key::space
+    )
 }
 
 fn doing(event: &Event) -> String {
@@ -87,9 +110,11 @@ impl Window {
                 }
             });
         });
+        let frame = Frame::new();
         let window = Rc::new(Window {
             window,
-            frame: Frame::new(),
+            start: Start::on(&frame),
+            frame,
             notice: Notice::new(),
             model,
             rows: RefCell::default(),
@@ -99,8 +124,6 @@ impl Window {
             whys: RefCell::default(),
             aim: Aim::default(),
             before: glib::WeakRef::new(),
-            arriving: Cell::new(true),
-            sent: RefCell::default(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -111,7 +134,24 @@ impl Window {
         column.append(window.notice.widget());
         window.window.set_child(Some(&column));
         find::keep_in_view(&window.window, window.frame.widget());
+        window.begin(None);
         window
+    }
+
+    fn begin(self: &Rc<Self>, sent: Option<&str>) {
+        self.start.begin(sent);
+        if self.free() {
+            self.wait();
+        }
+        let window = Rc::downgrade(self);
+        glib::idle_add_local_once(move || settle(&window));
+        self.count();
+    }
+
+    fn count(self: &Rc<Self>) {
+        self.start.count();
+        let window = Rc::downgrade(self);
+        glib::timeout_add_local_once(PATIENCE, move || settle(&window));
     }
 
     fn fill(self: &Rc<Self>) {
@@ -282,11 +322,22 @@ impl Window {
                 }
             });
         }
+        let (window, frames) = (Rc::downgrade(self), Cell::new(0));
+        self.window.add_tick_callback(move |_, _| {
+            frames.set(frames.get() + 1);
+            if frames.get() < DRAWN {
+                return glib::ControlFlow::Continue;
+            }
+            if let Some(window) = window.upgrade() {
+                window.count();
+            }
+            glib::ControlFlow::Break
+        });
         let window = Rc::downgrade(self);
         self.frame.on_page(move |page| {
             if let Some(window) = window.upgrade() {
                 window.aim.forget();
-                window.arriving.set(true);
+                window.begin(None);
                 window.calm(page);
                 window.model.opened(page);
             }
@@ -308,7 +359,7 @@ impl Window {
         let window = Rc::downgrade(self);
         click.connect_pressed(move |_, _, _, _| {
             if let Some(window) = window.upgrade() {
-                window.arriving.set(false);
+                window.start.over();
             }
         });
         self.window.add_controller(click);
@@ -321,6 +372,9 @@ impl Window {
         let window = Rc::downgrade(self);
         self.frame.on_search(move |words| {
             if let Some(window) = window.upgrade() {
+                if !words.is_empty() {
+                    window.start.over();
+                }
                 for listed in window.lists.borrow().values() {
                     listed.tiles.iter().for_each(|tiles| tiles.seek(words));
                 }
@@ -356,8 +410,7 @@ impl Window {
     fn focused(&self) {
         let focus = self.focus();
         let row = focus.as_ref().filter(|focus| focus.is::<look::Row>());
-        let inside = |widget: gtk::Widget| widget.ancestor(look::Row::static_type()).is_some();
-        if row.is_some() && !self.before.upgrade().is_some_and(inside) {
+        if row.is_some() && !self.before.upgrade().is_some_and(|before| inside(&before)) {
             self.settle_in();
         }
         let focus = self.focus();
@@ -379,10 +432,8 @@ impl Window {
     }
 
     fn key(&self, key: gdk::Key, state: gdk::ModifierType) -> bool {
-        let inside = |focus: gtk::Widget| focus.ancestor(look::Row::static_type()).is_some();
-        if self.focus().is_some_and(inside) {
-            self.arriving.set(false);
-            self.sent.take();
+        if self.focus().is_some_and(|focus| inside(&focus)) {
+            self.start.over();
         }
         if key == gdk::Key::question {
             return sheet::asked(&self.window);
@@ -391,6 +442,11 @@ impl Window {
             | gdk::ModifierType::ALT_MASK
             | gdk::ModifierType::SUPER_MASK
             | gdk::ModifierType::SHIFT_MASK;
+        if self.start.stands() && walks(key) && !state.intersects(held) {
+            self.start.hurry();
+            self.settle_in();
+            return !self.start.stands();
+        }
         let focus = self.focus().filter(|_| !state.intersects(held));
         let Some(listed) = focus.and_then(|focus| self.shelf(&focus)) else {
             return false;
@@ -501,8 +557,8 @@ impl Window {
                 for (widget, item) in made {
                     self.entry_hints(&widget, &item);
                 }
-                if let Some(listed) = listed {
-                    self.arrived(&listed);
+                if listed.is_some_and(|listed| listed.list.page == self.frame.current()) {
+                    self.settle_in();
                 }
             }
             Told::Inside(name, id, items) => {
@@ -525,32 +581,58 @@ impl Window {
         }
     }
 
-    fn arrived(&self, listed: &Listed) {
-        let sent = self.sent.borrow().as_ref() == Some(&listed.list.name);
-        if sent && listed.land() {
-            self.sent.take();
-        } else if self.frame.current() == listed.list.page {
-            self.settle_in();
-        }
+    fn free(&self) -> bool {
+        self.start.stands() || self.focus().is_none_or(|focus| inside(&focus))
+    }
+
+    fn wait(&self) {
+        let page = pages::find(&self.frame.current());
+        let page = page.map_or("", |page| page.label);
+        self.start.wait(&t(page, &[]));
     }
 
     fn settle_in(&self) {
-        let inside = |focus: gtk::Widget| focus.ancestor(look::Row::static_type()).is_some();
-        if !self.arriving.get() || !self.focus().is_none_or(inside) {
+        if !self.start.pending() || !self.free() || !self.window.is_mapped() {
             return;
         }
-        let first = |part: &Part| match part {
-            Part::Row(row) => {
-                let shown = self.rows.borrow().get(&row.name).cloned();
-                shown.is_some_and(|shown| shown.line.arrive())
-            }
-            Part::List(list) => {
-                let listed = self.lists.borrow().get(&list.name).cloned();
-                listed.is_some_and(|listed| listed.arrive())
-            }
-        };
         let page = self.frame.current();
-        self.model.settings().parts(&page).iter().any(first);
+        let landed = match self.start.sent() {
+            Some(name) => {
+                let listed = self.lists.borrow().get(&name).cloned();
+                listed.filter(|listed| listed.land()).map(|_| true)
+            }
+            None => self.landed(&page),
+        };
+        match landed {
+            None => return self.wait(),
+            Some(false) if self.start.stands() => find::enter(self.frame.widget()),
+            Some(_) => {}
+        }
+        self.start.over();
+    }
+
+    fn landed(&self, page: &str) -> Option<bool> {
+        let late = self.start.late();
+        for part in self.model.settings().parts(page) {
+            let landed = match part {
+                Part::Row(row) => {
+                    let shown = self.rows.borrow().get(&row.name).cloned();
+                    shown.is_some_and(|shown| shown.line.arrive())
+                }
+                Part::List(list) => {
+                    let listed = self.lists.borrow().get(&list.name).cloned();
+                    let told = listed.as_ref().is_some_and(|listed| listed.told());
+                    if !told && !late {
+                        return None;
+                    }
+                    listed.is_some_and(|listed| listed.arrive())
+                }
+            };
+            if landed {
+                return Some(true);
+            }
+        }
+        Some(false)
     }
 
     fn read(&self, name: &str, value: &Result<String, String>) {
@@ -905,7 +987,7 @@ impl Window {
         self.window.present();
     }
 
-    pub fn go(&self, page: &str, word: Option<&str>) {
+    pub fn go(self: &Rc<Self>, page: &str, word: Option<&str>) {
         let settings = self.model.settings();
         let part = word.and_then(|word| settings.named(page, word));
         let (key, page) = match part {
@@ -921,7 +1003,7 @@ impl Window {
         };
         self.frame.show(page);
         self.model.look(page);
-        self.arriving.set(false);
+        self.start.over();
         if let Key::Row(name) = &key {
             self.aim.want(name);
         }
@@ -932,10 +1014,14 @@ impl Window {
         }
         let stops = line.is_some_and(|line| line.widget.is_focusable());
         if let (Key::Item(name, _), false) = (&key, stops) {
-            self.sent.replace(Some(name.clone()));
-            let listed = self.lists.borrow().get(name).cloned();
-            listed.iter().for_each(|listed| self.arrived(listed));
+            self.begin(Some(name));
         }
+    }
+}
+
+fn settle(window: &Weak<Window>) {
+    if let Some(window) = window.upgrade() {
+        window.settle_in();
     }
 }
 

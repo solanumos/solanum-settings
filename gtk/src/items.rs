@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use settings_core::job::Key;
@@ -26,6 +26,7 @@ pub struct Listed {
     page: look::Page,
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
+    told: Cell<bool>,
     press: Press,
 }
 
@@ -171,8 +172,13 @@ impl Listed {
             page: page.clone(),
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
             entries: RefCell::default(),
+            told: Cell::new(false),
             press,
         }
+    }
+
+    pub fn told(&self) -> bool {
+        self.facts.is_some() || self.told.get()
     }
 
     pub fn head(&self) -> &Rc<Line> {
@@ -287,6 +293,7 @@ impl Listed {
     }
 
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
+        self.told.set(true);
         let items = self.most(read.as_deref().unwrap_or_default());
         let nothing = read.is_ok() && items.is_empty();
         if let Some(facts) = &self.facts {

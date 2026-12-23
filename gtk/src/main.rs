@@ -23,6 +23,7 @@ mod rows;
 mod run;
 mod share;
 mod sheet;
+mod start;
 mod strip;
 mod tiles;
 mod window;
