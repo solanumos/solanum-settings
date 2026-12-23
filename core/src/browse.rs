@@ -49,14 +49,16 @@ impl Question {
         let (folder, start) = split(typed);
         let place = whole(folder);
         let entries = std::fs::read_dir(&place).into_iter().flatten().flatten();
-        let mut names: Vec<String> = entries
+        let fitting = entries.filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let hidden = name.starts_with('.') && !start.starts_with('.');
+            (!hidden && name.starts_with(start)).then_some(name)
+        });
+        let mut names: Vec<String> = fitting
             .take(MOST)
-            .filter_map(|entry| {
-                let name = entry.file_name().into_string().ok()?;
-                let hidden = name.starts_with('.') && !start.starts_with('.');
-                let fits = !hidden && name.starts_with(start);
+            .filter_map(|name| {
                 let path = place.join(&name);
-                (fits && self.takes(&path, &name)).then(|| match path.is_dir() {
+                self.takes(&path, &name).then(|| match path.is_dir() {
                     true => format!("{folder}{name}/"),
                     false => format!("{folder}{name}"),
                 })
