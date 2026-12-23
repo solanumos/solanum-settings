@@ -7,7 +7,7 @@ use settings_core::model::{Model, Told};
 use settings_core::row::{Choice, Row};
 use settings_core::said::Said;
 use settings_core::search;
-use settings_core::steps::Steps;
+use settings_core::steps::{Steps, missed};
 use settings_core::whys::Whys;
 use settings_core::{NO, Part, YES, pages};
 use solanum_common::events::Event;
@@ -22,6 +22,7 @@ pub struct Run {
     pub stopping: bool,
     pub said: Option<(Status, String)>,
     pub closes: Option<Instant>,
+    missed: Vec<String>,
 }
 
 pub struct Held {
@@ -198,7 +199,12 @@ impl Held {
     fn heard(&mut self, key: Key, event: &Event) {
         self.pending.remove(&key);
         match self.runs.get_mut(&key) {
-            Some(run) => run.steps.hear(event),
+            Some(run) => {
+                if missed(event) && !run.stopping {
+                    run.missed.push(event.text.clone());
+                }
+                run.steps.hear(event);
+            }
             None => {
                 let said = self.said.entry(key).or_default();
                 said.wait(&job::doing(event));
@@ -212,6 +218,12 @@ impl Held {
         };
         let list = self.model.list(name).filter(|_| id.is_empty());
         list.is_some_and(|list| list.look == Look::Answer)
+    }
+
+    pub fn missed(&self, key: &Key) -> String {
+        let run = self.runs.get(key).filter(|_| self.answers(key));
+        let run = run.filter(|run| run.steps.told);
+        run.map_or(String::new(), |run| run.missed.join("\n"))
     }
 
     fn done(&mut self, key: Key, done: &Result<(), String>) {
@@ -247,6 +259,7 @@ impl Held {
             stopping: false,
             said: None,
             closes: None,
+            missed: Vec::new(),
         };
         self.runs.insert(key.clone(), run);
     }

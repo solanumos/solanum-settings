@@ -240,20 +240,28 @@ impl Pages {
                     _ => false,
                 };
                 self.over.retain(|over| !own(over));
-                if let Err(why) = &done {
-                    log::warn(format_args!("{key:?}: {why}"));
-                    let seen = [Spot::At(key.clone()), Spot::Run(key.clone())];
-                    if !seen.iter().any(|spot| self.list.seen.contains(spot)) {
-                        let label = self.held.label(&key);
-                        self.say(Some(Status::Fail), &format!("{label}: {why}"));
-                    }
-                }
+                self.ended(&key, &done);
                 self.held.told(Told::Done(key, done), None);
             }
             told => {
                 let keeps = self.soon.as_ref().map(|soon| &soon.key);
                 self.held.told(told, keeps);
             }
+        }
+    }
+
+    fn ended(&mut self, key: &Key, done: &Result<(), String>) {
+        let mut why = self.held.missed(key);
+        if let Err(error) = done {
+            log::warn(format_args!("{key:?}: {error}"));
+            let seen = [Spot::At(key.clone()), Spot::Run(key.clone())];
+            if !seen.iter().any(|spot| self.list.seen.contains(spot)) {
+                why.clone_from(error);
+            }
+        }
+        if !why.is_empty() {
+            let label = self.held.label(key);
+            self.say(Some(Status::Fail), &format!("{label}: {why}"));
         }
     }
 
