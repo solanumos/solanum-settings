@@ -43,6 +43,7 @@ pub struct Entry {
     pub share: Option<u16>,
     pub value: Words,
     pub column: usize,
+    pub needs: usize,
     pub press: Words,
     pub steps: Vec<(Option<Status>, String)>,
     pub under: Vec<String>,
@@ -162,6 +163,7 @@ impl Entry {
             share: None,
             value: Words::default(),
             column: 0,
+            needs: 0,
             press: Words::default(),
             steps: Vec::new(),
             under: Vec::new(),
@@ -335,7 +337,18 @@ impl Entry {
 struct Alike {
     press: bool,
     column: usize,
+    needs: usize,
     marks: bool,
+}
+
+fn needs(item: &Item) -> usize {
+    let press = item
+        .actions
+        .first()
+        .map_or(0, |action| leads(action).wide());
+    let parts = [wide(&item.label), wide(&item.value), press];
+    let parts = parts.into_iter().filter(|part| *part > 0);
+    parts.map(|part| part + GUTTER).sum::<usize>()
 }
 
 impl Alike {
@@ -348,6 +361,7 @@ impl Alike {
         Alike {
             press,
             column: shared.map(|item| wide(&item.value)).max().unwrap_or(0),
+            needs: items.iter().map(needs).max().unwrap_or(0),
             marks: items.iter().any(|item| item.mark.is_some()),
         }
     }
@@ -518,6 +532,7 @@ impl Page<'_> {
         let key = Key::Item(list.name.clone(), item.id.clone());
         let mut entry = Entry::item(self.held, key, &item.dressed(open), why);
         entry.column = look.column;
+        entry.needs = look.needs.saturating_sub(GUTTER);
         if look.press && !open {
             entry.press = Words::default();
         }

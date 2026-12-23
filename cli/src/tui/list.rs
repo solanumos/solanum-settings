@@ -62,8 +62,13 @@ fn beside(entry: &Entry, room: usize) -> String {
     }
 }
 
-fn valued(entry: &Entry, room: usize) -> Words {
-    let value = entry.value.clone().beside(entry.press.clone());
+fn valued(entry: &Entry, all: usize) -> Words {
+    let room = all * 3 / 5;
+    let press = (entry.needs <= all).then_some(&entry.press);
+    let value = entry
+        .value
+        .clone()
+        .beside(press.cloned().unwrap_or_default());
     let short = entry.column.saturating_sub(entry.value.wide());
     let column = Words::loud(&" ".repeat(short)).then_all(&value);
     let bar = |value: Words| Words::loud(&entry.bar).beside(value);
@@ -78,7 +83,7 @@ fn cells(entry: &Entry, room: usize) -> Cells {
     let found = found.map(|mark| mark.map_or_else(none, |mark| tag(mark, MARKS)));
     let found = found.unwrap_or_default();
     let room = room - across(&found);
-    let value = valued(entry, room * 3 / 5);
+    let value = valued(entry, room);
     let gap = if value.wide() > 0 { 2 } else { 0 };
     let left = room.saturating_sub(value.wide() + gap);
     let most = left.saturating_sub(LEAST);
