@@ -312,7 +312,7 @@ impl Listed {
         };
         self.head.describe(&t(help, &[]));
         if !self.head.widget.is_activatable() {
-            let words = self.list.keywords.iter().filter(|_| nothing);
+            let words = self.list.keywords.iter().filter(|_| items.is_empty());
             let words: Vec<&str> = words.map(String::as_str).collect();
             self.head.widget.clone().keywords(&words);
         }
