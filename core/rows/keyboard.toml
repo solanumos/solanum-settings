@@ -1,7 +1,7 @@
 [[row]]
 name = "keyboard.layout"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Layout"
 help = "What each key types, for everyone and on the login screen"
 keywords = ["language", "xkb", "qwerty", "azerty", "qwertz"]
@@ -13,7 +13,7 @@ reload = ["keyboard"]
 [[row]]
 name = "keyboard.variant"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Variant"
 help = "Dvorak, Colemak, no dead keys and the like"
 keywords = ["dvorak", "colemak", "international", "dead keys"]
@@ -25,7 +25,7 @@ reload = ["keyboard"]
 [[row]]
 name = "keyboard.second"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Second layout"
 help = "One with no Latin letters brings English (US) with it"
 keywords = ["language", "another", "switch"]
@@ -37,7 +37,7 @@ reload = ["keyboard"]
 [[row]]
 name = "keyboard.second-variant"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "The second one's variant"
 help = "Dvorak, Colemak and the like, for the second layout"
 keywords = ["dvorak", "colemak", "phonetic"]
@@ -50,7 +50,7 @@ when = ["keyboard.second!=none"]
 [[row]]
 name = "keyboard.switch"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Switch layouts with"
 help = "These keys stop doing anything else"
 keywords = ["toggle", "next layout", "group"]
@@ -85,7 +85,7 @@ label = "Right Ctrl"
 [[row]]
 name = "keyboard.layouts"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Every layout"
 help = "All of them in order, such as `us,de`"
 keywords = ["language", "xkb", "qwerty", "azerty"]
@@ -98,7 +98,7 @@ terminal = true
 [[row]]
 name = "keyboard.variants"
 page = "keyboard"
-section = "Layout"
+section = "Layouts"
 label = "Every layout's variant"
 help = "One for each layout, such as `,nodeadkeys`, or nothing for the usual ones"
 keywords = ["dvorak", "colemak", "xkb"]

@@ -2,7 +2,8 @@
 name = "focus.timer"
 page = "focus"
 section = "Focus timer"
-label = "The timer"
+after = "heading"
+label = "Focus timer"
 help = "The bar counts down, then a sound says it's time for a break of 5 minutes"
 keywords = ["focus", "pomodoro", "timer", "concentrate", "break"]
 every = 2

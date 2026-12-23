@@ -14,7 +14,7 @@ network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy a
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
 phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
 power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
-keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layout|Typing|Keys|Every key
+keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layouts|Typing|Keys|Every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
 hardware	Hardware and drivers	Devices	Graphics, cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer|Kernel
@@ -25,7 +25,7 @@ capture	Screenshots and recording	Desktop	Where screenshots and recordings go, a
 apps	Apps and default apps	Desktop	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|Software|By kind of file
 focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
 accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|Passwords and keys|Switch user
-privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	Firewall|Administrators|Debuggers|Disk encryption|What's kept
+privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	What gets in|Administrators|Debuggers|Disk encryption|What's kept
 sharing	Sharing	You	Folders, music, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
 time	Date and time	You	The time zone, automatic time, how dates and hours look, and your location	Time|Clock|Location
 language	Language and region	You	The language, formats, typing Chinese, Japanese and Korean, and spelling	Language|Typing|Apps|Spelling

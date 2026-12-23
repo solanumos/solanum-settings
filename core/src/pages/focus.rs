@@ -91,7 +91,7 @@ fn minutes() -> u64 {
 }
 
 fn timer_item(timer: Option<&Timer>) -> Item {
-    let item = Item::new("timer", &t("Focus timer", &[]));
+    let item = Item::new("timer", &t("Now", &[]));
     let start = |label: &str| Action::new(START, &t(label, &[]));
     let stop = Action::new(STOP, &t("Stop", &[]));
     let Some(timer) = timer else {

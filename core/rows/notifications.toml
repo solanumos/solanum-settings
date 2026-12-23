@@ -178,7 +178,7 @@ run = ["notify-send", "--app-name=Settings", "A notification", "This is where th
 name = "notifications.apps"
 page = "notifications"
 section = "Apps"
-label = "What each app's notifications do"
+label = "Each app's notifications"
 help = "An app is here once it has sent one since you logged in"
 keywords = ["apps", "silent", "mute", "block", "off"]
 empty = "No app has sent one yet"

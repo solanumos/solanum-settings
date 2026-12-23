@@ -53,14 +53,15 @@ run = ["/usr/bin/solanum-settings-gtk", "identify"]
 name = "display.kept"
 page = "display"
 section = "Screens"
-label = "Keep this arrangement"
-help = "These screens come back this way, at login and when you plug them in"
+label = "Kept arrangements"
+help = "Screens come back the way you kept them, at login and when you plug them in"
+empty = "None yet. A kept one comes back at login, and when you plug its screens in"
 keywords = ["kanshi", "profile", "save", "layout", "monitors", "dock"]
 own = true
 
 [[list.action]]
 name = "keep"
-label = "Keep"
+label = "Keep this one"
 whole = true
 
 [[row]]

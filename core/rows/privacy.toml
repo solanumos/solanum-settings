@@ -1,7 +1,7 @@
 [[row]]
 name = "privacy.firewall"
 page = "privacy"
-section = "Firewall"
+section = "What gets in"
 label = "Firewall"
 help = "Nothing from the network gets in unless you let it"
 keywords = ["ufw", "ports", "incoming", "block", "protect"]
@@ -18,7 +18,7 @@ help = "Until then, what listens on this computer can be reached from any networ
 [[row]]
 name = "privacy.open"
 page = "privacy"
-section = "Firewall"
+section = "What gets in"
 label = "Open on networks you trust"
 help = "Ports to open there, with a space between, such as `445/tcp 5000:5010/udp`"
 keywords = ["ports", "open", "allow", "ufw", "trusted", "home network"]
@@ -30,7 +30,7 @@ needs = ["/usr/lib/solanum/trust-refresh"]
 [[row]]
 name = "privacy.stealth"
 page = "privacy"
-section = "Firewall"
+section = "What gets in"
 label = "Don't answer pings"
 help = "Others on a network can't tell this computer is there. It needs the firewall on"
 keywords = ["stealth", "ping", "icmp", "hidden", "invisible", "ufw"]

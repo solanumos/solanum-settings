@@ -2,7 +2,7 @@
 name = "apps.defaults"
 page = "apps"
 section = "Default apps"
-label = "What opens what"
+label = "Default apps"
 help = "For files, for links, and from the launcher"
 keywords = ["default apps", "browser", "mail", "open with", "file manager", "pdf"]
 own = true
