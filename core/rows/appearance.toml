@@ -101,6 +101,7 @@ help = "In apps and in SolanumOS's own windows"
 keywords = ["font size", "larger text", "zoom"]
 kind = "choice"
 gsettings = "org.gnome.desktop.interface text-scaling-factor"
+reload = ["notifications"]
 needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
 
 [[row.choice]]
