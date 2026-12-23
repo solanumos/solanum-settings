@@ -1,8 +1,8 @@
 use std::cell::{Cell, OnceCell, RefCell};
 
 use settings_core::list::Item;
-use settings_core::steps::Steps;
-use solanum_common::events::{Event, Kind};
+use settings_core::steps::{Steps, missed};
+use solanum_common::events::Event;
 use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
@@ -82,8 +82,7 @@ impl Answer {
     pub fn hear(&self, event: &Event) -> String {
         let mut steps = self.steps.borrow_mut();
         steps.hear(event);
-        let failed = matches!(event.kind, Kind::Fail | Kind::Skip) && event.items.is_empty();
-        if failed && !self.stopping.get() {
+        if missed(event) && !self.stopping.get() {
             self.missed.borrow_mut().push(event.text.clone());
         }
         if let Some(part) = steps.part() {

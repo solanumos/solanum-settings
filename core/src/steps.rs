@@ -19,6 +19,10 @@ pub struct Steps {
     pub told: bool,
 }
 
+pub fn missed(event: &Event) -> bool {
+    matches!(event.kind, Kind::Fail | Kind::Skip) && event.items.is_empty()
+}
+
 impl Steps {
     fn finish(&mut self, status: Status) {
         let running = |step: &&mut (Option<Status>, String)| step.0 == Some(Status::Running);
