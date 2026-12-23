@@ -755,6 +755,7 @@ impl Window {
         tile.iter().for_each(|tile| tile.wait(false));
         let line = self.line(key).filter(|_| tile.is_none());
         let answered = self.answering(key).is_some_and(|listed| {
+            look::spent();
             self.item_hints(&listed.head().widget, &listed.list.beside(), false);
             let (missed, told) = (listed.missed(), listed.end(done));
             if told && !missed.is_empty() {
@@ -852,6 +853,7 @@ impl Window {
         if let Some(listed) = self.answering(key) {
             let stop = Action::new("stop", &t("Stop", &[]));
             self.item_hints(&listed.head().widget, &[stop], false);
+            look::spent();
             return listed.begin();
         }
         let Some(page) = line.widget.page() else {
