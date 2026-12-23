@@ -13,7 +13,6 @@ const HELD: [(gdk::ModifierType, &str); 4] = [
     (gdk::ModifierType::SHIFT_MASK, "Shift"),
 ];
 const MODIFIERS: [&str; 6] = ["Shift", "Control", "Alt", "Super", "Meta", "Hyper"];
-const WIDE: i32 = 48;
 
 enum Heard {
     Wait,
@@ -64,7 +63,7 @@ pub fn ask(
 ) {
     let said = caption(&words(question), "rest");
     said.set_wrap(true);
-    said.set_max_width_chars(WIDE);
+    said.set_max_width_chars(1);
     let (window, _) = dialog::window(parent, &question.text, &said);
     let answer = dialog::once(&window, answered);
     let own = window.downgrade();

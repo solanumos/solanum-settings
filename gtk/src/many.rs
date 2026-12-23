@@ -6,7 +6,6 @@ use solanum_common::look::gtk::{self, gdk, glib};
 use crate::dialog::{self, caption};
 
 pub const FEW: usize = 6;
-const WIDE: i32 = 420;
 const HIGH: i32 = 320;
 
 fn row(text: &str) -> gtk::ListBoxRow {
@@ -67,7 +66,6 @@ pub fn ask(
     let view = gtk::ScrolledWindow::builder()
         .child(&list)
         .hscrollbar_policy(gtk::PolicyType::Never)
-        .width_request(WIDE)
         .height_request(HIGH)
         .build();
     let column = gtk::Box::new(gtk::Orientation::Vertical, 8);

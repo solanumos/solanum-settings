@@ -5,7 +5,10 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
-const WIDE: i32 = 60;
+use crate::flow::grown;
+
+const WIDE: i32 = 400;
+const EDGES: i32 = 32;
 
 pub type Answer = Rc<dyn Fn(Option<String>)>;
 
@@ -14,6 +17,11 @@ pub fn caption(text: &str, class: &str) -> gtk::Label {
     label.add_css_class(class);
     label.set_xalign(0.0);
     label
+}
+
+fn wide(parent: &gtk::ApplicationWindow) -> i32 {
+    let (usual, room) = (grown(parent, WIDE), parent.width() - EDGES);
+    if room > 0 { usual.min(room) } else { usual }
 }
 
 fn built(
@@ -39,10 +47,13 @@ fn built(
     });
     let heading = caption(title, class);
     heading.set_wrap(true);
-    heading.set_max_width_chars(WIDE);
+    heading.set_max_width_chars(1);
     let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.set_size_request(wide(parent), -1);
     column.append(&heading);
-    content.as_ref().set_margin_top(16);
+    if !content.has_css_class("rest") {
+        content.as_ref().set_margin_top(16);
+    }
     column.append(content);
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 16);
     buttons.add_css_class("buttons");
