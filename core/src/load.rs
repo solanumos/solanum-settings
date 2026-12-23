@@ -6,7 +6,7 @@ use toml::{Table, Value};
 
 use crate::check::named;
 use crate::list::List;
-use crate::pages;
+use crate::pages::{self, check};
 use crate::row::Row;
 
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
@@ -165,6 +165,7 @@ impl Settings {
 
     fn list(&mut self, value: Value, from: &str) -> Result<(), String> {
         let mut list = List::deserialize(value).map_err(|error| error.message().to_string())?;
+        check::settle(&mut list);
         list.check()?;
         if self.taken(&list.name) {
             return Err(format!("{}: another row or list has that name", list.name));

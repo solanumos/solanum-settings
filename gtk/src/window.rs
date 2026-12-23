@@ -21,7 +21,7 @@ use solanum_common::words::t;
 use crate::aim::Aim;
 use crate::ask::ask;
 use crate::code;
-use crate::entry::How;
+use crate::entry::{How, has_more};
 use crate::find;
 use crate::items::Listed;
 use crate::line::Line;
@@ -157,9 +157,8 @@ impl Window {
         self.tell(widget, &pairs);
     }
 
-    fn item_hints(&self, widget: &impl IsA<gtk::Widget>, actions: &[Action]) {
+    fn item_hints(&self, widget: &impl IsA<gtk::Widget>, actions: &[Action], more: bool) {
         let first = actions.first().map(|action| action.label.to_lowercase());
-        let more = t("more", &[]);
         let [go, _, keys] = keys::hints(Kind::Button) else {
             return;
         };
@@ -167,8 +166,8 @@ impl Window {
         if let Some(first) = first {
             pairs.push(("Enter", first));
         }
-        if actions.len() > 1 {
-            pairs.push(("Space", more));
+        if more || actions.len() > 1 {
+            pairs.push(("Space", t("more", &[])));
         }
         pairs.push((keys.0, t(keys.1, &[])));
         self.tell(widget, &pairs);
@@ -178,7 +177,7 @@ impl Window {
         match &item.control {
             _ if !widget.is::<look::Row>() => self.tile_hints(widget, item),
             Some(control) => self.hints(widget, keys::hints(control.kind)),
-            None => self.item_hints(widget, &item.actions),
+            None => self.item_hints(widget, &item.actions, has_more(item)),
         }
     }
 
@@ -234,7 +233,7 @@ impl Window {
             self.hints(&shown.line.widget, keys::hints(row.kind));
         } else {
             let press = Action::new("press", &t(&row.press, &[]));
-            self.item_hints(&shown.line.widget, &[press]);
+            self.item_hints(&shown.line.widget, &[press], false);
         }
         let name = row.name.clone();
         self.rows.borrow_mut().insert(name, shown.clone());
@@ -245,7 +244,7 @@ impl Window {
         let window = Rc::downgrade(self);
         let press = move |key: &Key, how: How| pressed(&window, key, how);
         let listed = Listed::new(list, sheet, over, Rc::new(press));
-        self.item_hints(&listed.head().widget, &list.beside());
+        self.item_hints(&listed.head().widget, &list.beside(), false);
         let name = list.name.clone();
         self.lists.borrow_mut().insert(name, Rc::new(listed));
     }
@@ -763,6 +762,10 @@ impl Window {
     }
 
     fn more(self: &Rc<Self>, key: &Key, item: &Item) {
+        if !item.whole.is_empty() {
+            self.choose(key, &item.label, &item.whole, item.actions.clone());
+            return;
+        }
         let actions: Vec<Action> = match self.tile(key) {
             Some(_) => others(item).cloned().collect(),
             None => item.actions.iter().skip(1).cloned().collect(),

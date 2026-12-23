@@ -60,6 +60,21 @@ fn fields(item: &Value, names: &Fields) -> String {
     joined(&words)
 }
 
+fn lines(value: &Value) -> String {
+    let lines: Vec<String> = match value {
+        Value::String(words) => words.lines().map(|line| clean(line).into_owned()).collect(),
+        Value::Array(all) => all.iter().map(text).collect(),
+        _ => vec![text(value)],
+    };
+    lines.join("\n").trim().to_string()
+}
+
+fn said(item: &Value, names: &Fields) -> Vec<String> {
+    let names = names.names().into_iter();
+    let words = names.map(|name| at(item, name).map(lines));
+    words.map(Option::unwrap_or_default).collect()
+}
+
 fn offered(item: &Value, only: &str) -> bool {
     match condition(only) {
         Some((name, same, wanted)) => (field(item, name) == wanted) == same,
@@ -115,6 +130,7 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
         Some(Item {
             actions: actions.map(|does| does.action(&label)).collect(),
             detail: fields(each, &list.item.detail),
+            said: said(each, &list.item.detail),
             value: fields(each, &list.item.value),
             mark: status(list.marks.get(&word).unwrap_or(&word)),
             id,

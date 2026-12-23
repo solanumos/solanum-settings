@@ -5,6 +5,7 @@ pub(crate) mod apps;
 pub(crate) mod bar;
 pub(crate) mod bluetooth;
 pub(crate) mod capture;
+pub mod check;
 pub(crate) mod cleaning;
 pub(crate) mod clipboard;
 pub(crate) mod developer;

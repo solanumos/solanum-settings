@@ -2,6 +2,7 @@ use solanum_common::words::t;
 
 use crate::job::{self, Call, Talk};
 use crate::list::{Item, List};
+use crate::pages::check;
 use crate::question::Asks;
 use crate::{json, own};
 
@@ -12,7 +13,18 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
     }
 }
 
+pub fn seen(list: &List) -> Result<Vec<Item>, String> {
+    let items = items(list)?;
+    Ok(match list.name.as_str() {
+        check::LIST => check::seen(items),
+        _ => items,
+    })
+}
+
 pub fn inside(list: &List, item: &str) -> Result<Vec<Item>, String> {
+    if let Some(items) = check::inside(item).filter(|_| list.name == check::LIST) {
+        return Ok(items);
+    }
     let live = own::list(&list.name).filter(|_| list.own);
     let read = live.and_then(|live| live.inside);
     let nothing = || t("%s has no settings of its own there", &[&list.name]);

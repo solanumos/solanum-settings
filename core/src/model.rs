@@ -111,7 +111,7 @@ impl Inner {
             }
             Read::List(at) => {
                 let list = &self.settings.lists[*at];
-                Told::Items(list.name.clone(), act::items(list))
+                Told::Items(list.name.clone(), act::seen(list))
             }
             Read::Inside(at, item) => {
                 let list = &self.settings.lists[*at];

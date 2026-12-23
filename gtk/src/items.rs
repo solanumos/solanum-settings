@@ -150,6 +150,7 @@ impl Listed {
             _ => page.heading(&head),
         }
         page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
+        page.marks(answer.is_some() && !list.own);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
         tiles

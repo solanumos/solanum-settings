@@ -148,6 +148,8 @@ pub struct Item {
     pub id: String,
     pub label: String,
     pub detail: String,
+    pub said: Vec<String>,
+    pub whole: String,
     pub value: String,
     pub now: bool,
     pub answer: bool,
@@ -262,6 +264,13 @@ impl Item {
         Item {
             now: !word.is_empty(),
             ..self.value(word)
+        }
+    }
+
+    pub fn answer(self) -> Item {
+        Item {
+            answer: true,
+            ..self
         }
     }
 

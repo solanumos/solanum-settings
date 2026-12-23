@@ -48,6 +48,9 @@ fn more(row: &look::Row, key: &Key, press: &Press) {
     if let Some(control) = classed::<gtk::Box>(row, "control") {
         control.append(&button);
     }
+}
+
+fn more_on_space(row: &look::Row, key: &Key, press: &Press) {
     let keys = gtk::EventControllerKey::new();
     let (pressed, own) = (press.clone(), key.clone());
     keys.connect_key_pressed(move |_, key, _, _| {
@@ -58,6 +61,10 @@ fn more(row: &look::Row, key: &Key, press: &Press) {
         glib::Propagation::from(asked)
     });
     row.add_controller(keys);
+}
+
+pub fn has_more(item: &Item) -> bool {
+    item.actions.len() > 1 || !item.whole.is_empty()
 }
 
 fn away(item: &Item) -> bool {
@@ -128,6 +135,9 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     if item.actions.len() > 1 {
         more(&row, key, press);
     }
+    if has_more(item) {
+        more_on_space(&row, key, press);
+    }
     if away(item) {
         arrow(&row);
     }
@@ -187,6 +197,7 @@ impl Entry {
         self.item.label == item.label
             && self.item.control == item.control
             && names(&self.item) == names(item)
+            && has_more(&self.item) == has_more(item)
             && self.item.graph.is_empty() == item.graph.is_empty()
             && self.item.share.is_none() == item.share.is_none()
             && self.item.picture.is_none() == item.picture.is_none()
@@ -203,6 +214,8 @@ impl Entry {
     pub fn show(&mut self, item: &Item, busy: bool) {
         self.item = item.clone();
         self.line.describe(&item.detail);
+        let whole = Some(item.whole.as_str()).filter(|whole| !whole.is_empty());
+        self.line.widget.set_tooltip_text(whole);
         self.line.mark(item.mark);
         if item.control.is_some() {
             self.hold(&item.value, busy);

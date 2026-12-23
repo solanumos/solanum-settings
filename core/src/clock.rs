@@ -100,6 +100,14 @@ pub fn told(month: &str, day: &str, hour: &str) -> Option<String> {
     Some(t("%s at %s", &[&day, &hour]))
 }
 
+pub fn lately(at: i64) -> String {
+    let (parts, today) = (local(at), local(now()));
+    if (parts.tm_year, parts.tm_yday) != (today.tm_year, today.tm_yday) {
+        return when(at);
+    }
+    t("today at %s", &[&shown(minute(&parts))])
+}
+
 pub fn when(at: i64) -> String {
     let parts = local(at);
     let day = format!("{} {}", parts.tm_mday, month(&parts));
