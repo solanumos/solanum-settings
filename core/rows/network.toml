@@ -77,6 +77,7 @@ section = "The connection"
 label = "Check the connection"
 help = "The adapter, the router, the internet and names, in that order"
 keywords = ["diagnose", "troubleshoot", "offline", "no internet", "dns"]
+look = "row"
 own = true
 
 [[list.action]]
@@ -111,7 +112,7 @@ run = ["solanum-hotspot", "off", "--events"]
 name = "network.hotspot-join"
 page = "network"
 section = "Hotspot"
-after = "network.hotspot"
+after = "network.hotspot-band"
 label = "Join the hotspot"
 help = "With its name and password, or a phone's camera and its code"
 keywords = ["qr", "code", "scan", "password", "devices"]

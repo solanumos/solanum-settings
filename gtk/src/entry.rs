@@ -108,7 +108,7 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
         (None, None) => look::Row::note(&item.label, ""),
     };
     labels(&row, &|label| {
-        if label.has_css_class("detail") {
+        if label.has_css_class("detail") || label.has_css_class("label") {
             label.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
         }
     });

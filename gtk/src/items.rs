@@ -47,10 +47,6 @@ fn close_on_escape(row: &look::Row, key: Key, press: &Press) {
     row.add_controller(keys);
 }
 
-fn titled(list: &List) -> bool {
-    list.section == list.label && list.beside().is_empty()
-}
-
 impl Place<'_> {
     fn entry(&self, item: &Item) -> Entry {
         let (list, id) = (self.list.name.clone(), item.id.clone());
@@ -137,8 +133,12 @@ impl Listed {
         item.actions = list.beside();
         let key = Key::Item(list.name.clone(), String::new());
         let head = widget(list, &item, &key, &press);
-        head.set_visible(!titled(list));
-        page.add(&head);
+        match list.look {
+            Look::Row => page.add(&head),
+            Look::Facts => head.set_visible(false),
+            _ => page.heading(&head),
+        }
+        page.lines(list.look == Look::Rows && !list.plain);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
         tiles
@@ -216,13 +216,11 @@ impl Listed {
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         let items = self.most(read.as_deref().unwrap_or_default());
         let nothing = read.is_ok() && items.is_empty();
-        let bare = titled(&self.list) && !items.is_empty();
-        let hidden = nothing && self.list.hide;
-        self.head.widget.set_visible(!bare && !hidden);
         if let Some(facts) = &self.facts {
             facts.show(items);
             return Vec::new();
         }
+        self.head.widget.set_visible(!nothing || !self.list.hide);
         let help = match nothing && !self.list.empty.is_empty() {
             true => self.list.empty.as_str(),
             false if self.tiles.is_some() => "",
@@ -230,6 +228,11 @@ impl Listed {
         };
         self.head.describe(&t(help, &[]));
         let above = last(&self.head.widget);
+        if !self.head.widget.is_activatable() {
+            let words = self.list.keywords.iter().filter(|_| nothing);
+            let words: Vec<&str> = words.map(String::as_str).collect();
+            self.head.widget.clone().keywords(&words);
+        }
         if let Some(tiles) = &self.tiles {
             let made = tiles.show(items, busy).into_iter();
             let told = made.map(|tile| (tile.button.clone().upcast(), tile.item.clone()));

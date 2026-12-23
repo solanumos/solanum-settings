@@ -107,14 +107,7 @@ pub fn reveal_soon(row: &look::Row) {
 }
 
 pub fn focus(row: &look::Row) {
-    let view = viewport(row);
-    let follow = |follow| {
-        view.iter()
-            .for_each(|view| view.set_scroll_to_focus(follow))
-    };
-    follow(false);
     row.grab_focus();
-    follow(true);
     reveal_soon(row);
 }
 

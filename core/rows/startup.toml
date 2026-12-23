@@ -16,6 +16,7 @@ section = "Restart"
 label = "The firmware's settings"
 help = "The BIOS or UEFI screen, without catching its key as the computer starts"
 keywords = ["bios", "uefi", "firmware", "setup", "restart", "reboot"]
+look = "row"
 own = true
 
 [[list.action]]

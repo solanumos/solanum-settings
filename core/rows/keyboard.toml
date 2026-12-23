@@ -50,7 +50,7 @@ when = ["keyboard.second!=none"]
 [[row]]
 name = "keyboard.switch"
 page = "keyboard"
-section = "Layouts"
+section = "Keys"
 label = "Switch layouts with"
 help = "These keys stop doing anything else"
 keywords = ["toggle", "next layout", "group"]

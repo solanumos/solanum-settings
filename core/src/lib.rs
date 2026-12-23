@@ -26,6 +26,7 @@ pub mod entries;
 pub mod firewall;
 pub mod folders;
 pub mod fresh;
+pub mod group;
 mod here;
 pub mod job;
 mod json;

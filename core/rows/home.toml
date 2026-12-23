@@ -16,6 +16,7 @@ label = "Worth a look"
 keywords = ["tips", "suggestions"]
 hide = true
 most = 3
+plain = true
 own = true
 
 [[list]]

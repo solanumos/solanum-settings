@@ -203,21 +203,18 @@ impl Window {
     }
 
     fn build(self: &Rc<Self>, sheet: &look::Page) {
-        let mut section = "";
-        for part in self.model.settings().parts(sheet.id()) {
-            if part.terminal() {
-                continue;
+        for group in self.model.settings().groups(sheet.id()) {
+            if !group.headed() {
+                sheet.heading(&t(group.text, &[]));
             }
-            if part.section() != section {
-                section = part.section();
-                sheet.heading(&t(section, &[]));
-            }
-            match part {
-                Part::Row(row) => {
-                    let shown = self.row(row);
-                    sheet.add(&shown.line.widget);
+            for part in &group.parts {
+                match part {
+                    Part::Row(row) => {
+                        let shown = self.row(row);
+                        sheet.add(&shown.line.widget);
+                    }
+                    Part::List(list) => self.list(list, sheet),
                 }
-                Part::List(list) => self.list(list, sheet),
             }
         }
         self.fit();

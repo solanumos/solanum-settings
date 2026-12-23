@@ -10,7 +10,7 @@ backups	Backups	Safety	File history, the backup disk and its password	Where they
 check	Check	Safety	The system check, its safe fixes, and the report you can send	The system|Report|Crash logs
 display	Display	Devices	Brightness, scale, how the screens are arranged, and night light	Brightness|Screens|Night light
 sound	Sound	Devices	Speakers, microphones, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
-network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|VPN|Proxy|More
+network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|Proxy|VPN|More
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
 phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
 power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now

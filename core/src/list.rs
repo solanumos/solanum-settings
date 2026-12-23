@@ -94,6 +94,8 @@ pub struct List {
     #[serde(default)]
     pub look: Look,
     #[serde(default)]
+    pub plain: bool,
+    #[serde(default)]
     pub most: usize,
     #[serde(default)]
     pub last: String,
