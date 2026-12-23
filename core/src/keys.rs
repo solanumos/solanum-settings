@@ -38,13 +38,24 @@ pub const SHEET: [Hint; 10] = [
     ),
     ("?", "Show this sheet"),
 ];
-pub const TERMINAL: [Hint; 3] = [
+const TERMINAL: [Hint; 5] = [
+    ("Left Right", "Change a choice or a slider"),
+    ("Delete", "Take a widget off that list"),
     ("Page Up Down", "Go ten rows up or down"),
     ("Left", "Go to the pages, from a row that doesn't change"),
     ("Ctrl+C", "Close Settings"),
 ];
 
 const MOVE: Hint = ("Up Down", "move");
+
+pub fn in_terminal() -> Vec<Hint> {
+    let own = |keys: &str| TERMINAL.iter().find(|hint| hint.0 == keys);
+    let shared = SHEET.iter().map(|hint| own(hint.0).unwrap_or(hint));
+    let more = TERMINAL
+        .iter()
+        .filter(|(keys, _)| !SHEET.iter().any(|hint| hint.0 == *keys));
+    shared.chain(more).copied().collect()
+}
 
 pub fn hints(kind: Kind) -> &'static [Hint] {
     match kind {

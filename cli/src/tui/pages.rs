@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use settings_core::arrange::Order;
 use settings_core::browse::Found;
 use settings_core::job::{self, Code, Key, SLOW};
-use settings_core::keys::{self, SHEET};
+use settings_core::keys;
 use settings_core::list::{Action, Item};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
@@ -427,9 +427,8 @@ impl Pages {
     }
 
     pub fn sheet(&mut self) {
-        let sheet = SHEET.iter().chain(&keys::TERMINAL);
         let line = |(keys, does): &keys::Hint| format!("{} {}", pad(keys, KEYS), t(does, &[]));
-        let lines: Vec<String> = sheet.map(line).collect();
+        let lines: Vec<String> = keys::in_terminal().iter().map(line).collect();
         let dialog = Dialog::menu(&t("Keys", &[]), &lines.join("\n"), Vec::new());
         self.ask(dialog.in_columns(), Then::Nothing);
     }
