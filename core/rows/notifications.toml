@@ -7,7 +7,6 @@ help = "Notifications wait for later"
 keywords = ["dnd", "quiet", "silence", "focus"]
 kind = "toggle"
 dunst = "do-not-disturb"
-live = ["exec pkill -RTMIN+9 -x waybar"]
 
 [[row]]
 name = "notifications.urgent"
