@@ -75,7 +75,8 @@ pub struct Pages {
     aim: Option<Key>,
     soon: Option<Soon>,
     passing: Option<Instant>,
-    began: Instant,
+    pub began: Instant,
+    pub enters: Option<Instant>,
 }
 
 impl Pages {
@@ -98,6 +99,7 @@ impl Pages {
             soon: None,
             passing: None,
             began: Instant::now(),
+            enters: None,
         }
     }
 

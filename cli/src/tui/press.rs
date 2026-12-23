@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use crossterm::event::{KeyCode, KeyEvent};
 use settings_core::desktop;
 use settings_core::job::Key;
@@ -9,6 +11,8 @@ use super::field::{control, typed};
 use super::pages::{Over, Pages, Then, Zone};
 
 const FAR: isize = 10;
+const HELD: Duration = Duration::from_millis(700);
+const REPEATS: Duration = Duration::from_millis(350);
 
 fn walks(key: KeyCode) -> bool {
     match key {
@@ -19,7 +23,27 @@ fn walks(key: KeyCode) -> bool {
 }
 
 impl Pages {
+    fn repeats(&mut self, key: &KeyEvent) -> bool {
+        let now = Instant::now();
+        let held = |until: &Instant| key.code == KeyCode::Enter && now < *until;
+        let held = self.enters.take().filter(held);
+        self.enters = held.map(|_| now + REPEATS);
+        held.is_some()
+    }
+
     pub fn press(&mut self, key: &KeyEvent) {
+        if self.repeats(key) {
+            return;
+        }
+        let place = |pages: &Pages| (pages.began, pages.zone, pages.list.spot.clone());
+        let before = place(self);
+        self.pressed(key);
+        if key.code == KeyCode::Enter && before != place(self) {
+            self.enters = Some(Instant::now() + HELD);
+        }
+    }
+
+    fn pressed(&mut self, key: &KeyEvent) {
         if let Some(over) = self.over.pop() {
             return self.press_over(over, key);
         }
