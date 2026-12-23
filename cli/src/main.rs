@@ -5,7 +5,7 @@ use std::process::{Command, ExitCode};
 use settings_core::row::{Kind, Row};
 use settings_core::{NO, Settings, YES, desktop};
 use solanum_common::words::t;
-use solanum_common::{log, words};
+use solanum_common::{log, print, words};
 
 mod code;
 mod lists;
@@ -15,7 +15,35 @@ mod stop;
 mod talk;
 mod tui;
 
-const USAGE: &str = "usage: solanum-settings [--tui | rows [--json] [PAGE] | get NAME | set NAME VALUE | toggle NAME | press NAME | lists [--json] [PAGE] | inside LIST ITEM [--json] | act LIST ITEM ACTION [TEXT] | pick [NAME] | open PAGE [ROW] | daylight | night | power | quiet | sound | region]";
+const PROGRAM: &str = "solanum-settings";
+const HELP: &str = "\
+solanum-settings: everything you can change, and what the computer is
+
+Usage: solanum-settings [COMMAND]
+
+  (no command)            open Settings, in a window or in this terminal
+  open PAGE [ROW]         open it at a page, or at one of its rows
+  --tui                   open it in this terminal
+  --tui open PAGE [ROW]   the same, at a page or a row
+
+Rows
+  rows [PAGE]             every row, with its name and what it's set to
+  get NAME                what one is set to
+  set NAME VALUE          change it
+  toggle NAME             turn it on or off, or to its next choice
+  press NAME              press its button
+  pick [NAME]             choose a row in a quick list, then its value
+
+Lists
+  lists [PAGE]            every list, with its things and what each can do
+  inside LIST ITEM        the settings of one thing
+  act LIST ITEM ACTION [TEXT]
+                          do something with it
+
+For other programs
+  --json                  rows, lists and inside as JSON
+  daylight, night, power, quiet, sound, region
+                          what the session's own services call";
 const WINDOW: &str = "/usr/bin/solanum-settings-gtk";
 pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
@@ -23,6 +51,11 @@ pub const REFUSED: u8 = 2;
 pub fn said(code: u8, text: &str) -> ExitCode {
     eprintln!("solanum-settings: {text}");
     ExitCode::from(code)
+}
+
+fn misused(words: &[&str]) -> ExitCode {
+    print::misused(PROGRAM, &t(HELP, &[]), words);
+    ExitCode::from(REFUSED)
 }
 
 fn find<'a>(rows: &'a [Row], name: &str) -> Result<&'a Row, ExitCode> {
@@ -133,7 +166,7 @@ fn start(all: &Settings) -> Result<ExitCode, ExitCode> {
     if std::env::var_os("SWAYSOCK").is_some() {
         return Ok(pick::all(all));
     }
-    Err(said(REFUSED, USAGE))
+    Err(misused(&[]))
 }
 
 fn service(args: &[&str]) -> Option<ExitCode> {
@@ -174,10 +207,14 @@ fn wanted(args: &[&str], all: Settings) -> Settings {
 }
 
 fn main() -> ExitCode {
-    log::start("solanum-settings");
+    log::start(PROGRAM);
     words::start("settings");
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let ["--help" | "-h"] = args.as_slice() {
+        print::help(&t(HELP, &[]));
+        return ExitCode::SUCCESS;
+    }
     let started = match args.is_empty() {
         true => window(),
         false => service(&args),
@@ -222,7 +259,7 @@ fn main() -> ExitCode {
             }
             None => found(word).map(|_| ExitCode::SUCCESS),
         },
-        _ => Err(said(REFUSED, USAGE)),
+        words => Err(misused(words)),
     };
     done.unwrap_or_else(|code| code)
 }
