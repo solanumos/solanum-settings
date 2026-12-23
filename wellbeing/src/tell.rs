@@ -23,11 +23,11 @@ pub fn say(title: &str, body: &str) {
 }
 
 pub fn say_even_if(hushed: bool, title: &str, body: &str) {
-    let urgency = match hushed {
-        true => "--urgency=critical",
-        false => "--urgency=normal",
-    };
-    let args = ["--app-name=Wellbeing", urgency, "--", title, body];
+    let mut args = vec!["--app-name=Wellbeing", "--urgency=normal"];
+    if hushed {
+        args.push("--category=bedtime");
+    }
+    args.extend(["--", title, body]);
     run("notify-send", &args);
 }
 
