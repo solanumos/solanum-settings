@@ -10,7 +10,7 @@ use solanum_common::events::Event;
 use crate::job::{Code, Key, Talk};
 use crate::list::{Item, List};
 use crate::load::Settings;
-use crate::pages::{home, phone};
+use crate::pages::{check, home, phone};
 use crate::question::Question;
 use crate::row::{Choice, Keep, Row, Whose};
 use crate::{act, value};
@@ -137,7 +137,20 @@ impl Inner {
         if fresh {
             (self.tell)(told);
         }
+        if let Read::List(at) = what {
+            self.retell(*at);
+        }
         again
+    }
+
+    fn retell(&self, at: usize) {
+        if self.settings.lists[at].name != check::LIST {
+            return;
+        }
+        let open = locked(&self.open).clone();
+        for (_, item) in open.into_iter().filter(|(list, _)| *list == at) {
+            (self.tell)(self.found(&Read::Inside(at, item)));
+        }
     }
 
     fn look(self: &Arc<Inner>, page: &str) {
@@ -153,7 +166,8 @@ impl Inner {
         }
         let open = locked(&self.open).clone();
         for (at, item) in open {
-            if self.settings.lists[at].page == page {
+            let list = &self.settings.lists[at];
+            if list.page == page && list.name != check::LIST {
                 self.read(Read::Inside(at, item));
             }
         }
