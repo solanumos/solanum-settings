@@ -62,7 +62,7 @@ pub fn ask(
     question: &Question,
     answered: impl FnOnce(Option<String>) + 'static,
 ) {
-    let said = caption(&words(question), "answer");
+    let said = caption(&words(question), "rest");
     said.set_wrap(true);
     said.set_max_width_chars(WIDE);
     let (window, _) = dialog::window(parent, &question.text, &said);

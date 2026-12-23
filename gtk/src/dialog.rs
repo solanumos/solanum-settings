@@ -40,10 +40,12 @@ fn built(
     let heading = caption(title, class);
     heading.set_wrap(true);
     heading.set_max_width_chars(WIDE);
-    let column = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
     column.append(&heading);
+    content.as_ref().set_margin_top(16);
     column.append(content);
-    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    buttons.add_css_class("buttons");
     buttons.set_halign(gtk::Align::End);
     buttons.append(&back);
     column.append(&buttons);
