@@ -70,6 +70,65 @@ overlay.spot:focus-within > button.face > box.name {
   box-shadow: none;
 }
 
+overlay.last .dashes {
+  color: var(--soft);
+}
+
+overlay.last:hover .dashes {
+  background-color: var(--dim);
+}
+
+overlay.last label.word {
+  padding: 8px;
+}
+
+overlay.last:focus-within label.word {
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.picture box.name {
+  min-height: 24pt;
+}
+
+overlay.picture:hover box.name {
+  padding: 0 8px;
+  background-color: var(--dim);
+}
+
+overlay.picture:focus-within box.name {
+  padding: 0 8px;
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.picture.now picture.print {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+}
+
+overlay.spot > button.more {
+  margin: 0 2px 2px 0;
+  background-color: var(--dim);
+  opacity: 0;
+}
+
+overlay.spot:focus-within > button.more {
+  --ink: var(--bg);
+  --paper: var(--accent);
+  --soft: var(--bg);
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.spot > button.more:hover {
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+overlay.spot:hover > button.more,
+overlay.spot:focus-within > button.more {
+  opacity: 1;
 }
 
 box.sections > label.help {
