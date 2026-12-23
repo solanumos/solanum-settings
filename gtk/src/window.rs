@@ -50,6 +50,7 @@ pub struct Window {
     whys: RefCell<HashMap<String, String>>,
     aim: Aim,
     before: glib::WeakRef<gtk::Widget>,
+    lent: glib::WeakRef<look::Row>,
     start: Start,
     leaving: Cell<bool>,
 }
@@ -124,6 +125,7 @@ impl Window {
             whys: RefCell::default(),
             aim: Aim::default(),
             before: glib::WeakRef::new(),
+            lent: glib::WeakRef::new(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -431,7 +433,23 @@ impl Window {
         if let Some(tiles) = listed.as_ref().and_then(|listed| listed.tiles.as_ref()) {
             tiles.hold();
         }
+        let left = |lent: &look::Row| !lent.is_focus();
+        if let Some(lent) = self.lent.upgrade().filter(left) {
+            self.lent.set(None);
+            lent.set_focusable(false);
+        }
         self.before.set(focus.as_ref());
+    }
+
+    fn lend(&self, listed: &Listed) -> bool {
+        let head = &listed.head().widget;
+        if !head.is_mapped() {
+            return false;
+        }
+        head.set_focusable(true);
+        self.lent.set(Some(head));
+        self.aim.at(&self.frame, head);
+        head.is_focus() || head.grab_focus()
     }
 
     fn key(&self, key: gdk::Key, state: gdk::ModifierType) -> bool {
@@ -605,7 +623,8 @@ impl Window {
         let landed = match self.start.sent() {
             Some(name) => {
                 let listed = self.lists.borrow().get(&name).cloned();
-                listed.filter(|listed| listed.land()).map(|_| true)
+                let listed = listed.filter(|listed| listed.told() || self.start.late());
+                listed.map(|listed| listed.land() || self.lend(&listed))
             }
             None => self.landed(&page),
         };
