@@ -148,6 +148,7 @@ pub struct Item {
     pub id: String,
     pub label: String,
     pub detail: String,
+    pub short: Option<String>,
     pub said: Vec<String>,
     pub whole: String,
     pub value: String,
@@ -265,6 +266,11 @@ impl Item {
             now: !word.is_empty(),
             ..self.value(word)
         }
+    }
+
+    pub fn short(mut self, words: &str) -> Item {
+        self.short = Some(words.to_string());
+        self
     }
 
     pub fn answer(self) -> Item {

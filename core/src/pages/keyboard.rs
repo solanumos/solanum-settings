@@ -165,6 +165,17 @@ fn ordered(binding: &Binding) -> (String, u32) {
     (words.to_string(), number.unwrap_or_default())
 }
 
+fn short(binding: &Binding, yours: Option<Yours>) -> Option<String> {
+    let words = match (yours, binding.locked) {
+        (Some(Yours::Added), _) => return None,
+        (Some(Yours::Changed), true) => "On the lock screen too, changed by you",
+        (Some(Yours::Changed), false) => "Changed by you",
+        (None, true) => "On the lock screen too",
+        (None, false) => return Some(String::new()),
+    };
+    Some(t(words, &[]))
+}
+
 fn key(binding: &Binding, yours: Option<Yours>) -> Item {
     let Binding { chord, command, .. } = binding;
     let detail = match yours {
@@ -176,7 +187,10 @@ fn key(binding: &Binding, yours: Option<Yours>) -> Item {
         _ => command.clone(),
     };
     let item = Item::new(&chords::id(binding), &binding.name);
-    let item = item.value(chord).detail(&detail);
+    let item = Item {
+        short: short(binding, yours),
+        ..item.value(chord).detail(&detail)
+    };
     let item = item.keywords(&format!("{chord} {command}"));
     let item = item.does(Action::new("change", &t("Change", &[])));
     match yours {

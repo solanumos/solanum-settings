@@ -13,11 +13,23 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
     }
 }
 
+fn quiet(item: Item) -> Item {
+    match item.short {
+        Some(short) => Item {
+            whole: item.detail,
+            detail: short,
+            short: None,
+            ..item
+        },
+        None => item,
+    }
+}
+
 pub fn seen(list: &List) -> Result<Vec<Item>, String> {
     let items = items(list)?;
     Ok(match list.name.as_str() {
         check::LIST => check::seen(items),
-        _ => items,
+        _ => items.into_iter().map(quiet).collect(),
     })
 }
 

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use solanum_common::events::{Event, Kind};
 use solanum_common::words::t;
 
@@ -53,7 +55,7 @@ pub const LISTS: &[Live] = &[
     Live {
         name: "language.spelling",
         here: || on_path("apt-cache"),
-        read: || Ok(spelling::all()?.iter().map(dictionary).collect()),
+        read: || Ok(dictionaries(&spelling::all()?)),
         inside: None,
         act: |call| software::open("packages", call.item),
     },
@@ -108,6 +110,17 @@ fn dictionary(each: &Dictionary) -> Item {
         true => item.does(Action::new("open", &t(action, &[]))),
         false => item,
     }
+}
+
+fn dictionaries(all: &[Dictionary]) -> Vec<Item> {
+    let items: Vec<Item> = all.iter().map(dictionary).collect();
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    for item in &items {
+        *seen.entry(&item.label).or_default() += 1;
+    }
+    let alone: Vec<bool> = items.iter().map(|item| seen[&*item.label] == 1).collect();
+    let quiet = |(item, alone): (Item, bool)| if alone { item.short("") } else { item };
+    items.into_iter().zip(alone).map(quiet).collect()
 }
 
 fn label(name: &str) -> String {
