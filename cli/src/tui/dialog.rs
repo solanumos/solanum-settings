@@ -10,7 +10,7 @@ use solanum_common::words::t;
 use super::field::{Field, control};
 use super::list::Sight;
 use super::text::{
-    GUTTER, bold, choice, columns, cut, dim, inset, plain, slab, tag, told, wide, wrap,
+    GUTTER, bold, choice, columns, cut, dim, inset, marked, plain, slab, told, wide, wrap,
 };
 
 const ANSWER: usize = 24;
@@ -295,7 +295,7 @@ impl Entered {
             lines.push(inset(Line::from(dim(line))));
         }
         if !self.wrong.is_empty() {
-            let wrong = format!("{} {}", tag(Status::Fail), self.wrong);
+            let wrong = marked(Status::Fail, &self.wrong);
             lines.extend(slab(&wrong, room));
         }
         let names = self.found.iter().flat_map(|found| &found.names);

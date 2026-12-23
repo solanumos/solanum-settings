@@ -13,7 +13,6 @@ use solanum_common::words::t;
 use super::held::{Held, Run};
 use super::text::{GUTTER, Words, console, pad, wide};
 
-const FOUND: [Status; 3] = [Status::Pass, Status::Fail, Status::Warn];
 const LAST: &str = "last";
 const CELLS: usize = 10;
 pub const TALL: usize = 3;
@@ -346,19 +345,17 @@ impl Alike {
         let first = words.next().flatten();
         let press = items.len() > 1 && words.all(|word| word == first);
         let shared = items.iter().filter(|item| press && item.share.is_some());
-        let mut marks = items.iter().filter_map(|item| item.mark);
         Alike {
             press,
             column: shared.map(|item| wide(&item.value)).max().unwrap_or(0),
-            marks: marks.any(|mark| FOUND.contains(&mark)),
+            marks: items.iter().any(|item| item.mark.is_some()),
         }
     }
 
     fn marked(&self, mut entry: Entry, item: &Item) -> Entry {
         if self.marks {
-            let found = item.mark.filter(|mark| FOUND.contains(mark));
-            entry.status = entry.status.filter(|status| Some(*status) != found);
-            entry.found = Some(found);
+            entry.status = entry.status.filter(|status| Some(*status) != item.mark);
+            entry.found = Some(item.mark);
         }
         entry
     }

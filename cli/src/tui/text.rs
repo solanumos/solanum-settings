@@ -5,11 +5,12 @@ use ratatui::buffer::Buffer;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use solanum_common::status::Status;
-use solanum_common::words::t;
+use solanum_common::tui::tag;
 
 pub const GUTTER: usize = 2;
 const CODE: &str = "\u{2060}";
-const PLAIN: [(&str, &str); 9] = [
+const PLAIN: [(&str, &str); 10] = [
+    ("▓", "■"),
     ("…", "."),
     ("‹", "<"),
     ("›", ">"),
@@ -268,20 +269,12 @@ pub fn heading(text: &str, room: usize) -> Line<'static> {
     Line::from(dim(cut(&text.to_uppercase(), room)))
 }
 
-pub fn tag(status: Status) -> String {
-    let square = match status.square() {
-        "▓" => "■",
-        square => square,
-    };
-    format!("{square} {}", status.caps())
+pub fn told_by(spans: &[Span]) -> String {
+    spans.iter().map(|span| span.content.as_ref()).collect()
 }
 
-pub fn told_as(status: Status) -> String {
-    match status {
-        Status::Running => t("Running", &[]).to_uppercase(),
-        Status::NotRun => t("Not yet", &[]).to_uppercase(),
-        found => tag(found),
-    }
+pub fn marked(status: Status, words: &str) -> String {
+    format!("{}  {words}", told_by(&tag(status, 0)))
 }
 
 pub fn choice(text: &str, on: bool, width: usize) -> Line<'static> {

@@ -9,7 +9,7 @@ use super::code;
 use super::list::Sight;
 use super::pages::{Notice, Over, Pages, Zone};
 use super::text::{
-    GUTTER, bold, choice, cut, dim, few, heading, inset, pad, slab, tag, tail, told, wide, wrap,
+    GUTTER, bold, choice, cut, dim, few, heading, inset, marked, pad, slab, tail, told, wide, wrap,
 };
 
 const SIDE: usize = 28;
@@ -79,7 +79,7 @@ fn fitted(mut hints: Vec<Hint>, room: usize) -> Line<'static> {
 
 fn noticed(notice: &Notice, room: usize) -> Lines {
     match notice.status {
-        Some(status) => slab(&format!("{} {}", tag(status), notice.text), room),
+        Some(status) => slab(&marked(status, &notice.text), room),
         None => told(&notice.text, room).into_iter().map(inset).collect(),
     }
 }

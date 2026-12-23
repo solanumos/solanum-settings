@@ -3,15 +3,14 @@ use std::ops::Range;
 use ratatui::text::{Line as Drawn, Span};
 use settings_core::job::Key;
 use solanum_common::status::Status;
+use solanum_common::tui::{MARKS, tag};
 
 use super::entry::{Entry, Kin, Line, Spot, TALL, drawn, shared};
 use super::text::{
-    GUTTER, Words, bold, cut, dim, flip, heading, inset, pad, phrases, plain, tag, told, told_as,
-    wide, wrap,
+    GUTTER, Words, bold, cut, dim, flip, heading, inset, phrases, plain, told, told_by, wide, wrap,
 };
 
 const LEAST: usize = 10;
-const MARK: usize = 8;
 const STEP: usize = 2;
 const WIDEST: usize = 40;
 
@@ -36,10 +35,10 @@ fn indent(entry: &Entry) -> usize {
 }
 
 struct Cells {
-    found: String,
+    found: Vec<Span<'static>>,
     name: String,
     now: String,
-    mark: String,
+    mark: Vec<Span<'static>>,
     detail: String,
     blank: String,
     value: Words,
@@ -52,17 +51,8 @@ fn spaced(text: &str) -> String {
     }
 }
 
-fn marked(mark: &str, fails: bool) -> Vec<Span<'static>> {
-    let word = mark.trim_start().split_once(' ').map(|(_, word)| word);
-    let Some(word) = word.filter(|_| fails) else {
-        return vec![Span::raw(mark.to_string())];
-    };
-    let (start, end) = (mark.len() - word.len(), word.trim_end());
-    vec![
-        Span::raw(mark[..start].to_string()),
-        flip(end),
-        Span::raw(" ".repeat(word.len() - end.len())),
-    ]
+fn across(spans: &[Span]) -> usize {
+    spans.iter().map(Span::width).sum()
 }
 
 fn beside(entry: &Entry, room: usize) -> String {
@@ -83,18 +73,20 @@ fn valued(entry: &Entry, room: usize) -> Words {
 }
 
 fn cells(entry: &Entry, room: usize) -> Cells {
-    let found = entry.found.filter(|_| room > 3 * MARK);
-    let found = found.map(|mark| pad(&mark.map_or(String::new(), told_as), MARK));
+    let none = || vec![Span::raw(" ".repeat(MARKS))];
+    let found = entry.found.filter(|_| room > 3 * MARKS);
+    let found = found.map(|mark| mark.map_or_else(none, |mark| tag(mark, MARKS)));
     let found = found.unwrap_or_default();
-    let room = room - wide(&found);
+    let room = room - across(&found);
     let value = valued(entry, room * 3 / 5);
     let gap = if value.wide() > 0 { 2 } else { 0 };
     let left = room.saturating_sub(value.wide() + gap);
     let most = left.saturating_sub(LEAST);
-    let mark = entry.status.map_or(String::new(), told_as);
-    let mark = Some(mark).filter(|mark| wide(mark) + 2 <= most);
+    let mark = entry.status.map(|status| tag(status, 0));
+    let mark = mark.map(|mark| [vec![Span::raw("  ")], mark].concat());
+    let mark = mark.filter(|mark| across(mark) <= most);
     let mark = mark.unwrap_or_default();
-    let taken = wide(&spaced(&mark));
+    let taken = across(&mark);
     let now = cut(&spaced(&entry.now), most - taken);
     let taken = taken + wide(&now);
     let name = cut(&entry.label, left - taken);
@@ -120,23 +112,24 @@ fn first(entry: &Entry, held: bool, width: usize) -> Drawn<'static> {
     let start = " ".repeat(indent(entry));
     let cells = cells(entry, room(entry, width));
     if held && entry.acts {
-        let left = format!("{start}{}{}{}", cells.found, cells.name, cells.now);
-        let left = left + &spaced(&cells.mark);
+        let [found, mark] = [&cells.found, &cells.mark].map(|spans| told_by(spans));
+        let left = format!("{start}{found}{}{}{mark}", cells.name, cells.now);
         let right = format!("{}{}{}", cells.detail, cells.blank, cells.value.text());
         return Drawn::from(vec![Span::raw(">"), flip(format!(" {left}{right} "))]);
     }
     let cursor = if held { ">" } else { " " };
+    let found = entry.found.flatten();
+    let quiet = found == Some(Status::NotRun) && entry.value.wide() == 0;
     let name = match (held, entry.kin) {
         (false, Kin::Heading) => dim(cells.name),
+        (false, Kin::Row) if quiet => dim(cells.name),
         (false, Kin::Row) => Span::raw(cells.name),
         _ => bold(cells.name),
     };
     let mut spans = vec![Span::raw(format!("{cursor} {start}"))];
-    let failed = entry.found.flatten() == Some(Status::Fail);
-    spans.extend(marked(&cells.found, failed));
+    spans.extend(cells.found);
     spans.extend([name, Span::raw(cells.now)]);
-    let fails = entry.status == Some(Status::Fail);
-    spans.extend(marked(&spaced(&cells.mark), fails));
+    spans.extend(cells.mark);
     spans.extend([dim(cells.detail), Span::raw(cells.blank)]);
     spans.extend(cells.value.spans());
     Drawn::from(spans)
@@ -146,10 +139,12 @@ fn step(status: Option<Status>, text: &str, across: usize) -> Vec<Drawn<'static>
     let Some(status) = status else {
         return told(text, across);
     };
-    let mut lines = told(text, across.saturating_sub(MARK));
+    let mut lines = told(text, across.saturating_sub(MARKS));
     for (at, line) in lines.iter_mut().enumerate() {
-        let mark = if at == 0 { tag(status) } else { String::new() };
-        let mark = marked(&pad(&mark, MARK), status == Status::Fail);
+        let mark = match at {
+            0 => tag(status, MARKS),
+            _ => vec![Span::raw(" ".repeat(MARKS))],
+        };
         line.spans.splice(0..0, mark);
     }
     lines
