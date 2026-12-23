@@ -27,6 +27,7 @@ pub struct Listed {
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
     told: Cell<bool>,
+    bare: Cell<bool>,
     press: Press,
 }
 
@@ -174,6 +175,7 @@ impl Listed {
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
             entries: RefCell::default(),
             told: Cell::new(false),
+            bare: Cell::new(true),
             press,
         }
     }
@@ -312,10 +314,12 @@ impl Listed {
             false => self.list.help.as_str(),
         };
         self.head.describe(&t(help, &[]));
-        if !self.head.widget.is_activatable() {
-            let words = self.list.keywords.iter().filter(|_| items.is_empty());
+        let bare = items.is_empty();
+        if !self.head.widget.is_activatable() && self.bare.replace(bare) != bare {
+            let words = self.list.keywords.iter().filter(|_| bare);
             let words: Vec<&str> = words.map(String::as_str).collect();
             self.head.widget.clone().keywords(&words);
+            self.head.widget.changed();
         }
         let (first, items) = match (&self.answer, items) {
             (Some(answer), [first, rest @ ..]) if first.answer => (Some((answer, first)), rest),
