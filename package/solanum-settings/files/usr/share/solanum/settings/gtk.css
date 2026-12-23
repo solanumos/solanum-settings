@@ -21,6 +21,11 @@ image.arrow {
   color: var(--soft);
 }
 
+image.arrow:dir(rtl) {
+  margin-right: 0;
+  margin-left: -4px;
+}
+
 progressbar > trough {
   background-color: var(--line);
   box-shadow: none;
@@ -152,6 +157,10 @@ overlay.spot > button.more {
   opacity: 0;
 }
 
+overlay.spot > button.more:dir(rtl) {
+  margin: 0 0 2px 2px;
+}
+
 overlay.spot:focus-within > button.more {
   --ink: var(--bg);
   --paper: var(--accent);
@@ -176,6 +185,11 @@ box.sections > label.help {
 
 list.rows > row.inside {
   padding-left: 48px;
+}
+
+list.rows > row.inside:dir(rtl) {
+  padding-left: 16px;
+  padding-right: 48px;
 }
 
 list.rows > row.run:focus-within {

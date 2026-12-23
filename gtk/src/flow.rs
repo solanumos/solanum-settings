@@ -59,11 +59,14 @@ mod imp {
 
         fn allocate(&self, shelf: &gtk::Widget, width: i32, _: i32, _: i32) {
             let (across, wide) = fitted(shelf, width);
+            let mirrored = shelf.direction() == gtk::TextDirection::Rtl;
             self.across.set(across);
             let mut top = 0;
             for (tiles, high) in lines(shelf, across, wide) {
                 for (at, tile) in (0..).zip(&tiles) {
-                    let place = gdk::Rectangle::new(at * (wide + GAP), top, wide, high);
+                    let left = at * (wide + GAP);
+                    let left = if mirrored { width - left - wide } else { left };
+                    let place = gdk::Rectangle::new(left, top, wide, high);
                     tile.size_allocate(&place, -1);
                 }
                 top += high + GAP;

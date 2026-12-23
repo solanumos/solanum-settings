@@ -328,7 +328,10 @@ impl Tiles {
             return Went::Nowhere;
         };
         let (across, end) = (self.flow.across(), shown.len() - 1);
+        let mirrored = self.shelf.direction() == gtk::TextDirection::Rtl;
         let to = match key {
+            gdk::Key::Left | gdk::Key::KP_Left if mirrored => (at + 1).min(end),
+            gdk::Key::Right | gdk::Key::KP_Right if mirrored => at.saturating_sub(1),
             gdk::Key::Left | gdk::Key::KP_Left => at.saturating_sub(1),
             gdk::Key::Right | gdk::Key::KP_Right => (at + 1).min(end),
             gdk::Key::Home | gdk::Key::KP_Home => 0,
