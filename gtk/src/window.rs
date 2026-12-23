@@ -486,7 +486,10 @@ impl Window {
                 if at.is_some() {
                     window.leaving.set(true);
                     running.iter().for_each(|key| window.model.stop(key));
-                    window.window.set_visible(false);
+                    match window.model.working() {
+                        true => window.window.set_visible(false),
+                        false => window.window.destroy(),
+                    }
                 }
             });
             return true;
