@@ -1,5 +1,8 @@
 use crate::list::Look;
 use crate::load::{Part, Settings};
+use crate::pages;
+
+const BEFORE: [&str; 2] = ["the ", "your "];
 
 #[derive(Clone, Debug)]
 pub struct Group<'a> {
@@ -7,9 +10,26 @@ pub struct Group<'a> {
     pub parts: Vec<Part<'a>>,
 }
 
+fn plain(text: &str) -> String {
+    let text = text.to_lowercase();
+    let bare = BEFORE.iter().find_map(|word| text.strip_prefix(word));
+    bare.unwrap_or(&text).to_string()
+}
+
+fn same(one: &str, other: &str) -> bool {
+    plain(one) == plain(other)
+}
+
 impl Part<'_> {
     pub fn heads(&self) -> bool {
         matches!(self, Part::List(list) if !matches!(list.look, Look::Row | Look::Facts))
+    }
+
+    fn label(&self) -> &str {
+        match self {
+            Part::Row(row) => &row.label,
+            Part::List(list) => &list.label,
+        }
     }
 }
 
@@ -23,6 +43,23 @@ impl<'a> Group<'a> {
 
     pub fn headed(&self) -> bool {
         self.parts.first().is_some_and(Part::heads)
+    }
+
+    fn settle(&mut self, page: &str) {
+        if self.text.is_empty() {
+            return;
+        }
+        let first = self.parts.first();
+        let named = same(self.text, page)
+            || first.is_some_and(|first| same(self.text, first.label()))
+            || matches!(first, Some(Part::List(list)) if list.look == Look::Facts);
+        if self.headed() {
+            self.text = if named { "" } else { self.text };
+            return;
+        }
+        if named {
+            self.text = "";
+        }
     }
 }
 
@@ -39,6 +76,8 @@ impl Settings {
                 None => groups.push(Group::new(part, begins)),
             }
         }
+        let label = pages::find(page).map_or("", |page| page.label);
+        groups.iter_mut().for_each(|group| group.settle(label));
         groups
     }
 }
