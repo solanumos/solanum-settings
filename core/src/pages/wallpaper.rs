@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use solanum_common::words::t;
@@ -20,6 +21,19 @@ const GRADIENT: &str = "gradient";
 const ON: &str = "on-";
 const FEW: usize = 200;
 const VIDEOS: [&str; 5] = ["mp4", "webm", "mkv", "mov", "m4v"];
+const SEED: usize = 8;
+const STYLES: [&str; 10] = [
+    "contours",
+    "cubes",
+    "tiles",
+    "dots",
+    "hexagons",
+    "triangles",
+    "truchet",
+    "dither",
+    "bauhaus",
+    "burst",
+];
 
 pub const ROWS: &[Own] = &[
     Own {
@@ -216,7 +230,30 @@ fn titled(file: &Path) -> String {
     let bare = stem.trim_start_matches(|letter: char| letter.is_ascii_digit());
     let bare = bare.trim_start_matches(['-', '_', ' ']);
     let bare = if bare.is_empty() { &stem } else { bare };
-    words::sentence(&bare.replace(['-', '_'], " "))
+    words::sentence(&unnumbered(bare).replace(['-', '_'], " "))
+}
+
+fn titles(files: &[String]) -> Vec<String> {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let title = |file: &String| {
+        let title = titled(Path::new(file));
+        let count = counts.entry(title.clone()).or_default();
+        *count += 1;
+        match *count {
+            1 => title,
+            count => format!("{title} {count}"),
+        }
+    };
+    files.iter().map(title).collect()
+}
+
+fn unnumbered(name: &str) -> &str {
+    let drawn = |(kind, seed): &(&str, &str)| {
+        let digits = seed.bytes().all(|byte| byte.is_ascii_hexdigit());
+        digits && seed.len() == SEED && STYLES.contains(kind)
+    };
+    let parted = name.rsplit_once('-').filter(drawn);
+    parted.map_or(name, |(kind, _)| kind)
 }
 
 fn whose(file: &Path) -> String {
@@ -240,9 +277,8 @@ fn pictures() -> Result<Vec<Item>, String> {
         _ => String::new(),
     };
     let screens = screens().unwrap_or_default();
-    let item = |file: &String| {
+    let item = |(file, title): (&String, String)| {
         let path = Path::new(file);
-        let title = titled(path);
         let mut item = Item::new(file, &title).detail(&whose(path)).picture(path);
         item = match *file == shown {
             true => item.now(&t("Shown", &[])),
@@ -260,11 +296,12 @@ fn pictures() -> Result<Vec<Item>, String> {
         }
         item
     };
-    let mut items: Vec<Item> = listed.iter().take(FEW).map(item).collect();
+    let named = listed.iter().zip(titles(&listed)).take(FEW);
+    let mut items: Vec<Item> = named.map(item).collect();
     if listed.len() > FEW {
-        let more = t("%s more", &[&(listed.len() - FEW)]);
         let folder = words::home(&paths::yours("backgrounds"));
-        items.push(Item::new("more", &more).detail(&t("They're in %s", &[&folder])));
+        let more = t("%s more are in %s", &[&(listed.len() - FEW), &folder]);
+        items.push(Item::new("more", &more));
     }
     Ok(items)
 }
