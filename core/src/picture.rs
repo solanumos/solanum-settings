@@ -63,6 +63,12 @@ pub fn squared(path: &Path) -> Result<Vec<u8>, String> {
     Ok(small.into_rgba8().into_raw())
 }
 
+pub fn cut(path: &Path, wide: u32, high: u32) -> Option<Vec<u8>> {
+    let whole = upright(path, File::open(path).ok()?).ok()?;
+    let cut = whole.resize_to_fill(wide, high, FilterType::Triangle);
+    Some(cut.into_rgba8().into_raw())
+}
+
 pub fn pieces(pixels: &[u8]) -> Vec<String> {
     let digit = |value: u8| char::from_digit(value.into(), 16);
     let digits = |byte: &u8| [digit(byte >> 4), digit(byte & 15)].into_iter().flatten();

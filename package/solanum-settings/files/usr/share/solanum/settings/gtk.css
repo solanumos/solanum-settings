@@ -10,8 +10,9 @@ window.identify label.title {
   font-size: 33pt;
 }
 
-picture.preview {
-  border: 1px solid var(--soft);
+picture.print {
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
 image.arrow {
   -gtk-icon-size: 16px;
   margin-right: -4px;

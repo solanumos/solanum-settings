@@ -16,7 +16,7 @@ mod line;
 mod long;
 mod many;
 mod notice;
-mod preview;
+mod print;
 mod rows;
 mod run;
 mod share;

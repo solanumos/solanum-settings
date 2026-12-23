@@ -10,10 +10,11 @@ use std::rc::Rc;
 use crate::find::{classed, labels, search_in_many};
 use crate::graph::Graph;
 use crate::line::Line;
-use crate::preview::Preview;
+use crate::print::Print;
 use crate::share::Share;
 
 const SHORT: usize = 40;
+const SIDE: i32 = 40;
 
 pub enum How<'a> {
     First,
@@ -33,7 +34,7 @@ pub struct Entry {
     acts: bool,
     graph: Option<Graph>,
     share: Option<Share>,
-    preview: Option<Preview>,
+    print: Option<Print>,
 }
 
 fn more(row: &look::Row, key: &Key, press: &Press) {
@@ -69,6 +70,16 @@ fn arrow(row: &look::Row) {
     if let Some(control) = classed::<gtk::Box>(row, "control") {
         control.append(&arrow);
     }
+}
+
+fn print(row: &look::Row) -> Print {
+    let print = Print::new(SIDE, SIDE);
+    print.widget.set_valign(gtk::Align::Center);
+    let line = row.child().and_then(|column| column.first_child());
+    if let Some(line) = line.and_downcast::<gtk::Box>() {
+        line.prepend(&print.widget);
+    }
+    print
 }
 
 fn controlled(label: &str, control: &Control) -> look::Row {
@@ -147,7 +158,7 @@ impl Entry {
         let acts = item.control.is_none() && !item.actions.is_empty();
         let graph = (!item.graph.is_empty()).then(|| Graph::below(&widget));
         let share = item.share.map(|_| Share::below(&widget));
-        let preview = item.picture.as_ref().map(|_| Preview::beside(&widget));
+        let print = item.picture.as_ref().map(|_| print(&widget));
         let mut entry = Entry {
             key,
             item: item.clone(),
@@ -157,7 +168,7 @@ impl Entry {
             acts,
             graph,
             share,
-            preview,
+            print,
         };
         entry.show(item, false);
         entry
@@ -209,8 +220,8 @@ impl Entry {
         if let (Some(share), Some(part)) = (&self.share, item.share) {
             share.draw(part);
         }
-        if let (Some(preview), Some(picture)) = (&self.preview, &item.picture) {
-            preview.show(picture);
+        if let (Some(print), Some(picture)) = (&self.print, &item.picture) {
+            print.show(picture);
         }
     }
 
