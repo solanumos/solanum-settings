@@ -283,10 +283,9 @@ impl Pages {
     }
 
     fn title(&self, room: usize, scrolls: bool) -> Line<'static> {
-        let (at, all) = self.list.place();
-        let count = match scrolls {
-            true => format!("  {}", t("%d of %d", &[&at, &all])),
-            false => String::new(),
+        let count = match self.list.place().filter(|_| scrolls) {
+            Some((at, all)) => format!("  {}", t("%d of %d", &[&at, &all])),
+            None => String::new(),
         };
         let room = room.saturating_sub(wide(&count));
         let page = self.pages.get(self.page);
@@ -315,7 +314,7 @@ impl Pages {
         if whole >= LOW {
             lines.push(Line::default());
         }
-        if self.list.place().1 == 0 {
+        if self.list.bare() {
             let words = match self.searching() {
                 true => t(
                     "Nothing matches %s. Press Esc to clear the search",
@@ -367,7 +366,7 @@ impl Pages {
     fn keys(&self, spacious: bool) -> Keys {
         let mut own = match self.zone {
             Zone::Pages => keys::said(&keys::PAGES),
-            Zone::Search if self.list.place().1 == 0 => Vec::new(),
+            Zone::Search if self.list.bare() => Vec::new(),
             Zone::Search => vec![("Down", t("results", &[]))],
             Zone::Rows => match self.list.current() {
                 Some(entry) => entry.hints.clone(),

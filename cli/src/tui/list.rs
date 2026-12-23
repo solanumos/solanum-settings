@@ -26,7 +26,7 @@ pub struct List {
     pub spot: Option<Spot>,
     at: usize,
     top: usize,
-    moved: bool,
+    landed: bool,
     pub seen: Vec<Spot>,
 }
 
@@ -268,7 +268,7 @@ impl List {
     fn entries(&self) -> impl Iterator<Item = &Entry> {
         self.lines.iter().filter_map(|line| match line {
             Line::Entry(entry) => Some(entry.as_ref()),
-            Line::Heading(..) | Line::Fact(..) => None,
+            Line::Heading(..) | Line::Fact(..) | Line::Awaited => None,
         })
     }
 
@@ -284,18 +284,55 @@ impl List {
         self.entries().find(own).map(|entry| entry.spot.clone())
     }
 
-    pub fn settle(&mut self) {
-        self.moved |= self.spot.is_some();
+    fn first(&self) -> usize {
+        let mut head: Option<(usize, &str, bool)> = None;
+        for (at, entry) in self.entries().enumerate() {
+            let (list, id) = match &entry.spot {
+                Spot::At(Key::Item(list, id)) => (list.as_str(), id.as_str()),
+                _ => ("", "row"),
+            };
+            match head {
+                Some((place, own, _)) if own != list => return place,
+                Some((.., answers)) if answers && entry.found.flatten().is_none() => {}
+                None if entry.acts && id.is_empty() => {
+                    head = Some((at, list, entry.kin == Kin::Answer));
+                }
+                _ if entry.acts || entry.waits => return at,
+                _ => {}
+            }
+        }
+        head.map_or(0, |(at, ..)| at)
     }
 
-    pub fn fill(&mut self, lines: Vec<Line>) {
+    fn awaits(&self) -> bool {
+        let first = self.lines.iter().find(|line| match line {
+            Line::Entry(entry) => entry.acts || entry.waits,
+            line => matches!(line, Line::Awaited),
+        });
+        matches!(first, Some(Line::Awaited))
+    }
+
+    pub fn holds(&self) -> bool {
+        !self.landed && self.spot.is_none() && !self.bare()
+    }
+
+    pub fn land(&mut self) {
+        self.landed = !self.bare();
+        self.go(self.first());
+    }
+
+    pub fn fill(&mut self, lines: Vec<Line>, sought: bool, late: bool) {
         self.lines = lines;
         let count = self.entries().count();
+        if !self.landed {
+            return match sought || self.awaits() && !late {
+                true => self.go(count),
+                false => self.land(),
+            };
+        }
         let spot = self.spot.as_ref();
         let same = self.entries().position(|entry| Some(&entry.spot) == spot);
-        let same = same.unwrap_or(self.at.min(count.saturating_sub(1)));
-        let first = self.entries().position(|entry| entry.acts || entry.waits);
-        self.go(if self.moved { same } else { first.unwrap_or(0) });
+        self.go(same.unwrap_or(self.at.min(count.saturating_sub(1))));
     }
 
     fn go(&mut self, at: usize) {
@@ -309,7 +346,7 @@ impl List {
             .entries()
             .position(|entry| Some(&entry.spot) == spot.as_ref());
         if let Some(at) = at {
-            self.moved = true;
+            self.landed = true;
             self.go(at);
         }
     }
@@ -318,7 +355,7 @@ impl List {
         self.top = 0;
         self.at = 0;
         self.spot = None;
-        self.moved = false;
+        self.landed = false;
     }
 
     pub fn current(&self) -> Option<&Entry> {
@@ -340,13 +377,17 @@ impl List {
     }
 
     pub fn step(&mut self, by: isize) {
-        self.moved = true;
         let last = self.entries().count().saturating_sub(1);
         self.go(self.at.saturating_add_signed(by).min(last));
     }
 
-    pub fn place(&self) -> (usize, usize) {
-        (self.at + 1, self.entries().count())
+    pub fn bare(&self) -> bool {
+        self.entries().next().is_none()
+    }
+
+    pub fn place(&self) -> Option<(usize, usize)> {
+        let count = self.entries().count();
+        self.current().map(|_| (self.at + 1, count))
     }
 
     fn laid(&self, held: bool, width: usize, room: usize) -> Laid {
@@ -356,6 +397,7 @@ impl List {
             match line {
                 Line::Heading(text, whose) => laid.heading(text, whose, width),
                 Line::Fact(name, value) => laid.fact(name, value, width),
+                Line::Awaited => {}
                 Line::Entry(entry) => {
                     laid.entry(at, entry, held && at == self.at, [width, room]);
                     if at == self.at {
@@ -375,9 +417,9 @@ impl List {
         let seen = laid.owners.iter().skip(top).take(room).flatten();
         self.seen = seen.filter_map(|at| spots.get(*at).cloned()).collect();
         self.top = top;
-        let column = self.current().map_or(0, |entry| GUTTER + indent(entry));
+        let column = self.current().map(|entry| GUTTER + indent(entry));
         Sight {
-            cursor: (!spots.is_empty()).then(|| (column, laid.chosen.start - top)),
+            cursor: column.map(|column| (column, laid.chosen.start - top)),
             scrolls: laid.lines.len() > room,
             lines: laid.shown(top, room),
         }

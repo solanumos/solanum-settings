@@ -60,6 +60,7 @@ pub struct Entry {
 pub enum Line {
     Heading(String, String),
     Fact(String, String),
+    Awaited,
     Entry(Box<Entry>),
 }
 
@@ -457,6 +458,10 @@ impl Page<'_> {
 
     fn head(&mut self, list: &List, over: &str, answer: Option<&Item>, why: &str) {
         let part = Part::List(list);
+        let read = self.held.items.contains_key(&list.name);
+        if self.typed.is_empty() && !read {
+            self.lines.push(Line::Awaited);
+        }
         if !self.held.shows(&part) || !self.finds("", &part.words()) {
             return;
         }
@@ -465,8 +470,9 @@ impl Page<'_> {
             entry.answers(answer);
         }
         let named = self.typed.is_empty() && over.is_empty();
+        let lent = self.held.lent.as_ref() == Some(&list.name);
         if named && part.heads() && list.look != Look::Answer {
-            if !entry.acts && entry.under.is_empty() && entry.notes.is_empty() {
+            if !lent && !entry.acts && entry.under.is_empty() && entry.notes.is_empty() {
                 return self.under(&list.label, false);
             }
             entry.kin = Kin::Heading;

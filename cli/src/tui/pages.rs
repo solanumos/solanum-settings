@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use settings_core::arrange::Order;
 use settings_core::browse::Found;
-use settings_core::job::{self, Code, Key, SLOW};
+use settings_core::job::{self, Code, Key};
 use settings_core::keys;
 use settings_core::list::{Action, Item};
 use settings_core::model::{Model, Told};
@@ -24,6 +24,7 @@ use super::text::pad;
 const NOTICED: Duration = Duration::from_secs(12);
 const SETTLES: Duration = Duration::from_millis(250);
 const PASSING: Duration = Duration::from_millis(150);
+const HOLDS: Duration = Duration::from_secs(2);
 const KEYS: usize = 14;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,7 +158,21 @@ impl Pages {
         !self.typed.trim().is_empty()
     }
 
+    fn lend(&mut self, late: bool) {
+        let lent = self.held.lent.take();
+        let chosen = |list: &String| {
+            let head = Spot::At(Key::Item(list.clone(), String::new()));
+            self.list.spot == Some(head)
+        };
+        self.held.lent = match &self.aim {
+            Some(Key::Item(list, _)) if late => Some(list.clone()),
+            _ => lent.filter(chosen),
+        };
+    }
+
     pub fn fill(&mut self) {
+        let late = self.began.elapsed() >= HOLDS;
+        self.lend(late);
         let typed = self.typed.trim();
         let lines = match typed.is_empty() {
             true => {
@@ -170,11 +185,12 @@ impl Pages {
                 found.collect()
             }
         };
-        if self.began.elapsed() > SLOW {
-            self.list.settle();
-        }
-        self.list.fill(lines);
+        self.list.fill(lines, self.aim.is_some(), late);
         self.aimed();
+        if late && matches!(self.aim, Some(Key::Item(..))) {
+            self.aim = None;
+            self.list.land();
+        }
     }
 
     fn aimed(&mut self) {
@@ -284,7 +300,9 @@ impl Pages {
     pub fn patience(&self) -> Option<Duration> {
         let notice = self.notice.as_ref().map(|notice| notice.until);
         let soon = self.soon.as_ref().map(|soon| soon.at);
-        let next = [notice, soon, self.passing, self.held.next()];
+        let holds = !matches!(self.aim, Some(Key::Row(_))) && self.list.holds();
+        let holds = holds.then(|| self.began + HOLDS);
+        let next = [notice, soon, holds, self.passing, self.held.next()];
         let next = next.into_iter().flatten().min();
         next.map(|next| next.saturating_duration_since(Instant::now()))
     }

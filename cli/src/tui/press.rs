@@ -10,6 +10,14 @@ use super::pages::{Over, Pages, Then, Zone};
 
 const FAR: isize = 10;
 
+fn walks(key: KeyCode) -> bool {
+    match key {
+        KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right => true,
+        KeyCode::Home | KeyCode::End | KeyCode::PageUp | KeyCode::PageDown => true,
+        key => matches!(key, KeyCode::Enter | KeyCode::Char(' ')),
+    }
+}
+
 impl Pages {
     pub fn press(&mut self, key: &KeyEvent) {
         if let Some(over) = self.over.pop() {
@@ -49,6 +57,9 @@ impl Pages {
     }
 
     fn press_rows(&mut self, key: &KeyEvent) {
+        if self.list.holds() && walks(key.code) {
+            return self.list.land();
+        }
         match key.code {
             KeyCode::Up => self.step(-1),
             KeyCode::Down => self.step(1),
