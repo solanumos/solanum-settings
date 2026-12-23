@@ -189,12 +189,19 @@ impl Listed {
         }
     }
 
+    fn most<'a>(&self, items: &'a [Item]) -> &'a [Item] {
+        match self.list.most {
+            0 => items,
+            most => &items[..most.min(items.len())],
+        }
+    }
+
     pub fn show(
         &self,
         read: &Result<Vec<Item>, String>,
         busy: &dyn Fn(&Key) -> bool,
     ) -> Vec<(Rc<Line>, Item)> {
-        let items = read.as_deref().unwrap_or_default();
+        let items = self.most(read.as_deref().unwrap_or_default());
         let nothing = read.is_ok() && items.is_empty();
         let bare = titled(&self.list) && !items.is_empty();
         let hidden = nothing && self.list.hide;

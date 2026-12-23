@@ -13,9 +13,9 @@ name = "home.tips"
 page = "home"
 section = "Worth a look"
 label = "Worth a look"
-help = "Off here, and maybe better on"
 keywords = ["tips", "suggestions"]
 hide = true
+most = 3
 own = true
 
 [[list]]

@@ -81,6 +81,7 @@ pub struct List {
     #[serde(default)]
     pub after: String,
     pub label: String,
+    #[serde(default)]
     pub help: String,
     #[serde(default)]
     pub keywords: Vec<String>,
@@ -90,6 +91,8 @@ pub struct List {
     pub hide: bool,
     #[serde(default)]
     pub look: Look,
+    #[serde(default)]
+    pub most: usize,
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
@@ -385,7 +388,8 @@ impl List {
         if pages::find(&self.page).is_none() {
             return Err(format!("there's no page {}", self.page));
         }
-        if !one_line(&self.label) || !one_line(&self.help) {
+        let told = self.help.is_empty() || one_line(&self.help);
+        if !one_line(&self.label) || !told {
             return Err("its label and help must each be one line".to_string());
         }
         if self.own != self.get.is_empty() {

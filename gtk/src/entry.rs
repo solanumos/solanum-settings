@@ -58,6 +58,19 @@ fn more(row: &look::Row, key: &Key, press: &Press) {
     row.add_controller(keys);
 }
 
+fn away(item: &Item) -> bool {
+    let first = item.actions.first();
+    item.actions.len() == 1 && first.is_some_and(|action| action.goes.is_some())
+}
+
+fn arrow(row: &look::Row) {
+    let arrow = gtk::Image::from_icon_name("pan-end-symbolic");
+    arrow.add_css_class("arrow");
+    if let Some(control) = classed::<gtk::Box>(row, "control") {
+        control.append(&arrow);
+    }
+}
+
 fn controlled(label: &str, control: &Control) -> look::Row {
     let choices: Vec<(&str, &str)> = control
         .choices
@@ -78,6 +91,7 @@ fn controlled(label: &str, control: &Control) -> look::Row {
 pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     let row = match (&item.control, item.actions.first()) {
         (Some(control), _) => controlled(&item.label, control),
+        (None, Some(_)) if away(item) => look::Row::button(&item.label, ""),
         (None, Some(action)) => look::Row::button(&item.label, &action.label),
         (None, None) => look::Row::note(&item.label, ""),
     };
@@ -101,6 +115,9 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     });
     if item.actions.len() > 1 {
         more(&row, key, press);
+    }
+    if away(item) {
+        arrow(&row);
     }
     row
 }
@@ -199,7 +216,7 @@ impl Entry {
 
     pub fn word(&self) {
         let actions = self.dressed().actions;
-        if let Some(first) = actions.first() {
+        if let Some(first) = actions.first().filter(|_| !away(&self.item)) {
             self.line.widget.set(&first.label);
         }
     }

@@ -12,6 +12,12 @@ window.identify label.title {
 
 picture.preview {
   border: 1px solid var(--soft);
+image.arrow {
+  -gtk-icon-size: 16px;
+  margin-right: -4px;
+  color: var(--soft);
+}
+
 list.rows > row.facts > box {
   padding: 0;
 }
