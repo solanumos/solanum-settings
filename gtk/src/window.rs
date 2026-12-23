@@ -15,7 +15,7 @@ use solanum_common::events::{Event, Kind as Said};
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
-use solanum_common::look::{self, Frame};
+use solanum_common::look::{self, Frame, Heading};
 use solanum_common::words::t;
 
 use crate::aim::Aim;
@@ -205,12 +205,16 @@ impl Window {
     fn build(self: &Rc<Self>, sheet: &look::Page) {
         for group in self.model.settings().groups(sheet.id()) {
             if !group.headed() {
-                sheet.heading(&t(group.text, &[]));
+                let heading = Heading::new(&t(group.text, &[]));
+                sheet.heading(match group.shared {
+                    true => heading.whose(&t("All users", &[])),
+                    false => heading,
+                });
             }
             for part in &group.parts {
                 match part {
                     Part::Row(row) => {
-                        let shown = self.row(row);
+                        let shown = self.row(row, group.shared);
                         sheet.add(&shown.line.widget);
                     }
                     Part::List(list) => self.list(list, sheet),
@@ -221,10 +225,11 @@ impl Window {
         self.model.read(sheet.id());
     }
 
-    fn row(self: &Rc<Self>, row: &Row) -> Rc<Shown> {
+    fn row(self: &Rc<Self>, row: &Row, shared: bool) -> Rc<Shown> {
         let window = Rc::downgrade(self);
         let name = row.name.clone();
-        let shown = Rc::new(Shown::new(row, move |value| changed(&window, &name, value)));
+        let changed = move |value: &str| changed(&window, &name, value);
+        let shown = Rc::new(Shown::new(row, shared, changed));
         if row.press.is_empty() {
             self.hints(&shown.line.widget, keys::hints(row.kind));
         } else {
@@ -541,7 +546,7 @@ impl Window {
         let mut row = shown.row.clone();
         row.choices = choices.to_vec();
         let (focused, value) = (shown.line.focused(), shown.line.widget.value());
-        let fresh = self.row(&row);
+        let fresh = self.row(&row, false);
         fresh.line.widget.set(&value);
         page.insert_before(&fresh.line.widget, &shown.line.widget);
         if wanted || focused {

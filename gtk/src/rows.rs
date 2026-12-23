@@ -49,11 +49,11 @@ fn widget(row: &Row) -> look::Row {
 }
 
 impl Shown {
-    pub fn new(row: &Row, changed: impl Fn(&str) + 'static) -> Shown {
+    pub fn new(row: &Row, shared: bool, changed: impl Fn(&str) + 'static) -> Shown {
         let keywords: Vec<&str> = row.keywords.iter().map(String::as_str).collect();
         let whose = match row.whose {
-            Whose::Yours => String::new(),
-            Whose::Computer => t("All users", &[]),
+            Whose::Computer if !shared => t("All users", &[]),
+            _ => String::new(),
         };
         let widget = widget(row);
         match row.kind {

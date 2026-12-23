@@ -1,12 +1,14 @@
 use crate::list::Look;
 use crate::load::{Part, Settings};
 use crate::pages;
+use crate::row::Whose;
 
 const BEFORE: [&str; 2] = ["the ", "your "];
 
 #[derive(Clone, Debug)]
 pub struct Group<'a> {
     pub text: &'a str,
+    pub shared: bool,
     pub parts: Vec<Part<'a>>,
 }
 
@@ -31,12 +33,20 @@ impl Part<'_> {
             Part::List(list) => &list.label,
         }
     }
+
+    fn whose(&self) -> Option<Whose> {
+        match self {
+            Part::Row(row) if row.valued() => Some(row.whose),
+            _ => None,
+        }
+    }
 }
 
 impl<'a> Group<'a> {
     fn new(part: Part<'a>, begins: bool) -> Group<'a> {
         Group {
             text: if begins { part.section() } else { "" },
+            shared: false,
             parts: vec![part],
         }
     }
@@ -57,7 +67,10 @@ impl<'a> Group<'a> {
             self.text = if named { "" } else { self.text };
             return;
         }
-        if named {
+        let whose: Vec<Whose> = self.parts.iter().filter_map(Part::whose).collect();
+        let all = whose.iter().all(|whose| *whose == Whose::Computer);
+        self.shared = all && whose.len() > usize::from(named);
+        if named && !self.shared {
             self.text = "";
         }
     }
