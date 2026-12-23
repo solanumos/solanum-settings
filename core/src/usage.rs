@@ -3,6 +3,7 @@ use std::fs::Metadata;
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -41,6 +42,8 @@ const MOST: u64 = 4 << 20;
 const PATIENCE: u64 = 60;
 const LISTED: usize = 32 << 20;
 const KIB: u64 = 1024;
+
+static UNKEPT: Mutex<Option<Report>> = Mutex::new(None);
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 pub struct Place {
@@ -101,14 +104,25 @@ fn kept() -> PathBuf {
     paths::cache().join("settings/disk-use.json")
 }
 
-pub fn last() -> Option<Report> {
-    serde_json::from_str(&fs::read_text(&kept(), MOST).ok()?).ok()
+fn unkept() -> MutexGuard<'static, Option<Report>> {
+    UNKEPT.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn keep(report: &Report) -> io::Result<()> {
+pub fn last() -> Option<Report> {
+    let report = unkept().clone();
+    report.or_else(|| serde_json::from_str(&fs::read_text(&kept(), MOST).ok()?).ok())
+}
+
+fn write(report: &Report) -> io::Result<()> {
     let path = kept();
     path.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     fs::install(&path, serde_json::to_string(report)?.as_bytes(), 0o600)
+}
+
+fn keep(report: &Report) -> io::Result<()> {
+    let done = write(report);
+    *unkept() = done.is_err().then(|| report.clone());
+    done
 }
 
 fn dpkg(args: &[&str], stopped: &dyn Fn() -> bool) -> Result<String, String> {
@@ -384,7 +398,8 @@ pub fn measure(talk: &Talk) -> Result<(), String> {
     };
     if let Err(error) = keep(&report) {
         log::warn(format_args!("{} isn't kept: {error}", kept().display()));
-        return Err(t("What was measured can't be kept: %s", &[&error]));
+        let words = t("What was measured can't be kept: %s", &[&error]);
+        (talk.say)(Event::new(Kind::Warn, &words));
     }
     (talk.say)(Event::new(Kind::Ok, &t("Measured", &[])));
     Ok(())
