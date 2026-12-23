@@ -78,11 +78,21 @@ fn named(folder: &Path, name: &str) -> String {
     label.replace(['-', '_'], " ")
 }
 
-fn sets(has: fn(&Path) -> bool) -> Vec<(String, String)> {
+fn folders() -> Vec<PathBuf> {
     let mut folders: Vec<PathBuf> = data::folders("icons");
     folders.insert(1, paths::home().join(".icons"));
+    folders
+}
+
+pub fn told(name: &str) -> String {
+    let mut own = folders().into_iter().map(|folder| folder.join(name));
+    let own = own.find(|own| plain(name) && own.is_dir());
+    own.map_or_else(|| name.to_string(), |own| named(&own, name))
+}
+
+fn sets(has: fn(&Path) -> bool) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = Vec::new();
-    for folder in folders {
+    for folder in folders() {
         for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let Ok(name) = entry.file_name().into_string() else {
                 continue;

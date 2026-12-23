@@ -2,7 +2,7 @@ use solanum_common::words::t;
 
 use crate::check::one_line;
 use crate::row::{Choice, Keep, Kind, Row};
-use crate::{clock, root};
+use crate::{clock, own, root};
 
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
@@ -151,8 +151,9 @@ impl Row {
             Kind::Toggle if value == YES => t("ON", &[]),
             Kind::Toggle => t("OFF", &[]),
             Kind::Choice => label
-                .map_or(value, |choice| choice.label.as_str())
-                .to_string(),
+                .map(|choice| choice.label.clone())
+                .or_else(|| own::told(&self.name, value).filter(|_| self.own))
+                .unwrap_or_else(|| value.to_string()),
             Kind::Slider if !self.unit.is_empty() => format!("{value} {}", self.unit),
             _ => value.to_string(),
         }

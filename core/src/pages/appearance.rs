@@ -100,6 +100,13 @@ fn set_font(key: &str, family: &str) -> Result<(), String> {
     outside::set_words(INTERFACE, key, &format!("{family} {size}"))
 }
 
+pub fn told(family: &str) -> String {
+    match family {
+        USUAL => t("The usual one", &[]),
+        family => family.to_string(),
+    }
+}
+
 fn families(key: &str, which: &str) -> Vec<(String, String)> {
     let listed = outside::run("fc-list", &["--format", "%{family[0]}\n", which]);
     let listed = listed.map(|output| output.text()).unwrap_or_default();
@@ -110,7 +117,7 @@ fn families(key: &str, which: &str) -> Vec<(String, String)> {
     let named = names.map(|name| (name.to_string(), name.to_string()));
     let own = outside::usual(INTERFACE, key).unwrap_or_default();
     let label = match split(&own).0 {
-        "" => t("The usual one", &[]),
+        "" => told(USUAL),
         own => t("%s, as usual", &[&own]),
     };
     let usual = (USUAL.to_string(), label);

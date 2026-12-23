@@ -6,6 +6,7 @@ use crate::pages::{
     network, notifications, people, phone, power, printers, privacy, proxy, sharing, sound,
     startup, storage, swap, time, vpn, wallpaper,
 };
+use crate::{region, themes};
 
 pub type Options = fn() -> Vec<(String, String)>;
 pub type Steps = fn(&str, &Talk) -> Result<(), String>;
@@ -85,6 +86,23 @@ const LISTS: [&[Live]; 30] = [
     developer::LISTS,
     about::LISTS,
 ];
+
+pub fn told(name: &str, value: &str) -> Option<String> {
+    Some(match name {
+        "appearance.theme" | "appearance.light" | "appearance.dark" => themes::named(value),
+        "appearance.font" | "appearance.document-font" | "appearance.code-font" => {
+            appearance::told(value)
+        }
+        "appearance.icons" | "appearance.cursor" => icons::told(value),
+        "language.language" => crate::language::label(value),
+        "language.formats" => region::told(value),
+        "lock.effect" => lock::told(value),
+        _ => {
+            let mut choices = row(name)?.choices?().into_iter();
+            choices.find(|(known, _)| known == value)?.1
+        }
+    })
+}
 
 pub fn row(name: &str) -> Option<&'static Own> {
     ROWS.into_iter().flatten().find(|own| own.name == name)

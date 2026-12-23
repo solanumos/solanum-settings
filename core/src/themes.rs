@@ -1,4 +1,4 @@
-use crate::{json, outside};
+use crate::{json, outside, words};
 
 pub const PROGRAM: &str = "solanum-theme";
 const PATIENCE: u64 = 120;
@@ -14,9 +14,9 @@ pub fn all() -> Vec<(String, String)> {
     names.map(|name| (slug(name), name.to_string())).collect()
 }
 
-pub fn pretty(theme: &str) -> String {
-    let found = all().into_iter().find(|(name, _)| name == theme);
-    found.map_or_else(|| theme.to_string(), |(_, pretty)| pretty)
+pub fn named(theme: &str) -> String {
+    let words: Vec<String> = theme.split('-').map(words::sentence).collect();
+    words.join(" ")
 }
 
 pub fn current() -> Result<String, String> {

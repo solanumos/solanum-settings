@@ -96,16 +96,16 @@ fn people() -> Vec<(String, String)> {
     found
 }
 
+pub fn told(effect: &str) -> String {
+    match effect {
+        RANDOM => t("A different one each time", &[]),
+        effect => sentence(effect),
+    }
+}
+
 fn effects() -> Vec<(String, String)> {
     let listed = outside::run(SAVER, &["list"]).map(|output| output.text());
     let listed = listed.unwrap_or_default();
     let names = listed.lines().filter_map(|line| line.split('\t').next());
-    let pair = |name: &str| {
-        let label = match name {
-            RANDOM => t("A different one each time", &[]),
-            name => sentence(name),
-        };
-        (name.to_string(), label)
-    };
-    names.map(pair).collect()
+    names.map(|name| (name.to_string(), told(name))).collect()
 }

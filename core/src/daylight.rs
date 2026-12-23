@@ -77,7 +77,7 @@ fn switch(now: &str, theme: &str) -> Result<(), String> {
 
 fn say(theme: &str, why: &str) {
     log::warn(format_args!("the theme didn't change to {theme}: {why}"));
-    let title = t("The theme couldn't change to %s", &[&themes::pretty(theme)]);
+    let title = t("The theme couldn't change to %s", &[&themes::named(theme)]);
     let body = t("%s. It's tried again in an hour.", &[&why]);
     let told = outside::run("notify-send", &["--app-name=Settings", &title, &body]);
     if let Err(why) = told {

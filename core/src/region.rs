@@ -53,8 +53,15 @@ pub fn dates() -> Result<String, String> {
     Ok(kept(DATES))
 }
 
+pub fn told(name: &str) -> String {
+    match name {
+        SAME => t("As the language has them", &[]),
+        name => language::label(name),
+    }
+}
+
 pub fn formats_choices() -> Vec<(String, String)> {
-    let same = (SAME.to_string(), t("As the language has them", &[]));
+    let same = (SAME.to_string(), told(SAME));
     std::iter::once(same).chain(language::choices()).collect()
 }
 

@@ -74,7 +74,7 @@ pub fn spoken(short: &str) -> Option<String> {
     file.map(|(language, _)| language)
 }
 
-fn label(name: &str) -> String {
+pub fn label(name: &str) -> String {
     let (before, modifier) = name.split_once('@').unwrap_or((name, ""));
     let base = before.split('.').next().unwrap_or(before);
     let file = match modifier {
