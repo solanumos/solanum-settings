@@ -176,6 +176,11 @@ pub fn follow(mut events: Events, talk: &Talk) -> Result<(), String> {
     match failed {
         Some(why) => Err(why),
         None if last == Some(Kind::Skip) => Ok(()),
+        None if stopping && (ending.left || ending.signal.is_some()) => {
+            let words = "It didn't stop in time, so what it began may still finish";
+            (talk.say)(Event::new(Kind::Warn, &t(words, &[])));
+            Ok(())
+        }
         None if stopping => {
             (talk.say)(Event::new(Kind::Skip, &t("Stopped", &[])));
             Ok(())
