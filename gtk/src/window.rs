@@ -147,11 +147,10 @@ impl Window {
         }
         let window = Rc::downgrade(self);
         glib::idle_add_local_once(move || settle(&window));
-        self.count();
+        self.settle_late();
     }
 
-    fn count(self: &Rc<Self>) {
-        self.start.count();
+    fn settle_late(self: &Rc<Self>) {
         let window = Rc::downgrade(self);
         glib::timeout_add_local_once(PATIENCE, move || settle(&window));
     }
@@ -331,7 +330,8 @@ impl Window {
                 return glib::ControlFlow::Continue;
             }
             if let Some(window) = window.upgrade() {
-                window.count();
+                window.start.drawn();
+                window.settle_late();
             }
             glib::ControlFlow::Break
         });

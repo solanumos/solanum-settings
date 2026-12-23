@@ -13,6 +13,7 @@ pub const PATIENCE: Duration = Duration::from_secs(2);
 pub struct Start {
     stand: gtk::DrawingArea,
     until: Cell<Option<Instant>>,
+    drawn: Cell<bool>,
     sent: RefCell<Option<String>>,
 }
 
@@ -33,6 +34,7 @@ impl Start {
         Start {
             stand,
             until: Cell::new(None),
+            drawn: Cell::new(false),
             sent: RefCell::default(),
         }
     }
@@ -42,13 +44,15 @@ impl Start {
         self.sent.replace(sent.map(str::to_string));
     }
 
-    pub fn count(&self) {
+    pub fn drawn(&self) {
+        self.drawn.set(true);
         if self.pending() {
             self.until.set(Some(Instant::now() + PATIENCE));
         }
     }
 
     pub fn hurry(&self) {
+        self.drawn.set(true);
         self.until.set(Some(Instant::now()));
         self.sent.take();
     }
@@ -65,7 +69,7 @@ impl Start {
 
     pub fn late(&self) -> bool {
         let until = self.until.get();
-        until.is_none_or(|until| Instant::now() >= until)
+        until.is_none_or(|until| self.drawn.get() && Instant::now() >= until)
     }
 
     pub fn sent(&self) -> Option<String> {
