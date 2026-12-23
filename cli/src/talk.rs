@@ -2,7 +2,7 @@ use std::io::{self, BufRead, IsTerminal};
 
 use settings_core::job::{self, Talk};
 use settings_core::question::{Asks, Question};
-use solanum_common::events::{Event, Kind};
+use solanum_common::events::{Event, Kind, clean};
 use solanum_common::words::t;
 
 use crate::code;
@@ -12,9 +12,9 @@ fn say(event: Event) {
         return;
     }
     match event.kind {
-        Kind::Warn => eprintln!("{}", event.text),
+        Kind::Warn => eprintln!("{}", clean(&event.text)),
         Kind::Progress | Kind::Log => {}
-        _ => println!("{}", event.text),
+        _ => println!("{}", clean(&event.text)),
     }
 }
 
