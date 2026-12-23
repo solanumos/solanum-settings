@@ -9,8 +9,9 @@ use solanum_common::tui::tag;
 
 pub const GUTTER: usize = 2;
 const CODE: &str = "\u{2060}";
-const PLAIN: [(&str, &str); 10] = [
+const PLAIN: [(&str, &str); 11] = [
     ("▓", "■"),
+    ("▌", "█"),
     ("…", "."),
     ("‹", "<"),
     ("›", ">"),
