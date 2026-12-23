@@ -5,6 +5,8 @@ section = "Disk"
 label = "What uses the disk"
 help = "The system, your apps and your files, measured when you ask"
 keywords = ["disk", "space", "full", "free space", "size", "usage", "folders", "storage"]
+look = "answer"
+plain = true
 own = true
 
 [[list.action]]

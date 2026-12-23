@@ -150,6 +150,7 @@ pub struct Item {
     pub detail: String,
     pub value: String,
     pub now: bool,
+    pub answer: bool,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
     pub share: Option<u16>,

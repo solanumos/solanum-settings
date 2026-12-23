@@ -1,5 +1,5 @@
 use settings_core::job::Key;
-use settings_core::list::{Action, Control, Item, List};
+use settings_core::list::{Action, Control, Item, List, WHOLE};
 use settings_core::row::Kind;
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
@@ -134,6 +134,10 @@ pub fn widget(list: &List, item: &Item, key: &Key, press: &Press) -> look::Row {
     row
 }
 
+pub fn shared(part: u16) -> f64 {
+    f64::from(part) / f64::from(WHOLE)
+}
+
 fn tag(row: &look::Row, words: &str) {
     let long = words.chars().count() > SHORT;
     labels(row, &|label| {
@@ -219,7 +223,7 @@ impl Entry {
             graph.draw(&item.graph);
         }
         if let (Some(share), Some(part)) = (&self.share, item.share) {
-            share.draw(part);
+            share.draw(shared(part));
         }
         if let (Some(print), Some(picture)) = (&self.print, &item.picture) {
             print.show(picture);

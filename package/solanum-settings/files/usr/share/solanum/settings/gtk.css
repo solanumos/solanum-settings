@@ -13,10 +13,49 @@ window.identify label.title {
 picture.print {
   outline: 1px solid var(--line);
   outline-offset: -1px;
+}
+
 image.arrow {
   -gtk-icon-size: 16px;
   margin-right: -4px;
   color: var(--soft);
+}
+
+progressbar > trough {
+  background-color: var(--line);
+  box-shadow: none;
+}
+
+list.rows > row:focus-within progressbar > trough,
+list.rows > row.critical progressbar > trough {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+list.rows > row.answer {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+list.rows > row.answer label.heading {
+  margin-bottom: 4px;
+}
+
+list.rows > row.answer label.help {
+  margin-top: -1px;
+}
+
+list.rows > row.answer progressbar {
+  margin-top: -8px;
+  margin-bottom: 14px;
+}
+
+list.rows > row.answer box.control {
+  margin-top: 10px;
+}
+
+list.rows > row.answer.named box.control {
+  margin-top: 30px;
 }
 
 list.rows > row.facts > box,

@@ -8,6 +8,7 @@ use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
+use crate::answer::Answer;
 use crate::entry::{Entry, How, Press, last, widget};
 use crate::facts::Facts;
 use crate::find::focus;
@@ -20,6 +21,7 @@ pub struct Listed {
     pub list: List,
     pub tiles: Option<Tiles>,
     facts: Option<Facts>,
+    answer: Option<Answer>,
     page: look::Page,
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
@@ -128,17 +130,26 @@ impl Place<'_> {
 }
 
 impl Listed {
-    pub fn new(list: &List, page: &look::Page, press: Press) -> Listed {
+    pub fn new(list: &List, page: &look::Page, over: &str, press: Press) -> Listed {
         let mut item = Item::new("", &t(&list.label, &[]));
         item.actions = list.beside();
         let key = Key::Item(list.name.clone(), String::new());
         let head = widget(list, &item, &key, &press);
+        let answer = (list.look == Look::Answer).then(|| Answer::on(&head, &t(over, &[])));
+        if let Some(answer) = &answer {
+            answer.wait(&if list.own {
+                String::new()
+            } else {
+                t("Checking", &[])
+            });
+        }
         match list.look {
             Look::Row => page.add(&head),
             Look::Facts => head.set_visible(false),
+            Look::Answer => page.heading(look::Heading::from(&head).large()),
             _ => page.heading(&head),
         }
-        page.lines(list.look == Look::Rows && !list.plain);
+        page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
         tiles
@@ -149,6 +160,7 @@ impl Listed {
             list: list.clone(),
             tiles,
             facts,
+            answer,
             page: page.clone(),
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
             entries: RefCell::default(),
@@ -232,6 +244,16 @@ impl Listed {
             let words = self.list.keywords.iter().filter(|_| nothing);
             let words: Vec<&str> = words.map(String::as_str).collect();
             self.head.widget.clone().keywords(&words);
+        }
+        let (first, items) = match (&self.answer, items) {
+            (Some(answer), [first, rest @ ..]) if first.answer => (Some((answer, first)), rest),
+            _ => (None, items),
+        };
+        if let Some((answer, first)) = first {
+            self.head.describe(&first.detail);
+            answer.tell(first);
+        } else if let Some(answer) = &self.answer {
+            answer.wait(&t(&self.list.label, &[]));
         }
         if let Some(tiles) = &self.tiles {
             let made = tiles.show(items, busy).into_iter();

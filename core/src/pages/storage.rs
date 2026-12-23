@@ -89,12 +89,11 @@ fn disk(disk: &Disk, alone: bool) -> Item {
     item
 }
 
-fn part(part: &Part, used: u64) -> Option<Item> {
+fn part(part: &Part) -> Option<Item> {
     let (id, label, help) = PARTS.iter().find(|(id, ..)| *id == part.id)?;
     let item = Item::new(id, &t(label, &[]))
         .detail(&t(help, &[]))
-        .value(&sized(part.size))
-        .share(part.size, used);
+        .value(&sized(part.size));
     Some(match part.places.is_empty() {
         true => item,
         false => item.does(Action::inside(&t("Show", &[]))),
@@ -117,8 +116,7 @@ fn other(report: &Report, used: u64) -> Option<Item> {
     Some(
         Item::new("other", &t("Everything else", &[]))
             .detail(&t(help, &[]))
-            .value(&sized(left))
-            .share(left, used),
+            .value(&sized(left)),
     )
 }
 
@@ -126,7 +124,7 @@ fn measured(report: &Report, btrfs: bool) -> Item {
     let words = match (report.whole, btrfs) {
         (false, _) => "Not all of it could be measured, so some sizes are less than they are",
         (true, true) => {
-            "Sizes are before btrfs compresses them, so together they can come to more than the disk uses"
+            "Sizes before compression, so together they can come to more than what's used"
         }
         (true, false) => "Sizes change as you work; measure again for new ones",
     };
@@ -139,13 +137,17 @@ fn used() -> Vec<Item> {
     let alone = disks.len() == 1;
     let used: u64 = disks.iter().map(|disk| disk.room.used).sum();
     let mut items: Vec<Item> = disks.iter().map(|each| disk(each, alone)).collect();
+    if let Some(first) = items.first_mut() {
+        first.answer = true;
+        if !alone {
+            first.detail = format!("{}: {}", first.label, first.detail);
+        }
+    }
     let Some(report) = usage::last() else {
         return items;
     };
     let btrfs = usage::on_btrfs(&disks::mounts());
-    let counted: u64 = report.parts.iter().map(|part| part.size).sum();
-    let whole = used.max(counted);
-    items.extend(report.parts.iter().filter_map(|each| part(each, whole)));
+    items.extend(report.parts.iter().filter_map(part));
     items.extend(points());
     if report.whole && !btrfs {
         items.extend(other(&report, used));
@@ -160,16 +162,14 @@ fn found(id: &str) -> Result<Part, String> {
     part.ok_or_else(|| t("%s hasn't been measured yet", &[&id]))
 }
 
-fn place(place: &Place, whole: u64) -> Item {
+fn place(place: &Place) -> Item {
     let label = match place.named {
         true => place.label.clone(),
         false => t(&place.label, &[]),
     };
     let path = place.path.as_ref().map(|path| path.display().to_string());
     let id = path.as_deref().filter(|_| place.named).unwrap_or(&label);
-    let item = Item::new(id, &label)
-        .value(&sized(place.size))
-        .share(place.size, whole);
+    let item = Item::new(id, &label).value(&sized(place.size));
     match path {
         Some(path) => item.does(Action::new(&format!("{OPEN}{path}"), &t("Open", &[]))),
         None => item,
@@ -179,7 +179,7 @@ fn place(place: &Place, whole: u64) -> Item {
 fn within(id: &str) -> Result<Vec<Item>, String> {
     let part = found(id)?;
     let places = part.places.iter();
-    Ok(places.map(|each| place(each, part.size)).collect())
+    Ok(places.map(place).collect())
 }
 
 fn open(path: &str) -> Result<(), String> {

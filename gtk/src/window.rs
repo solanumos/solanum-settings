@@ -217,7 +217,7 @@ impl Window {
                         let shown = self.row(row, group.shared);
                         sheet.add(&shown.line.widget);
                     }
-                    Part::List(list) => self.list(list, sheet),
+                    Part::List(list) => self.list(list, sheet, group.text),
                 }
             }
         }
@@ -241,10 +241,10 @@ impl Window {
         shown
     }
 
-    fn list(self: &Rc<Self>, list: &List, sheet: &look::Page) {
+    fn list(self: &Rc<Self>, list: &List, sheet: &look::Page, over: &str) {
         let window = Rc::downgrade(self);
         let press = move |key: &Key, how: How| pressed(&window, key, how);
-        let listed = Listed::new(list, sheet, Rc::new(press));
+        let listed = Listed::new(list, sheet, over, Rc::new(press));
         self.item_hints(&listed.head().widget, &list.beside());
         let name = list.name.clone();
         self.lists.borrow_mut().insert(name, Rc::new(listed));
@@ -440,6 +440,13 @@ impl Window {
     fn label(&self, key: &Key) -> String {
         if let Some(tile) = self.tile(key) {
             return tile.item.label.clone();
+        }
+        let list = match key {
+            Key::Item(name, id) if id.is_empty() => self.model.list(name),
+            _ => None,
+        };
+        if let Some(list) = list {
+            return t(&list.label, &[]);
         }
         let line = self.line(key);
         line.map_or(String::new(), |(line, _)| line.widget.label())
@@ -663,7 +670,7 @@ impl Window {
         };
         self.closed(key);
         let (window, own) = (Rc::downgrade(self), key.clone());
-        let run = Rc::new(Run::new(&line.widget.label(), move || {
+        let run = Rc::new(Run::new(&self.label(key), move || {
             if let Some(window) = window.upgrade().filter(|window| !window.closed(&own)) {
                 window.halt(&own);
             }
