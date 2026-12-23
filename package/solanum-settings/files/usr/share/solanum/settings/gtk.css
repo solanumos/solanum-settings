@@ -122,11 +122,11 @@ overlay.last:hover .dashes {
   background-color: var(--dim);
 }
 
-overlay.last label.word {
+overlay.last box:not(.mark) > label.word {
   padding: 8px;
 }
 
-overlay.last:focus-within label.word {
+overlay.last:focus-within box:not(.mark) > label.word {
   background-color: var(--accent);
   color: var(--bg);
 }

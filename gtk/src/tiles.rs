@@ -134,13 +134,13 @@ impl Tile {
             gtk::accessible::Property::Description(&said.collect::<Vec<_>>().join(". ")),
         ]);
         if item.id.is_empty() {
-            let word = caption(&item.label, "word");
-            word.set_halign(gtk::Align::Center);
-            word.set_valign(gtk::Align::Center);
+            self.line.set_halign(gtk::Align::Center);
+            self.line.set_valign(gtk::Align::Center);
+            self.line.append(&caption(&item.label, "word"));
             let dashes = dashes();
             dashes.set_content_height(self.high);
             let face = gtk::Overlay::builder().child(&dashes).build();
-            face.add_overlay(&word);
+            face.add_overlay(&self.line);
             self.button.set_child(Some(&face));
             self.root.set_valign(gtk::Align::Start);
             self.root.add_css_class("last");
