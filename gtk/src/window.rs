@@ -48,6 +48,8 @@ pub struct Window {
     whys: RefCell<HashMap<String, String>>,
     aim: Aim,
     before: glib::WeakRef<gtk::Widget>,
+    arriving: Cell<bool>,
+    sent: RefCell<Option<String>>,
     leaving: Cell<bool>,
 }
 
@@ -97,6 +99,8 @@ impl Window {
             whys: RefCell::default(),
             aim: Aim::default(),
             before: glib::WeakRef::new(),
+            arriving: Cell::new(true),
+            sent: RefCell::default(),
             leaving: Cell::new(false),
         });
         window.fill();
@@ -282,6 +286,7 @@ impl Window {
         self.frame.on_page(move |page| {
             if let Some(window) = window.upgrade() {
                 window.aim.forget();
+                window.arriving.set(true);
                 window.calm(page);
                 window.model.opened(page);
             }
@@ -298,6 +303,15 @@ impl Window {
             glib::Propagation::from(window.is_some_and(|window| window.key(key, state)))
         });
         self.window.add_controller(keys);
+        let click = gtk::GestureClick::new();
+        click.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let window = Rc::downgrade(self);
+        click.connect_pressed(move |_, _, _, _| {
+            if let Some(window) = window.upgrade() {
+                window.arriving.set(false);
+            }
+        });
+        self.window.add_controller(click);
         let window = Rc::downgrade(self);
         self.window.connect_focus_widget_notify(move |_| {
             if let Some(window) = window.upgrade() {
@@ -342,6 +356,12 @@ impl Window {
     fn focused(&self) {
         let focus = self.focus();
         let row = focus.as_ref().filter(|focus| focus.is::<look::Row>());
+        let inside = |widget: gtk::Widget| widget.ancestor(look::Row::static_type()).is_some();
+        if row.is_some() && !self.before.upgrade().is_some_and(inside) {
+            self.settle_in();
+        }
+        let focus = self.focus();
+        let row = focus.as_ref().filter(|focus| focus.is::<look::Row>());
         let listed = row.and_then(|row| self.shelf(row));
         if let Some((listed, row)) = listed.zip(row) {
             let before = self.before.upgrade();
@@ -359,6 +379,11 @@ impl Window {
     }
 
     fn key(&self, key: gdk::Key, state: gdk::ModifierType) -> bool {
+        let inside = |focus: gtk::Widget| focus.ancestor(look::Row::static_type()).is_some();
+        if self.focus().is_some_and(inside) {
+            self.arriving.set(false);
+            self.sent.take();
+        }
         if key == gdk::Key::question {
             return sheet::asked(&self.window);
         }
@@ -476,6 +501,9 @@ impl Window {
                 for (widget, item) in made {
                     self.entry_hints(&widget, &item);
                 }
+                if let Some(listed) = listed {
+                    self.arrived(&listed);
+                }
             }
             Told::Inside(name, id, items) => {
                 let listed = self.lists.borrow().get(&name).cloned();
@@ -495,6 +523,34 @@ impl Window {
             Told::Shown(code) => code::open(&self.window, code),
             Told::Done(key, done) => self.done(&key, &done),
         }
+    }
+
+    fn arrived(&self, listed: &Listed) {
+        let sent = self.sent.borrow().as_ref() == Some(&listed.list.name);
+        if sent && listed.land() {
+            self.sent.take();
+        } else if self.frame.current() == listed.list.page {
+            self.settle_in();
+        }
+    }
+
+    fn settle_in(&self) {
+        let inside = |focus: gtk::Widget| focus.ancestor(look::Row::static_type()).is_some();
+        if !self.arriving.get() || !self.focus().is_none_or(inside) {
+            return;
+        }
+        let first = |part: &Part| match part {
+            Part::Row(row) => {
+                let shown = self.rows.borrow().get(&row.name).cloned();
+                shown.is_some_and(|shown| shown.line.arrive())
+            }
+            Part::List(list) => {
+                let listed = self.lists.borrow().get(&list.name).cloned();
+                listed.is_some_and(|listed| listed.arrive())
+            }
+        };
+        let page = self.frame.current();
+        self.model.settings().parts(&page).iter().any(first);
     }
 
     fn read(&self, name: &str, value: &Result<String, String>) {
@@ -865,12 +921,20 @@ impl Window {
         };
         self.frame.show(page);
         self.model.look(page);
+        self.arriving.set(false);
         if let Key::Row(name) = &key {
             self.aim.want(name);
         }
         let line = self.line(&key).map(|(line, _)| line);
-        if let Some(line) = line.filter(|line| line.widget.get_visible()) {
+        let line = line.filter(|line| line.widget.get_visible());
+        if let Some(line) = &line {
             self.aim.at(&self.frame, &line.widget);
+        }
+        let stops = line.is_some_and(|line| line.widget.is_focusable());
+        if let (Key::Item(name, _), false) = (&key, stops) {
+            self.sent.replace(Some(name.clone()));
+            let listed = self.lists.borrow().get(name).cloned();
+            listed.iter().for_each(|listed| self.arrived(listed));
         }
     }
 }

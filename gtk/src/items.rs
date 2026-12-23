@@ -252,6 +252,32 @@ impl Listed {
         }
     }
 
+    pub fn land(&self) -> bool {
+        if let Some(facts) = &self.facts {
+            return facts.line.widget.grab_focus();
+        }
+        if let Some(tiles) = &self.tiles {
+            return tiles.enter(1);
+        }
+        let entries = self.entries.borrow();
+        let first = entries.first();
+        first.is_some_and(|entry| entry.line.widget.grab_focus())
+    }
+
+    pub fn arrive(&self) -> bool {
+        if let Some(tiles) = self.tiles.as_ref().filter(|tiles| !tiles.bare()) {
+            return tiles.focused() || tiles.enter(1);
+        }
+        let entries = self.entries.borrow();
+        let answers = self.answers();
+        let mut wanted = entries
+            .iter()
+            .filter(|entry| !answers || entry.item.mark.is_some());
+        let acting = wanted.find(|entry| entry.line.widget.is_activatable());
+        let row = acting.map_or(&self.head.widget, |entry| &entry.line.widget);
+        row.is_mapped() && row.is_focusable() && (row.is_focus() || row.grab_focus())
+    }
+
     fn most<'a>(&self, items: &'a [Item]) -> &'a [Item] {
         match self.list.most {
             0 => items,

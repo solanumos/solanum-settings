@@ -57,6 +57,12 @@ impl Line {
         self.widget.is_focus() || self.widget.focus_child().is_some()
     }
 
+    pub fn arrive(&self) -> bool {
+        let row = &self.widget;
+        let acts = row.is_mapped() && row.is_activatable() && row.is_sensitive();
+        acts && (self.focused() || row.grab_focus())
+    }
+
     pub fn describe(&self, help: &str) {
         self.keep(&self.help, help);
     }

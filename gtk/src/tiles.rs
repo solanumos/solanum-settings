@@ -297,6 +297,14 @@ impl Tiles {
         tile.button.grab_focus();
     }
 
+    pub fn bare(&self) -> bool {
+        self.shown().is_empty()
+    }
+
+    pub fn focused(&self) -> bool {
+        self.shown().iter().any(|tile| tile.focused())
+    }
+
     pub fn hold(&self) {
         let at = self.shown().iter().position(|tile| tile.focused());
         self.last.set(at.unwrap_or(self.last.get()));
