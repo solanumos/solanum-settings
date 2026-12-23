@@ -187,7 +187,7 @@ fn show(kind: &str) -> Result<(), String> {
         VIDEO => Ok(()),
         _ => match printed("--list")?.first() {
             Some(first) => run(&[first]),
-            None => Err(t("The theme has no pictures; add some of yours below", &[])),
+            None => Err(t("The theme has no pictures. Add one of yours first", &[])),
         },
     }
 }

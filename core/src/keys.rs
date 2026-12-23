@@ -27,7 +27,10 @@ pub const SHEET: [Hint; 10] = [
     ("/", "Search every setting; typing does too"),
     ("Esc", "Go back: stop editing, clear the search, close"),
     ("Shift Arrows", "Move a widget in a list you put in order"),
-    ("Delete", "Take a widget off that list"),
+    (
+        "Delete",
+        "Take a widget off that list, or a picture to the Trash",
+    ),
     ("?", "Show this sheet"),
 ];
 
