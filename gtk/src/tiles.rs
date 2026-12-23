@@ -273,6 +273,7 @@ impl Tiles {
         let words: Vec<&str> = words.into_iter().chain(names).collect();
         self.line.widget.clone().keywords(&words);
         self.line.widget.set_visible(!now.is_empty());
+        self.line.widget.changed();
         if let Some(was) = was {
             let same = now
                 .iter()
