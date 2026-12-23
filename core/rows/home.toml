@@ -1,4 +1,14 @@
 [[list]]
+name = "home.computer"
+page = "home"
+section = "This computer"
+label = "This computer"
+help = "What it is and what's in it"
+keywords = ["version", "processor", "memory", "disk", "specs", "hardware"]
+look = "facts"
+own = true
+
+[[list]]
 name = "home.tips"
 page = "home"
 section = "Worth a look"
@@ -16,13 +26,4 @@ label = "Most opened"
 help = "The pages you open most, counted on this computer and nowhere else"
 keywords = ["recent", "most used"]
 hide = true
-own = true
-
-[[list]]
-name = "home.computer"
-page = "home"
-section = "This computer"
-label = "This computer"
-help = "What it is and what's in it"
-keywords = ["version", "model", "processor", "memory", "disk", "specs", "hardware"]
 own = true

@@ -1,13 +1,16 @@
 mod aim;
 mod ask;
+mod burst;
 mod chord;
 mod code;
 mod dialog;
 mod entry;
+mod facts;
 mod find;
 mod front;
 mod graph;
 mod identify;
+mod ink;
 mod items;
 mod line;
 mod long;

@@ -6,7 +6,8 @@ use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
 
-const UNIT: i32 = 4;
+use crate::ink::{UNIT, dip, square};
+
 const ROWS: i32 = 25;
 
 type Bars = Vec<Option<Bar>>;
@@ -22,20 +23,13 @@ fn lit(bar: Bar, x: i32, up: i32) -> bool {
 }
 
 fn paint(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, bars: &Bars) {
-    let colour = area.color();
-    cr.set_source_rgba(
-        colour.red().into(),
-        colour.green().into(),
-        colour.blue().into(),
-        colour.alpha().into(),
-    );
+    dip(area, cr);
     for (x, bar) in (0..).zip(bars) {
         let Some(bar) = *bar else {
             continue;
         };
         for up in (0..ROWS).filter(|up| lit(bar, x, *up)) {
-            let (left, top) = (x * UNIT, (ROWS - 1 - up) * UNIT);
-            cr.rectangle(left.into(), top.into(), UNIT.into(), UNIT.into());
+            square(cr, x, ROWS - 1 - up);
         }
     }
     cr.fill().ok();

@@ -19,6 +19,7 @@ const USUAL: [&str; SHOWN] = ["network", "sound", "display", "updates", "restore
 const PATIENCE: Duration = Duration::from_secs(5);
 const MOST: u64 = 1 << 20;
 const ROOT: &CStr = c"/";
+const DEBIAN: &str = "/etc/debian_version";
 const GIB: u64 = 1 << 20;
 const UNKNOWN: [&str; 12] = [
     "",
@@ -72,7 +73,7 @@ pub(super) fn field(text: &str, key: &str, mark: char) -> String {
     found.unwrap_or_default()
 }
 
-fn model() -> String {
+pub(super) fn model() -> String {
     let given = |name: &str| {
         let text = read(&format!("/sys/class/dmi/id/{name}"));
         Some(text).filter(|text| !UNKNOWN.contains(&text.to_lowercase().as_str()))
@@ -128,11 +129,18 @@ pub(crate) fn system() -> String {
     field(&read("/etc/os-release"), "PRETTY_NAME", '=')
 }
 
+fn whole() -> String {
+    let (name, debian) = (system(), read(DEBIAN));
+    match debian.is_empty() || name.is_empty() || name.starts_with("Debian") {
+        true => name,
+        false => t("%s, on Debian %s", &[&name, &debian]),
+    }
+}
+
 fn facts() -> Vec<Item> {
     let facts = [
-        ("system", "System", system()),
+        ("system", "System", whole()),
         ("name", "Name", read("/proc/sys/kernel/hostname")),
-        ("model", "Model", model()),
         ("processor", "Processor", processor()),
         ("memory", "Memory", memory()),
         ("disk", "Disk", disk()),

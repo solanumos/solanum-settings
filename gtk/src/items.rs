@@ -2,13 +2,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use settings_core::job::Key;
-use settings_core::list::{Item, List};
+use settings_core::list::{Item, List, Look};
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
 
 use crate::entry::{Entry, How, Press, last, widget};
+use crate::facts::Facts;
 use crate::find::focus;
 use crate::line::Line;
 
@@ -16,6 +17,7 @@ pub type Made = Vec<(Rc<Line>, Item)>;
 
 pub struct Listed {
     pub list: List,
+    facts: Option<Facts>,
     page: look::Page,
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
@@ -135,8 +137,11 @@ impl Listed {
         let head = widget(list, &item, &key, &press);
         head.set_visible(!titled(list));
         page.add(&head);
+        let facts = (list.look == Look::Facts).then(|| Facts::new(list));
+        facts.iter().for_each(|facts| page.add(&facts.line.widget));
         Listed {
             list: list.clone(),
+            facts,
             page: page.clone(),
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
             entries: RefCell::default(),
@@ -194,6 +199,10 @@ impl Listed {
         let bare = titled(&self.list) && !items.is_empty();
         let hidden = nothing && self.list.hide;
         self.head.widget.set_visible(!bare && !hidden);
+        if let Some(facts) = &self.facts {
+            facts.show(items);
+            return Vec::new();
+        }
         let help = match nothing && !self.list.empty.is_empty() {
             true => &self.list.empty,
             false => &self.list.help,

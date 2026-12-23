@@ -12,6 +12,23 @@ window.identify label.title {
 
 picture.preview {
   border: 1px solid var(--soft);
+list.rows > row.facts > box {
+  padding: 0;
+}
+
+list.rows > row.facts > box > * {
+  margin: 0;
+}
+
+list.rows > row.facts {
+  padding: 0 16px;
+  box-shadow: none;
+}
+
+list.rows > row.facts:focus-within {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
 }
 
 box.sections > label.help {

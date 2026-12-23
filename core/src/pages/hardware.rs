@@ -205,6 +205,7 @@ fn details() -> Vec<Item> {
         words.join(", ")
     };
     let facts = [
+        ("model", "Model", home::model()),
         ("processor", "Processor", home::processor()),
         ("cores", "Cores", cores()),
         ("memory", "Memory", home::memory()),

@@ -23,6 +23,17 @@ pub enum Fields {
     Many(Vec<String>),
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Look {
+    #[default]
+    Rows,
+    Row,
+    Answer,
+    Facts,
+    Tiles,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shape {
@@ -77,6 +88,8 @@ pub struct List {
     pub empty: String,
     #[serde(default)]
     pub hide: bool,
+    #[serde(default)]
+    pub look: Look,
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
