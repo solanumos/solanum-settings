@@ -98,6 +98,46 @@ label = "Bauhaus"
 value = "burst"
 label = "Burst"
 
+[[row.choice]]
+value = "sky"
+label = "Sky"
+
+[[row.choice]]
+value = "sea"
+label = "Sea"
+
+[[row.choice]]
+value = "planet"
+label = "Planet"
+
+[[row.choice]]
+value = "orbits"
+label = "Orbits"
+
+[[row.choice]]
+value = "aurora"
+label = "Northern lights"
+
+[[row.choice]]
+value = "city"
+label = "City at night"
+
+[[row.choice]]
+value = "rings"
+label = "Tree rings"
+
+[[row.choice]]
+value = "layers"
+label = "Cut paper"
+
+[[row.choice]]
+value = "sand"
+label = "Raked sand"
+
+[[row.choice]]
+value = "bloom"
+label = "Large burst"
+
 [[row]]
 name = "wallpaper.draw-another"
 page = "wallpaper"
@@ -176,6 +216,46 @@ label = "Dither"
 [[row.choice]]
 value = "bauhaus"
 label = "Bauhaus"
+
+[[row.choice]]
+value = "sky"
+label = "Sky"
+
+[[row.choice]]
+value = "sea"
+label = "Sea"
+
+[[row.choice]]
+value = "planet"
+label = "Planet"
+
+[[row.choice]]
+value = "orbits"
+label = "Orbits"
+
+[[row.choice]]
+value = "aurora"
+label = "Northern lights"
+
+[[row.choice]]
+value = "city"
+label = "City at night"
+
+[[row.choice]]
+value = "rings"
+label = "Tree rings"
+
+[[row.choice]]
+value = "layers"
+label = "Cut paper"
+
+[[row.choice]]
+value = "sand"
+label = "Raked sand"
+
+[[row.choice]]
+value = "bloom"
+label = "Large burst"
 
 [[row]]
 name = "wallpaper.colour"
