@@ -1,0 +1,12 @@
+Package: solanum-wellbeing
+Architecture: any
+Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
+Depends: ${shlibs:Depends}, solanum-settings, swayidle, libnotify-bin
+Section: x11
+Priority: optional
+Homepage: https://github.com/solanumos/solanum-settings
+Description: Screen time, breaks and bedtime, for Solanum
+ Counts how long you use the screen each day and with which app, says when
+ it's time for a break, for bed, or when today's limit is reached, and never
+ stops you. Each part is off until you turn it on in Settings, and what's
+ counted stays in a folder of yours on this computer.

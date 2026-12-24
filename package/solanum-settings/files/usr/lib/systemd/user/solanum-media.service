@@ -1,0 +1,11 @@
+[Unit]
+Description=Your music, videos and pictures, for the TVs and players on networks you trust
+ConditionUser=!@system
+
+[Service]
+ExecStart=/usr/bin/rygel --port 8200 --disallow-upload --disallow-deletion
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

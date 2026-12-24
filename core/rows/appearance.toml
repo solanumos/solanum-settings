@@ -1,0 +1,285 @@
+[[row]]
+name = "appearance.theme"
+page = "appearance"
+section = "Theme"
+label = "Theme"
+help = "The colours of the desktop, the terminal and the apps that follow it"
+keywords = ["colours", "colors", "dark", "light", "palette", "style"]
+kind = "choice"
+own = true
+
+[[row]]
+name = "appearance.follow"
+page = "appearance"
+section = "Light and dark"
+label = "Change the theme with the day"
+help = "A light one by day and a dark one at night, by the sun or at set hours"
+keywords = ["automatic", "dark mode", "light mode", "sunset", "sunrise", "schedule"]
+kind = "choice"
+conf = "settings/daylight.conf"
+key = "follow"
+needs = ["/usr/bin/solanum-theme"]
+live = ["exec systemctl --user restart solanum-daylight.service"]
+
+[row.tip]
+value = "off"
+label = "Let the theme follow the day"
+help = "A light one by day and a dark one at night"
+
+[[row.choice]]
+value = "off"
+label = "Off"
+
+[[row.choice]]
+value = "sun"
+label = "With the sun"
+
+[[row.choice]]
+value = "times"
+label = "At set hours"
+
+[[row]]
+name = "appearance.light"
+page = "appearance"
+section = "Light and dark"
+label = "Light theme"
+help = "The one for the day"
+keywords = ["day", "light mode"]
+kind = "choice"
+own = true
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow!=off"]
+
+[[row]]
+name = "appearance.dark"
+page = "appearance"
+section = "Light and dark"
+label = "Dark theme"
+help = "The one for the night"
+keywords = ["night", "dark mode"]
+kind = "choice"
+own = true
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow!=off"]
+
+[[row]]
+name = "appearance.light-from"
+page = "appearance"
+section = "Light and dark"
+label = "Light from"
+help = "When the light theme starts"
+keywords = ["day", "morning", "hour"]
+kind = "time"
+conf = "settings/daylight.conf"
+key = "light-from"
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow=times"]
+
+[[row]]
+name = "appearance.dark-from"
+page = "appearance"
+section = "Light and dark"
+label = "Dark from"
+help = "When the dark theme starts"
+keywords = ["night", "evening", "hour"]
+kind = "time"
+conf = "settings/daylight.conf"
+key = "dark-from"
+live = ["exec systemctl --user restart solanum-daylight.service"]
+when = ["appearance.follow=times"]
+
+[row.same]
+row = "appearance.light-from"
+means = "Light and dark start at the same time, so it stays dark"
+
+[[row]]
+name = "appearance.text"
+page = "appearance"
+section = "Fonts"
+label = "Text size"
+help = "In apps and in SolanumOS's own windows"
+keywords = ["font size", "larger text", "zoom"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface text-scaling-factor"
+reload = ["notifications"]
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "1.0"
+label = "Normal"
+
+[[row.choice]]
+value = "1.25"
+label = "Large"
+
+[[row.choice]]
+value = "1.5"
+label = "Larger"
+
+[[row.choice]]
+value = "2.0"
+label = "Largest"
+
+[[row]]
+name = "appearance.font"
+page = "appearance"
+section = "Fonts"
+label = "Font"
+help = "In apps. The theme sets the desktop's and the terminal's"
+keywords = ["typeface", "letters", "interface font"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.document-font"
+page = "appearance"
+section = "Fonts"
+label = "Document font"
+help = "What apps show documents in"
+keywords = ["typeface", "reading"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.code-font"
+page = "appearance"
+section = "Fonts"
+label = "Code font"
+help = "For code in apps, where every letter is as wide as the next"
+keywords = ["typeface", "monospace", "fixed width"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.smoothing"
+page = "appearance"
+section = "Fonts"
+label = "Text smoothing"
+help = "How letters' edges are softened. Open apps may keep their own"
+keywords = ["antialiasing", "subpixel", "blurry", "lcd"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface font-antialiasing"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+
+[[row.choice]]
+value = "grayscale"
+label = "Greyscale"
+
+[[row.choice]]
+value = "rgba"
+label = "Subpixel, for LCD screens"
+
+[[row]]
+name = "appearance.hinting"
+page = "appearance"
+section = "Fonts"
+label = "Text hinting"
+help = "More is sharper, less keeps the shapes of the letters"
+keywords = ["sharp", "blurry", "pixels"]
+kind = "choice"
+gsettings = "org.gnome.desktop.interface font-hinting"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "none"
+label = "None"
+
+[[row.choice]]
+value = "slight"
+label = "Slight"
+
+[[row.choice]]
+value = "medium"
+label = "Medium"
+
+[[row.choice]]
+value = "full"
+label = "Full"
+
+[[row]]
+name = "appearance.icons"
+page = "appearance"
+section = "Icons and cursor"
+label = "Icons"
+help = "In apps. A theme with icons of its own brings them along"
+keywords = ["icon theme", "pictures"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.cursor"
+page = "appearance"
+section = "Icons and cursor"
+label = "Cursor"
+help = "The pointer's look. Open apps may keep the old one until reopened"
+keywords = ["pointer", "mouse", "arrow"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.cursor-size"
+page = "appearance"
+section = "Icons and cursor"
+label = "Cursor size"
+help = "Everywhere, as in Accessibility"
+keywords = ["pointer", "mouse", "larger", "big"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row.choice]]
+value = "16"
+label = "Small"
+
+[[row.choice]]
+value = "24"
+label = "Normal"
+
+[[row.choice]]
+value = "32"
+label = "Large"
+
+[[row.choice]]
+value = "48"
+label = "Larger"
+
+[[row.choice]]
+value = "64"
+label = "Largest"
+
+[[row]]
+name = "appearance.scroll-bars"
+page = "appearance"
+section = "Apps"
+label = "Hide scroll bars"
+help = "In apps they show only while you scroll"
+keywords = ["scrollbar", "overlay"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.interface overlay-scrolling"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
+name = "appearance.editors"
+page = "appearance"
+section = "Apps"
+label = "Editors follow the theme"
+help = "VS Code, VSCodium and Zed, unless you picked a theme of their own in them"
+keywords = ["vscode", "vscodium", "zed", "code"]
+kind = "toggle"
+conf = "themes/follow.conf"
+key = "editors"
+default = "yes"
+needs = ["/usr/bin/solanum-theme"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec solanum-theme follow"]

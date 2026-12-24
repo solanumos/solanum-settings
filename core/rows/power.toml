@@ -1,0 +1,332 @@
+[[row]]
+name = "power.profile"
+page = "power"
+section = "Power"
+label = "Power profile"
+help = "Longer on battery, faster, or in between"
+keywords = ["performance", "power saver", "battery", "balanced"]
+kind = "choice"
+slow = true
+get = ["powerprofilesctl", "get"]
+set = ["powerprofilesctl", "set"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "power.follow"
+page = "power"
+section = "Power"
+label = "Change it with the charger"
+help = "One profile on the charger and another on battery"
+keywords = ["automatic", "plug", "battery", "power saver"]
+kind = "toggle"
+conf = "settings/power.conf"
+key = "follow"
+needs = ["/usr/bin/powerprofilesctl", "/usr/libexec/upowerd"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row]]
+name = "power.on-charger"
+page = "power"
+section = "Power"
+label = "On the charger"
+help = "The power profile while it's plugged in"
+keywords = ["profile", "plugged in"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "charger"
+live = ["exec systemctl --user restart solanum-power.service"]
+when = ["power.follow=yes"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[row]]
+name = "power.on-battery"
+page = "power"
+section = "Power"
+label = "On battery"
+help = "The power profile while it isn't"
+keywords = ["profile", "unplugged"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "battery"
+live = ["exec systemctl --user restart solanum-power.service"]
+when = ["power.follow=yes"]
+
+[[row.choice]]
+value = "power-saver"
+label = "Power saver"
+
+[[row.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[row.choice]]
+value = "performance"
+label = "Performance"
+
+[[list]]
+name = "power.batteries"
+page = "power"
+section = "Charge"
+label = "Batteries"
+help = "A checked bar is while it was charging"
+keywords = ["charge", "health", "graph", "cycles", "level"]
+hide = true
+every = 30
+own = true
+
+[[row]]
+name = "power.graph"
+page = "power"
+section = "Charge"
+after = "power.batteries"
+label = "The graph shows"
+help = "How far back the bars go"
+keywords = ["history", "charge"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "graph"
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row.choice]]
+value = "day"
+label = "The last day"
+
+[[row.choice]]
+value = "week"
+label = "The last week"
+
+[[row]]
+name = "power.limit"
+page = "power"
+section = "Battery"
+label = "Charge limit"
+help = "Charging stops here. A battery kept below full lasts longer"
+keywords = ["threshold", "stop charging", "80%", "health"]
+kind = "slider"
+min = 50
+max = 100
+step = 5
+unit = "%"
+whose = "computer"
+root = "battery-limit"
+
+[row.tip]
+value = "100"
+label = "Stop charging at 80%"
+help = "A laptop that's mostly on the charger keeps a good battery for more years"
+
+[[row]]
+name = "power.saver-at"
+page = "power"
+section = "Battery"
+label = "Power saver below"
+help = "Until the charger is back"
+keywords = ["low", "automatic"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "saver-at"
+needs = ["/usr/bin/powerprofilesctl", "/sys/class/power_supply/BAT*"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "10"
+label = "10%"
+
+[[row.choice]]
+value = "20"
+label = "20%"
+
+[[row.choice]]
+value = "30"
+label = "30%"
+
+[[row.choice]]
+value = "40"
+label = "40%"
+
+[[row.choice]]
+value = "50"
+label = "50%"
+
+[[row]]
+name = "power.warn-at"
+page = "power"
+section = "Battery"
+label = "Warn below"
+help = "A notification, while there's still time to save your work"
+keywords = ["low battery", "notification"]
+kind = "choice"
+conf = "settings/power.conf"
+key = "warn-at"
+needs = ["/sys/class/power_supply/BAT*"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[row.tip]
+value = "0"
+label = "Get a warning before the battery runs out"
+help = "Without one, the first you know of it is a dark screen"
+
+[[row.choice]]
+value = "0"
+label = "Never"
+
+[[row.choice]]
+value = "5"
+label = "5%"
+
+[[row.choice]]
+value = "10"
+label = "10%"
+
+[[row.choice]]
+value = "15"
+label = "15%"
+
+[[row.choice]]
+value = "20"
+label = "20%"
+
+[[row.choice]]
+value = "30"
+label = "30%"
+
+[[row]]
+name = "power.sleep"
+page = "power"
+section = "Sleep"
+label = "Sleep after"
+help = "Without use, as in Lock screen and idle. 0 never sleeps"
+keywords = ["suspend", "idle", "away"]
+kind = "slider"
+min = 0
+max = 240
+step = 5
+unit = "min"
+conf = "idle/idle.conf"
+key = "sleep"
+reload = ["idle"]
+
+[[row]]
+name = "power.battery-sleep"
+page = "power"
+section = "Sleep"
+label = "Sleep on battery after"
+help = "On battery, once Lock screen and idle has shorter times for it"
+keywords = ["suspend", "idle", "away"]
+kind = "slider"
+min = 0
+max = 60
+step = 1
+unit = "min"
+conf = "idle/idle.conf"
+key = "battery-sleep"
+reload = ["idle"]
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row]]
+name = "power.lid"
+page = "power"
+section = "Lid and power key"
+label = "Shutting the lid"
+help = "With another screen connected, only the laptop's own goes dark"
+keywords = ["close", "laptop", "suspend", "clamshell"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "sleep"
+label = "Sleep"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+
+[[row.choice]]
+value = "nothing"
+label = "Do nothing"
+
+[[row]]
+name = "power.key"
+page = "power"
+section = "Lid and power key"
+label = "The power key"
+help = "What a short press does; holding it down always cuts the power"
+keywords = ["button", "shut down", "off"]
+kind = "choice"
+line = "bindsym --no-warn --no-repeat XF86PowerOff exec %s"
+file = "sway/power-key.conf"
+default = "menu"
+needs = ["/usr/lib/systemd/user/solanum-power-key.service"]
+
+[[row.choice]]
+value = "menu"
+label = "Open the system menu"
+put = "solanum-launcher system"
+
+[[row.choice]]
+value = "sleep"
+label = "Sleep"
+put = "systemctl suspend"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+put = "loginctl lock-session"
+
+[[row.choice]]
+value = "off"
+label = "Shut down"
+put = "systemctl poweroff"
+
+[[row.choice]]
+value = "nothing"
+label = "Do nothing"
+put = "true"
+
+[[row]]
+name = "power.sleep-now"
+page = "power"
+section = "Now"
+label = "Sleep now"
+help = "Everything stays open, and the computer wakes in a moment"
+keywords = ["suspend"]
+kind = "button"
+press = "Sleep"
+run = ["systemctl", "suspend"]
+
+[[row]]
+name = "power.hibernate"
+page = "power"
+section = "Now"
+label = "Hibernate now"
+help = "Everything is kept on the disk, and it uses no power"
+keywords = ["suspend to disk"]
+kind = "button"
+press = "Hibernate"
+own = true

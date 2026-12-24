@@ -1,0 +1,47 @@
+[[list]]
+name = "hardware.graphics"
+page = "hardware"
+section = "Graphics"
+label = "Graphics cards"
+help = "What draws the screen, and the driver it uses"
+keywords = ["gpu", "video card", "nvidia", "amd", "intel", "driver"]
+empty = "None found"
+own = true
+
+[[list]]
+name = "hardware.undriven"
+page = "hardware"
+section = "Drivers"
+label = "Parts with no driver"
+help = "A newer kernel may know them"
+keywords = ["missing driver", "firmware", "wifi", "not working"]
+empty = "Every part has one"
+own = true
+
+[[list]]
+name = "hardware.cameras"
+page = "hardware"
+section = "Cameras"
+label = "Cameras"
+help = "See what each one sees, to test it"
+keywords = ["webcam", "video", "brightness"]
+own = true
+
+[[list]]
+name = "hardware.docks"
+page = "hardware"
+section = "Thunderbolt"
+label = "Docks and other Thunderbolt devices"
+help = "One you don't know could read this computer's memory, so each waits until you allow it"
+keywords = ["thunderbolt", "usb4", "dock", "approve", "authorize"]
+empty = "None plugged in yet"
+every = 5
+own = true
+
+[[list]]
+name = "hardware.details"
+page = "hardware"
+section = "This computer"
+label = "This computer"
+keywords = ["model", "cpu", "processor", "memory", "ram", "bios", "firmware", "secure boot", "kernel"]
+own = true

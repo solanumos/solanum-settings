@@ -1,0 +1,175 @@
+[[list]]
+name = "sharing.folders"
+page = "sharing"
+section = "Folders"
+label = "Your shared folders"
+help = "On networks you trust, with your name and the password you set here"
+keywords = ["samba", "smb", "share folder", "network folder", "windows", "files"]
+empty = "None yet"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Share a folder"
+whole = true
+asks = "folder"
+question = "Which folder do others see?"
+events = true
+
+[[list.action]]
+name = "password"
+label = "Change the password others type"
+whole = true
+events = true
+
+[[row]]
+name = "sharing.folders-add"
+page = "sharing"
+section = "Folders"
+label = "Share folders"
+help = "It needs Samba, from Debian. Add it, then choose your folders here"
+keywords = ["samba", "smb", "share folder", "network folder", "windows", "files"]
+kind = "button"
+press = "Add Samba"
+own = true
+
+[[row]]
+name = "sharing.media"
+page = "sharing"
+section = "Music and videos"
+label = "Share your music, videos and pictures"
+help = "TVs, consoles and players on networks you trust play them while you're logged in"
+keywords = ["dlna", "upnp", "tv", "media", "stream", "music", "videos", "rygel"]
+kind = "toggle"
+whose = "computer"
+slow = true
+own = true
+
+[[row]]
+name = "sharing.media-add"
+page = "sharing"
+section = "Music and videos"
+label = "Share your music, videos and pictures"
+help = "With TVs, consoles and players on networks you trust. It needs Rygel, from Debian"
+keywords = ["dlna", "upnp", "tv", "media", "stream", "music", "videos", "rygel"]
+kind = "button"
+press = "Add Rygel"
+own = true
+
+[[row]]
+name = "sharing.printers"
+page = "sharing"
+section = "Printers"
+label = "Share your printers"
+help = "Others on networks you trust can print on them"
+keywords = ["printer sharing", "cups", "share", "print server", "network printer"]
+kind = "toggle"
+whose = "computer"
+own = true
+
+[[row]]
+name = "sharing.ssh"
+page = "sharing"
+section = "SSH"
+label = "SSH server"
+help = "Others can log in to a terminal here. With the firewall on, only from networks you trust"
+keywords = ["ssh", "sshd", "openssh", "remote login", "server"]
+kind = "toggle"
+whose = "computer"
+own = true
+
+[[row]]
+name = "sharing.ssh-keys"
+page = "sharing"
+section = "SSH"
+label = "Log in over SSH with"
+help = "Keys can't be guessed as passwords can. It says first who has none"
+keywords = ["ssh", "password", "key", "authorized_keys", "public key"]
+kind = "choice"
+whose = "computer"
+own = true
+when = ["sharing.ssh=yes"]
+
+[[row.choice]]
+value = "passwords"
+label = "A password or a key"
+
+[[row.choice]]
+value = "keys"
+label = "A key alone"
+
+[[list]]
+name = "sharing.ssh-still"
+page = "sharing"
+section = "SSH"
+after = "sharing.ssh-keys"
+label = "Passwords still get in"
+help = "Lines in sshd's own files that let some people in. Take them out for keys alone"
+keywords = ["ssh", "password", "match", "sshd_config"]
+hide = true
+own = true
+
+[[row]]
+name = "sharing.cast"
+page = "sharing"
+section = "Screens"
+label = "Cast this screen"
+help = "To a TV that takes Miracast or Chromecast. It asks what to show"
+keywords = ["cast", "tv", "miracast", "chromecast", "wireless display", "mirror"]
+kind = "button"
+needs = ["/usr/bin/gnome-network-displays"]
+run = ["gnome-network-displays"]
+
+[[row]]
+name = "sharing.cast-add"
+page = "sharing"
+section = "Screens"
+label = "Cast this screen"
+help = "To a TV that takes Miracast or Chromecast. It needs Network Displays"
+keywords = ["cast", "tv", "miracast", "chromecast", "wireless display", "mirror"]
+kind = "button"
+press = "Add Network Displays"
+own = true
+
+[[row]]
+name = "sharing.receive"
+page = "sharing"
+section = "Screens"
+label = "Show an iPhone's screen here"
+help = "Any iPhone, iPad or Mac on a network you trust can, with no code, until you log out"
+keywords = ["airplay", "iphone", "ipad", "mac", "mirror", "uxplay", "receiver"]
+kind = "toggle"
+program = "uxplay"
+start = ["uxplay", "-p"]
+
+[[row]]
+name = "sharing.receive-add"
+page = "sharing"
+section = "Screens"
+label = "Show an iPhone's screen here"
+help = "An iPhone's, an iPad's or a Mac's, over AirPlay. It needs UxPlay, from Debian"
+keywords = ["airplay", "iphone", "ipad", "mac", "mirror", "uxplay", "receiver"]
+kind = "button"
+press = "Add UxPlay"
+own = true
+
+[[list]]
+name = "sharing.tailscale"
+page = "sharing"
+section = "From anywhere"
+label = "Tailscale"
+help = "Your own devices reach this computer wherever they are"
+keywords = ["tailscale", "vpn", "mesh", "tailnet", "remote", "wireguard"]
+every = 5
+own = true
+
+[[row]]
+name = "sharing.tailscale-add"
+page = "sharing"
+section = "From anywhere"
+label = "Reach this computer from anywhere"
+help = "With Tailscale, a private network between your devices. It needs an account there"
+keywords = ["tailscale", "vpn", "mesh", "tailnet", "remote", "wireguard"]
+kind = "button"
+press = "Add Tailscale"
+own = true

@@ -1,0 +1,5 @@
+#!/bin/sh
+yours="$HOME/.config/solanum/wellbeing/wellbeing.conf"
+[ -e "$yours" ] || yours=/dev/null
+! cmp -s "$yours" "${XDG_RUNTIME_DIR:?}/solanum/wellbeing/wellbeing.conf" || exit 0
+exec systemctl --user restart solanum-wellbeing.service solanum-quiet.service solanum-night.service

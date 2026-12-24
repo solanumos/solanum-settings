@@ -1,0 +1,74 @@
+[[list]]
+name = "apps.defaults"
+page = "apps"
+section = "Default apps"
+label = "Default apps"
+help = "For files, for links, and from the launcher"
+keywords = ["default apps", "browser", "mail", "open with", "file manager", "pdf"]
+own = true
+
+[[list]]
+name = "apps.startup"
+page = "apps"
+section = "Startup apps"
+label = "Apps that start with the desktop"
+help = "From the next login on"
+keywords = ["autostart", "startup", "login", "log in"]
+empty = "None yet"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add one"
+whole = true
+
+[[list.action]]
+name = "remove"
+label = "Remove one"
+whole = true
+
+[[list]]
+name = "apps.strong"
+page = "apps"
+section = "Graphics"
+label = "Apps on the stronger graphics card"
+help = "They run faster and use more battery, from the next time you start them"
+keywords = ["gpu", "nvidia", "prime", "dedicated", "games"]
+empty = "None yet"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add one"
+whole = true
+
+[[list]]
+name = "apps.kinds"
+page = "apps"
+section = "By kind of file"
+label = "One kind of file at a time"
+help = "For one kind of file, another app than the one above"
+keywords = ["file types", "open with", "extension", "mime"]
+own = true
+
+[[row]]
+name = "apps.installer"
+page = "apps"
+section = "Software"
+label = "Add and remove apps"
+help = "Software has Solanum's picks, everything in Debian, and Flathub"
+keywords = ["install", "software", "flatpak", "package", "store"]
+kind = "button"
+press = "Open"
+run = ["solanum-software"]
+
+[[row]]
+name = "apps.installed"
+page = "apps"
+section = "Software"
+label = "What's installed"
+help = "Every app you have, in Software"
+keywords = ["uninstall", "remove", "size", "space"]
+kind = "button"
+press = "Open"
+run = ["solanum-software", "open", "installed"]

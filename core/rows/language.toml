@@ -1,0 +1,54 @@
+[[row]]
+name = "language.language"
+page = "language"
+section = "Language"
+label = "Language"
+help = "The desktop's and the apps', for everyone, from the next login"
+keywords = ["locale", "translation", "region", "formats", "lang"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
+name = "language.formats"
+page = "language"
+section = "Language"
+label = "Formats"
+help = "How numbers, money and dates are written, from your next login"
+keywords = ["region", "formats", "currency", "decimal", "paper size", "units", "lc_numeric", "locale"]
+kind = "choice"
+own = true
+
+[[list]]
+name = "language.typing"
+page = "language"
+section = "Typing"
+label = "Typing Chinese, Japanese and Korean"
+help = "From your next login, Ctrl+Space goes between it and your keyboard's layout"
+keywords = ["input method", "ime", "fcitx", "pinyin", "mozc", "hangul", "chinese", "japanese", "korean", "cjk"]
+own = true
+
+[[list]]
+name = "language.apps"
+page = "language"
+section = "Apps"
+label = "Apps in another language"
+help = "For one app that has a translation, from the next time you start it"
+keywords = ["language", "one app", "translation", "locale", "different language"]
+empty = "None yet"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Choose an app"
+whole = true
+events = true
+
+[[list]]
+name = "language.spelling"
+page = "language"
+section = "Spelling"
+label = "Spelling dictionaries"
+help = "For LibreOffice, Firefox and other apps that check spelling. Each opens in Software"
+keywords = ["spell check", "dictionary", "hunspell", "spelling", "grammar", "language"]
+own = true

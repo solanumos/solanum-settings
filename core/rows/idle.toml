@@ -3,7 +3,7 @@ name = "lock.lock"
 page = "lock"
 section = "When you're away"
 label = "Lock after"
-help = "Minutes without use before the screen locks; 0 never locks"
+help = "Without use. 0 never locks"
 keywords = ["lock", "idle", "timeout", "away"]
 kind = "slider"
 min = 0
@@ -14,12 +14,103 @@ conf = "idle/idle.conf"
 key = "lock"
 reload = ["idle"]
 
+[row.tip]
+value = "0"
+label = "Lock the screen when you're away"
+help = "Anyone who comes by can use what you left open"
+
+[[row]]
+name = "lock.dim"
+page = "lock"
+section = "When you're away"
+label = "The screen dims"
+help = "The keyboard's light goes out too, until you touch a key"
+keywords = ["dim", "brightness", "idle", "away"]
+kind = "choice"
+conf = "idle/idle.conf"
+key = "dim"
+reload = ["idle"]
+
+[[row.choice]]
+value = "auto"
+label = "Half a minute before it locks"
+
+[[row.choice]]
+value = "1"
+label = "After 1 minute"
+
+[[row.choice]]
+value = "2"
+label = "After 2 minutes"
+
+[[row.choice]]
+value = "5"
+label = "After 5 minutes"
+
+[[row.choice]]
+value = "10"
+label = "After 10 minutes"
+
+[[row]]
+name = "lock.off"
+page = "lock"
+section = "When you're away"
+label = "The screen turns off"
+help = "Before the lock, any key wakes it without a password"
+keywords = ["screen off", "grace", "delay", "away"]
+kind = "choice"
+conf = "idle/idle.conf"
+key = "lock-delay"
+reload = ["idle"]
+when = ["lock.lock!=0"]
+
+[[row.choice]]
+value = "5"
+label = "5 minutes before it locks"
+
+[[row.choice]]
+value = "1"
+label = "A minute before it locks"
+
+[[row.choice]]
+value = "30s"
+label = "Half a minute before it locks"
+
+[[row.choice]]
+value = "5s"
+label = "5 seconds before it locks"
+
+[[row.choice]]
+value = "0"
+label = "As it locks"
+
+[[row.choice]]
+value = "before"
+label = "Half a minute after it locks"
+
+[[row]]
+name = "lock.screensaver"
+page = "lock"
+section = "When you're away"
+label = "Screensaver after"
+help = "Without use. 0 never starts it. Once locked, the screen stays off"
+keywords = ["screensaver", "idle", "away", "animation"]
+kind = "slider"
+min = 0
+max = 60
+step = 1
+unit = "min"
+conf = "idle/idle.conf"
+key = "screensaver"
+reload = ["idle"]
+needs = ["/usr/bin/solanum-screen-saver"]
+
 [[row]]
 name = "lock.sleep"
 page = "lock"
 section = "When you're away"
 label = "Sleep after"
-help = "Minutes without use before the computer sleeps; 0 never sleeps"
+help = "Without use. 0 never sleeps"
 keywords = ["sleep", "suspend", "idle", "away"]
 kind = "slider"
 min = 0
@@ -35,12 +126,17 @@ name = "lock.before-sleep"
 page = "lock"
 section = "When you're away"
 label = "Lock before sleeping"
-help = "The screen is locked when the computer wakes up"
+help = "Waking up asks for your password"
 keywords = ["lock", "sleep", "suspend"]
 kind = "toggle"
 conf = "idle/idle.conf"
 key = "lock-on-sleep"
 reload = ["idle"]
+
+[row.tip]
+value = "no"
+label = "Lock the screen before sleeping"
+help = "Anyone who opens the laptop sees what you left open"
 
 [[row]]
 name = "lock.battery"
@@ -53,3 +149,52 @@ kind = "toggle"
 conf = "idle/idle.conf"
 key = "battery"
 reload = ["idle"]
+needs = ["/sys/class/power_supply/BAT*"]
+
+[[row]]
+name = "lock.battery-dim"
+page = "lock"
+section = "When you're away"
+label = "On battery, the screen dims"
+help = "While the charger is out"
+keywords = ["dim", "battery", "laptop"]
+kind = "choice"
+conf = "idle/idle.conf"
+key = "battery-dim"
+reload = ["idle"]
+needs = ["/sys/class/power_supply/BAT*"]
+when = ["lock.battery=yes"]
+
+[[row.choice]]
+value = "auto"
+label = "Half a minute before it locks"
+
+[[row.choice]]
+value = "1"
+label = "After 1 minute"
+
+[[row.choice]]
+value = "2"
+label = "After 2 minutes"
+
+[[row.choice]]
+value = "5"
+label = "After 5 minutes"
+
+[[row]]
+name = "lock.battery-lock"
+page = "lock"
+section = "When you're away"
+label = "On battery, lock after"
+help = "Without use while the charger is out. 0 never locks"
+keywords = ["lock", "battery", "laptop"]
+kind = "slider"
+min = 0
+max = 60
+step = 1
+unit = "min"
+conf = "idle/idle.conf"
+key = "battery-lock"
+reload = ["idle"]
+needs = ["/sys/class/power_supply/BAT*"]
+when = ["lock.battery=yes"]

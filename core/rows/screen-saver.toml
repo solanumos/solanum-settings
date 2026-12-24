@@ -1,0 +1,20 @@
+[[row]]
+name = "lock.effect"
+page = "lock"
+section = "Screensaver"
+label = "Animation"
+help = "The logo, or your `~/.config/solanum/screen-saver/text.txt`"
+keywords = ["screensaver", "effect", "animation", "ascii"]
+kind = "choice"
+own = true
+
+[[row]]
+name = "lock.see-screensaver"
+page = "lock"
+section = "Screensaver"
+label = "See it"
+help = "Any key or a move of the mouse ends it"
+keywords = ["screensaver", "test", "preview"]
+kind = "button"
+press = "Preview"
+run = ["solanum-screen-saver", "start"]

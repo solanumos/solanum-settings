@@ -1,4 +1,5 @@
 use std::io;
+use std::path::Path;
 
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
@@ -15,12 +16,24 @@ fn ours(each: &str, line: &str) -> Option<String> {
     Some(value.to_string())
 }
 
-pub fn value(file: &str, line: &str) -> Option<String> {
-    let text = fs::read_text(&paths::yours(file), MOST).ok()?;
+fn last(path: &Path, lines: &str) -> Option<String> {
+    let text = fs::read_text(path, MOST).ok()?;
+    let line = lines.lines().next()?;
     text.lines().rev().find_map(|each| ours(each, line))
 }
 
-pub fn set(file: &str, line: &str, value: &str) -> Result<(), String> {
+pub fn value(file: &str, lines: &str) -> Option<String> {
+    last(&paths::yours(file), lines)
+}
+
+pub fn shipped(lines: &str) -> Option<String> {
+    let entries = std::fs::read_dir(paths::sway_d()).ok()?;
+    let mut files: Vec<_> = entries.flatten().map(|entry| entry.path()).collect();
+    files.sort();
+    files.iter().rev().find_map(|path| last(path, lines))
+}
+
+pub fn set(file: &str, own: &str, value: &str) -> Result<(), String> {
     let path = paths::yours(file);
     let failed = |error: io::Error| t("%s couldn't be changed: %s", &[&path.display(), &error]);
     let text = match fs::read_text(&path, MOST) {
@@ -30,10 +43,10 @@ pub fn set(file: &str, line: &str, value: &str) -> Result<(), String> {
     };
     let mut lines: Vec<&str> = text
         .lines()
-        .filter(|each| ours(each, line).is_none())
+        .filter(|each| own.lines().all(|line| ours(each, line).is_none()))
         .collect();
-    let new = line.replace("%s", value);
-    lines.push(&new);
+    let new = own.replace("%s", value);
+    lines.extend(new.lines());
     let mut text = lines.join("\n");
     text.push('\n');
     if let Some(folder) = path.parent() {

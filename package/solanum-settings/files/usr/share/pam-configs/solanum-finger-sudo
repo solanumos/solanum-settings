@@ -1,0 +1,7 @@
+Name: A finger in place of the password for sudo (SolanumOS)
+Default: no
+Priority: 261
+Auth-Type: Primary
+Auth:
+	[success=ignore default=1]	pam_succeed_if.so quiet service in sudo:sudo-i
+	[success=end default=ignore]	pam_fprintd.so max-tries=2 timeout=10

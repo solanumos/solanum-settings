@@ -1,0 +1,18 @@
+[Unit]
+Description=The folders shared in Settings, on networks you trust
+Documentation=man:smbd(8)
+After=network.target
+Conflicts=smbd.service nmbd.service
+ConditionPathExists=/etc/samba/solanum.conf
+
+[Service]
+Type=notify
+ExecStart=/usr/sbin/smbd --foreground --no-process-group --configfile=/etc/samba/solanum.conf
+ExecReload=/bin/kill -HUP $MAINPID
+RuntimeDirectory=samba
+RuntimeDirectoryPreserve=yes
+LimitNOFILE=16384
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

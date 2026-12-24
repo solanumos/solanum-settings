@@ -3,9 +3,10 @@ name = "bar.layout"
 page = "bar"
 section = "Bar"
 label = "Bar layout"
-help = "The full bar, a minimal one, or one down the left side"
+help = "Each layout brings its own widgets"
 keywords = ["waybar", "panel", "vertical"]
 kind = "choice"
+own = true
 reload = ["bar"]
 
 [[row.choice]]
@@ -15,21 +16,17 @@ label = "Full"
 [[row.choice]]
 value = "minimal"
 label = "Minimal"
-link = "bar/config.jsonc"
-to = "/usr/share/solanum/bar/minimal.jsonc"
 
 [[row.choice]]
 value = "vertical"
 label = "Down the left side"
-link = "bar/config.jsonc"
-to = "/usr/share/solanum/bar/vertical.jsonc"
 
 [[row]]
 name = "bar.edge"
 page = "bar"
 section = "Bar"
 label = "Bar edge"
-help = "The edge of the screen the bar sits on"
+help = "Along the top or the bottom of each screen"
 keywords = ["top", "bottom", "position"]
 kind = "choice"
 reload = ["bar"]
@@ -49,7 +46,7 @@ name = "bar.size"
 page = "bar"
 section = "Bar"
 label = "Bar size"
-help = "How tall the bar is"
+help = "Its height, and the size of its words"
 keywords = ["height", "compact", "large"]
 kind = "choice"
 reload = ["bar"]
@@ -75,7 +72,7 @@ name = "bar.hidden"
 page = "bar"
 section = "Bar"
 label = "Hide the bar"
-help = "The bar stays hidden until you hold Super"
+help = "It shows while you hold Super"
 keywords = ["autohide", "hide", "peek"]
 kind = "toggle"
 
@@ -94,7 +91,7 @@ name = "bar.search"
 page = "bar"
 section = "Widgets"
 label = "Search button"
-help = "A button on the bar that opens the launcher"
+help = "Opens the launcher, as Super+Space does"
 keywords = ["search", "launcher", "widget"]
 kind = "toggle"
 reload = ["bar"]
@@ -109,7 +106,7 @@ name = "bar.accessibility"
 page = "bar"
 section = "Widgets"
 label = "Accessibility button"
-help = "A button on the bar for larger text and the screen reader"
+help = "Larger text and the screen reader, one click away"
 keywords = ["accessibility", "widget", "screen reader"]
 kind = "toggle"
 reload = ["bar"]
@@ -118,6 +115,66 @@ reload = ["bar"]
 value = "yes"
 link = "bar/options/accessibility.jsonc"
 to = "/usr/share/solanum/bar/options/accessibility.jsonc"
+
+[[row]]
+name = "bar.load"
+page = "bar"
+section = "Widgets"
+label = "Processor and memory in the bar"
+help = "High is 80% of the processor or 85% of the memory for half a minute"
+keywords = ["cpu", "ram", "memory", "processor", "load", "usage", "temperature", "numbers", "widget"]
+kind = "choice"
+reload = ["bar"]
+
+[[row.choice]]
+value = "high"
+label = "When they're high"
+
+[[row.choice]]
+value = "always"
+label = "Always"
+link = "bar/options/numbers.jsonc"
+to = "/usr/share/solanum/bar/options/numbers.jsonc"
+
+[[row]]
+name = "bar.widgets"
+page = "bar"
+section = "Widgets"
+label = "Widgets in order"
+help = "What the bar shows, and where"
+keywords = ["modules", "order", "left", "middle", "right", "tray", "battery"]
+kind = "arrange"
+lines = ["Start", "Middle", "End"]
+own = true
+reload = ["bar"]
+
+[[row]]
+name = "bar.clock"
+page = "bar"
+section = "Widgets"
+label = "The clock shows"
+help = "Down the left side it's always the time alone"
+keywords = ["clock", "date", "time", "seconds"]
+kind = "choice"
+own = true
+reload = ["bar"]
+when = ["bar.layout!=vertical"]
+
+[[row.choice]]
+value = "full"
+label = "Day, date and time"
+
+[[row.choice]]
+value = "date"
+label = "Date and time"
+
+[[row.choice]]
+value = "time"
+label = "Time"
+
+[[row.choice]]
+value = "seconds"
+label = "Time and seconds"
 
 [[row]]
 name = "bar.dock"
@@ -134,12 +191,24 @@ live = ["exec systemctl --user restart solanum-dock.service"]
 
 [[row.choice]]
 value = "auto"
-label = "Hides over windows"
+label = "Hide it behind windows"
 
 [[row.choice]]
 value = "always"
-label = "Always shown"
+label = "Always show it"
 
 [[row.choice]]
 value = "off"
 label = "Off"
+
+[[row]]
+name = "bar.pins"
+page = "bar"
+section = "Dock"
+label = "Pinned apps"
+help = "The apps the dock always shows, open or not"
+keywords = ["dock", "pin", "favourites", "apps"]
+kind = "arrange"
+lines = ["Pinned"]
+own = true
+when = ["bar.dock!=off"]

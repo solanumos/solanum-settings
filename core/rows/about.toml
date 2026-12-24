@@ -1,0 +1,125 @@
+[[list]]
+name = "about.system"
+page = "about"
+section = "SolanumOS"
+label = "This system"
+help = "Copy the details, and paste them where someone helps you"
+keywords = ["version", "release", "debian", "kernel", "about"]
+own = true
+
+[[list.action]]
+name = "copy"
+label = "Copy the details"
+whole = true
+
+[[list]]
+name = "about.packages"
+page = "about"
+section = "SolanumOS"
+label = "Solanum's packages"
+help = "Each tool is a package of its own"
+keywords = ["version", "packages", "licence", "license", "gpl"]
+empty = "None"
+own = true
+
+[[row]]
+name = "about.keys"
+page = "about"
+section = "The guide"
+label = "Every key"
+help = "What each key does, yours too. Super+K opens it anywhere"
+keywords = ["keys", "shortcuts", "help", "guide", "cheat sheet"]
+kind = "button"
+needs = ["/usr/bin/solanum-keys"]
+run = ["solanum-keys"]
+
+[[row]]
+name = "about.welcome"
+page = "about"
+section = "The guide"
+label = "The welcome"
+help = "What you saw at your first login"
+keywords = ["welcome", "first start", "tour", "guide", "help"]
+kind = "button"
+needs = ["/usr/bin/solanum-welcome"]
+run = ["solanum-welcome"]
+
+[[list]]
+name = "about.settings"
+page = "about"
+section = "Your settings"
+label = "Your settings, in one file"
+help = "To keep or take along. Pictures stay out, and what looks like a password or a key"
+keywords = ["export", "import", "save", "load", "backup", "move", "another computer", "dotfiles"]
+look = "row"
+own = true
+
+[[list.action]]
+name = "save"
+label = "Save"
+whole = true
+asks = "folder"
+question = "Which folder does the file go in?"
+events = true
+
+[[list.action]]
+name = "load"
+label = "Load from a file"
+whole = true
+asks = "file"
+question = "Which file has your settings?"
+files = ["*.tar"]
+events = true
+
+[[list]]
+name = "about.reset"
+page = "about"
+section = "Reset"
+label = "Back to the defaults"
+help = "One tool, or all of them. What's yours is put aside for 30 days, not deleted"
+keywords = ["reset", "defaults", "start over", "factory", "undo"]
+empty = "Everything is at its defaults"
+get = ["solanum-reset", "list", "--json"]
+at = "tools"
+
+[list.item]
+id = "name"
+label = "label"
+detail = "detail"
+
+[[list.action]]
+name = "all"
+label = "Reset them all"
+whole = true
+asks = "sure"
+question = "Reset every tool, the theme, the fonts and the pointer? What's yours is put aside for 30 days, and can be put back"
+run = ["solanum-reset", "all", "--events"]
+events = true
+
+[[list.action]]
+name = "reset"
+label = "Reset"
+only = "files!=0"
+asks = "sure"
+question = "Reset %s? What's yours is put aside for 30 days, and can be put back"
+run = ["solanum-reset", "{id}", "--events"]
+events = true
+
+[[list]]
+name = "about.undo"
+page = "about"
+section = "Reset"
+label = "Put aside last"
+help = "By a reset, or by loading settings from a file"
+keywords = ["undo", "reset", "restore settings", "put back"]
+hide = true
+own = true
+
+[[list]]
+name = "about.credits"
+page = "about"
+section = "Credits"
+label = "Who made it"
+help = "Solanum, the work it includes, and the programs it's built on"
+keywords = ["credits", "licences", "licenses", "authors", "open source", "copyright"]
+own = true

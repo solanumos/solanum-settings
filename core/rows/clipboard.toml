@@ -1,0 +1,58 @@
+[[row]]
+name = "clipboard.open"
+page = "clipboard"
+section = "History"
+label = "The history"
+help = "Super+V opens it too: pick one, and it's copied again"
+keywords = ["paste", "pick", "history"]
+kind = "button"
+press = "Open"
+run = ["solanum-clipboard", "pick"]
+
+[[row]]
+name = "clipboard.lasts"
+page = "clipboard"
+section = "History"
+label = "What you copy is kept"
+help = "On this computer alone. What's marked as a password never is"
+keywords = ["history", "remember", "forget", "login", "wipe"]
+kind = "choice"
+conf = "clipboard/clipboard.conf"
+key = "wipe-on-login"
+
+[[row.choice]]
+value = "yes"
+label = "Until you log in again"
+
+[[row.choice]]
+value = "no"
+label = "Until you forget it"
+
+[[row]]
+name = "clipboard.forget-one"
+page = "clipboard"
+section = "History"
+label = "Forget one thing"
+help = "Pick it, and it leaves the history"
+keywords = ["forget", "delete", "secret"]
+kind = "button"
+press = "Pick"
+run = ["solanum-clipboard", "forget"]
+
+[[list]]
+name = "clipboard.history"
+page = "clipboard"
+section = "History"
+label = "Everything you copied"
+help = "Forgetting it empties the clipboard too"
+keywords = ["forget", "wipe", "clear", "delete", "privacy"]
+empty = "Nothing yet"
+every = 5
+own = true
+
+[[list.action]]
+name = "forget"
+label = "Forget it all"
+whole = true
+asks = "sure"
+question = "Forget everything you copied? It can't be undone"

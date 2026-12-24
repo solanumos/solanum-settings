@@ -1,5 +1,9 @@
 use serde::Deserialize;
 
+use crate::own::Own;
+
+pub const VALUE: &str = "{value}";
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -10,6 +14,7 @@ pub enum Kind {
     Text,
     Button,
     Note,
+    Arrange,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
@@ -28,8 +33,26 @@ pub struct Choice {
     pub label: String,
     pub link: Option<String>,
     pub to: Option<String>,
+    pub put: Option<String>,
     #[serde(default)]
     pub live: Vec<String>,
+    #[serde(default)]
+    pub run: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tip {
+    pub value: String,
+    pub label: String,
+    pub help: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Same {
+    pub row: String,
+    pub means: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -39,6 +62,8 @@ pub struct Row {
     pub page: String,
     #[serde(default)]
     pub section: String,
+    #[serde(default)]
+    pub after: String,
     pub label: String,
     pub help: String,
     #[serde(default)]
@@ -53,11 +78,21 @@ pub struct Row {
     pub step: Option<f64>,
     #[serde(default)]
     pub unit: String,
+    #[serde(default)]
+    pub lines: Vec<String>,
+    #[serde(default)]
+    pub press: String,
     pub default: Option<String>,
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
+    pub device: String,
+    #[serde(default)]
+    pub when: Vec<String>,
+    #[serde(default)]
     pub slow: bool,
+    #[serde(default)]
+    pub terminal: bool,
     #[serde(default)]
     pub live: Vec<String>,
     #[serde(default)]
@@ -73,17 +108,28 @@ pub struct Row {
     pub dunst: Option<String>,
     pub rfkill: Option<String>,
     #[serde(default)]
+    pub own: bool,
+    #[serde(default)]
     pub get: Vec<String>,
+    #[serde(default)]
+    pub field: String,
+    #[serde(default)]
+    pub why: String,
     #[serde(default)]
     pub set: Vec<String>,
     pub root: Option<String>,
     #[serde(default)]
     pub run: Vec<String>,
+    #[serde(default)]
+    pub events: bool,
+    pub tip: Option<Tip>,
+    pub warn: Option<String>,
+    pub same: Option<Same>,
     #[serde(skip)]
     pub from: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum Keep<'a> {
     Links,
     Conf {
@@ -107,11 +153,18 @@ pub enum Keep<'a> {
     Rfkill,
     Command {
         get: &'a [String],
-        set: &'a [String],
+        field: &'a str,
     },
+    Own(&'static Own),
     Root(&'a str),
     Run(&'a [String]),
     Nothing,
+}
+
+impl Row {
+    pub fn valued(&self) -> bool {
+        !matches!(self.kind, Kind::Button | Kind::Note)
+    }
 }
 
 impl Kind {
@@ -124,6 +177,7 @@ impl Kind {
             Kind::Text => "text",
             Kind::Button => "button",
             Kind::Note => "note",
+            Kind::Arrange => "arrange",
         }
     }
 }

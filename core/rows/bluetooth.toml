@@ -1,0 +1,67 @@
+[[row]]
+name = "bluetooth.on"
+page = "bluetooth"
+section = "Bluetooth"
+label = "Bluetooth"
+help = "Headphones, keyboards, mice and phones without a cable"
+keywords = ["wireless", "radio"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "bluetooth.visible"
+page = "bluetooth"
+section = "Bluetooth"
+label = "Let others find this computer"
+help = "Turns itself off after three minutes"
+keywords = ["discoverable", "visible", "pairing"]
+kind = "toggle"
+own = true
+when = ["bluetooth.on=yes"]
+
+[[row]]
+name = "bluetooth.name"
+page = "bluetooth"
+section = "Bluetooth"
+label = "This computer's name"
+help = "What other devices see. Left empty, it's the computer's own"
+keywords = ["alias", "hostname"]
+kind = "text"
+own = true
+when = ["bluetooth.on=yes"]
+
+[[list]]
+name = "bluetooth.devices"
+page = "bluetooth"
+section = "Devices"
+label = "Your devices"
+help = "They connect by themselves once they're on"
+keywords = ["headphones", "headset", "keyboard", "mouse", "connect", "battery"]
+empty = "None paired yet. Search below, with the device in pairing mode"
+every = 3
+own = true
+
+[[list]]
+name = "bluetooth.near"
+page = "bluetooth"
+section = "Devices"
+label = "Pair a device"
+help = "Searches for thirty seconds. If there's a code, a window asks about it"
+keywords = ["add", "new", "search", "scan", "discover"]
+every = 2
+own = true
+
+[[list.action]]
+name = "look"
+label = "Search"
+whole = true
+
+[[row]]
+name = "bluetooth.more"
+page = "bluetooth"
+section = "More"
+label = "Bluetooth manager"
+help = "Sends files, and does what isn't here"
+keywords = ["blueman", "files", "transfer"]
+kind = "button"
+run = ["blueman-manager"]

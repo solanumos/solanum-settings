@@ -1,0 +1,31 @@
+[[list]]
+name = "home.computer"
+page = "home"
+section = "This computer"
+label = "This computer"
+help = "What it is and what's in it"
+keywords = ["version", "processor", "memory", "disk", "specs", "hardware"]
+look = "facts"
+own = true
+
+[[list]]
+name = "home.tips"
+page = "home"
+section = "Worth a look"
+label = "Worth a look"
+keywords = ["tips", "suggestions"]
+hide = true
+most = 3
+plain = true
+own = true
+
+[[list]]
+name = "home.pages"
+page = "home"
+section = "Most opened"
+label = "Most opened"
+help = "The pages you open most, counted on this computer and nowhere else"
+keywords = ["recent", "most used"]
+hide = true
+look = "tiles"
+own = true

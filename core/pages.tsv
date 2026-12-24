@@ -1,35 +1,35 @@
-home	Home	Home	This computer, the pages you open most, and things worth a look
-appearance	Appearance	Look	The theme, light and dark by the clock or the sun, fonts, the cursor, icons and text size
-wallpaper	Wallpaper	Look	The pictures, how often they change and how they fit, drawn ones and live ones
-bar	Bar, dock and menu	Look	The bar's layout, place and size, hiding it, its widgets, the clock, the dock and the menu
-windows	Windows and workspaces	Look	Gaps, focus, new windows, snapping, hot corners, the overview and workspaces
-display	Display	Devices	How the screens are arranged, their scale, night light and brightness
-sound	Sound	Devices	Speakers, microphones, the chime, event sounds and push to talk
-network	Network	Devices	Wi-Fi, wired connections, VPNs, the hotspot, the proxy and airplane mode
-bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries
-phone	Phone	Devices	Your phone, through KDE Connect
-power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key
-keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key
-mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet
-printers	Printers	Devices	Your printers, the one used first, and what's waiting to print
-hardware	Hardware and drivers	Devices	The kernel, graphics, cameras, docks and the details
-lock	Lock screen and idle	You	When the screen dims, locks and sleeps, the lock screen and the login screen
-notifications	Notifications	You	Quiet modes and hours, where popups show and for how long, and each app's rule
-clipboard	Clipboard	You	How long what you copy is kept, forgetting it now, and wiping it on lock
-capture	Screenshots and recording	You	Where screenshots and recordings go, their format and sound, and text languages
-apps	Apps and default apps	You	Default apps, startup apps, and apps on the strong graphics card
-accounts	Accounts	You	Your name, picture and password, the people on this computer, fingerprints and keys
-privacy	Privacy and security	You	The firewall, open ports, sudo, the disk's password, and what's kept
-sharing	Sharing	You	Shared folders, media and printers, the SSH server, casting and Tailscale
-time	Date and time	You	The time zone, automatic time, 12 or 24 hours, your location and the week
-language	Language and region	You	The language, how dates and numbers are written, typing other scripts, and spelling
-accessibility	Accessibility	You	Text and pointer size, the screen reader, the on-screen keyboard, and keys that help
-focus	Focus and wellbeing	You	The focus timer, screen time and its limit, breaks and bedtime
-updates	Updates	System	Waiting updates, updating now, automatic updates, the mirror and the history
-restore	Restore points	System	The restore points, what changed since each, going back, and how many are kept
-backups	Backups	System	File history, the backup disk and its password
-check	Check	System	The system check, its safe fixes, and the report you can send
-storage	Storage	System	What uses the disk, cleaning up, drives, swap and zram
-startup	Startup and boot	System	The computer's name, the boot splash, the boot menu and kernel options
-developer	Developer	System	SSH keys and the logs
-about	About	System	The version, credits and licences, the guide, and saving your settings
+home	Home	Home	This computer, things worth a look, and the pages you open most	This computer|Worth a look|Most opened
+appearance	Appearance	Look	The theme, light and dark, fonts, icons, the cursor and text size	Theme|Light and dark|Fonts|Icons and cursor|Apps
+wallpaper	Wallpaper	Look	The pictures, how often they change and how they fit, drawn ones and live ones	Pictures|How it shows|Changing|Moving
+bar	Bar, dock and menu	Look	The bar's layout, size and widgets, the dock and the menu	Bar|Widgets|Dock
+windows	Windows and workspaces	Look	Gaps, focus, snapping, workspaces, the overview and hot corners	Windows|Snapping|Focus|Switching|Workspaces|Overview|Hot corners
+accessibility	Accessibility	Look	Text and pointer size, the screen reader, and the on-screen keyboard	Seeing|Typing
+updates	Updates	Safety	Waiting updates, updating now, automatic updates, the mirror and the history	Now|Automatic updates|Sources|History
+restore	Restore points	Safety	The system as it was, what changed since, and how many are kept	Restore points|How many are kept
+backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|File history|How many are kept|Password and health
+check	Check	Safety	The system check, its safe fixes, and the report you can send	Check|Report|Crash logs
+display	Display	Devices	Brightness, scale, how the screens are arranged, and night light	Brightness|Screens|Night light
+sound	Sound	Devices	Speakers, microphones, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
+network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|Proxy|VPN|More
+bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
+phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
+power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
+keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layouts|Typing|Keys|Every key
+mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
+printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
+hardware	Hardware and drivers	Devices	Graphics, cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer|Kernel
+lock	Lock screen and idle	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
+notifications	Notifications	Desktop	Do not disturb, where popups show and for how long, and each app's rule	Do not disturb|Schedule|Popups|Apps
+clipboard	Clipboard	Desktop	How long what you copy is kept, and forgetting it	History
+capture	Screenshots and recording	Desktop	Where screenshots and recordings go, and copying text from the screen	Folders|Text
+apps	Apps and default apps	Desktop	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|Software|By kind of file
+focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
+accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|Passwords and keys|Switch user
+privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	What gets in|Administrators|Debuggers|Disk encryption|What's kept
+sharing	Sharing	You	Folders, music, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
+time	Date and time	You	The time zone, automatic time, how dates and hours look, and your location	Time|Clock|Location
+language	Language and region	You	The language, formats, typing Chinese, Japanese and Korean, and spelling	Language|Typing|Apps|Spelling
+storage	Storage	System	What uses the disk, cleaning up, the drives you plug in, and room for when memory is full	Disk|Clean up|Drives|When memory is full
+startup	Startup and boot	System	The computer's name, and how it starts	This computer|Splash|Boot menu|Kernel options|Restart
+developer	Developer	System	SSH keys, the logs, and the way to dev tools	SSH keys|Logs|Tools
+about	About	System	The version, the guide, your settings in a file, the defaults, credits and licences	SolanumOS|The guide|Your settings|Reset|Credits

@@ -1,0 +1,82 @@
+[[row]]
+name = "privacy.firewall"
+page = "privacy"
+section = "What gets in"
+label = "Firewall"
+help = "Nothing from the network gets in unless you let it"
+keywords = ["ufw", "ports", "incoming", "block", "protect"]
+kind = "toggle"
+whose = "computer"
+own = true
+warn = "no"
+
+[row.tip]
+value = "no"
+label = "Turn the firewall on"
+help = "Until then, what listens on this computer can be reached from any network"
+
+[[row]]
+name = "privacy.open"
+page = "privacy"
+section = "What gets in"
+label = "Open on networks you trust"
+help = "Ports with a space between, such as `445/tcp 5000:5010/udp`"
+keywords = ["ports", "open", "allow", "ufw", "trusted", "home network"]
+kind = "text"
+whose = "computer"
+own = true
+needs = ["/usr/lib/solanum/trust-refresh"]
+
+[[row]]
+name = "privacy.stealth"
+page = "privacy"
+section = "What gets in"
+label = "Don't answer pings"
+help = "Others on a network can't tell this computer is there. It needs the firewall on"
+keywords = ["stealth", "ping", "icmp", "hidden", "invisible", "ufw"]
+kind = "toggle"
+whose = "computer"
+own = true
+when = ["privacy.firewall=yes"]
+
+[[row]]
+name = "privacy.sudo"
+page = "privacy"
+section = "Administrators"
+label = "Ask for the password again"
+help = "How long after the last `sudo` in a terminal"
+keywords = ["sudo", "minutes", "timeout", "password", "terminal", "administrator", "timestamp"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
+name = "privacy.debuggers"
+page = "privacy"
+section = "Debuggers"
+label = "Debuggers reach any program"
+help = "Turned off, your programs stay out of each other's memory. Only developers need it on"
+keywords = ["ptrace", "gdb", "debug", "yama", "memory"]
+kind = "toggle"
+whose = "computer"
+own = true
+
+[[row]]
+name = "privacy.recent"
+page = "privacy"
+section = "What's kept"
+label = "Remember the files you open"
+help = "Apps list the files you opened lately"
+keywords = ["recent files", "history", "recently used", "privacy"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.privacy remember-recent-files"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.privacy.gschema.xml"]
+
+[[list]]
+name = "privacy.kept"
+page = "privacy"
+section = "What's kept"
+label = "What this computer remembers"
+help = "Each with its size. Forgetting asks first"
+keywords = ["recent files", "clipboard", "logs", "journal", "history", "clear", "forget", "privacy", "delete"]
+own = true

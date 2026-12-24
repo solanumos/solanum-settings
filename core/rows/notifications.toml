@@ -1,10 +1,199 @@
 [[row]]
 name = "notifications.quiet"
 page = "notifications"
-section = "Quiet"
+section = "Do not disturb"
 label = "Do not disturb"
-help = "Notifications wait quietly for later; urgent ones still show"
+help = "Notifications wait for later"
 keywords = ["dnd", "quiet", "silence", "focus"]
 kind = "toggle"
 dunst = "do-not-disturb"
-live = ["exec pkill -RTMIN+9 -x waybar"]
+
+[[row]]
+name = "notifications.urgent"
+page = "notifications"
+section = "Do not disturb"
+label = "Let urgent ones through"
+help = "Such as a battery that's nearly empty"
+keywords = ["critical", "dnd", "break through"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.full-screen"
+page = "notifications"
+section = "Do not disturb"
+label = "Do not disturb in full screen"
+help = "For a film or a game. They show when it ends"
+keywords = ["game", "video", "film", "dnd"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.focus"
+page = "notifications"
+section = "Do not disturb"
+label = "Do not disturb while the timer runs"
+help = "The focus timer. They wait for the break"
+keywords = ["pomodoro", "timer", "dnd"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.hours"
+page = "notifications"
+section = "Schedule"
+label = "Do not disturb by the clock"
+help = "Every day, between the hours below"
+keywords = ["night", "schedule", "dnd", "sleep"]
+kind = "toggle"
+conf = "settings/quiet.conf"
+key = "hours"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+needs = ["/usr/bin/dunstctl"]
+
+[[row]]
+name = "notifications.from"
+page = "notifications"
+section = "Schedule"
+label = "Do not disturb from"
+help = "When it starts"
+keywords = ["night", "schedule", "hour"]
+kind = "time"
+conf = "settings/quiet.conf"
+key = "from"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+when = ["notifications.hours=yes"]
+
+[[row]]
+name = "notifications.to"
+page = "notifications"
+section = "Schedule"
+label = "Do not disturb until"
+help = "Unless you turned it on yourself"
+keywords = ["morning", "schedule", "hour"]
+kind = "time"
+conf = "settings/quiet.conf"
+key = "to"
+live = ["exec systemctl --user restart solanum-quiet.service"]
+when = ["notifications.hours=yes"]
+
+[row.same]
+row = "notifications.from"
+means = "It starts and ends at the same time, so it never comes on"
+
+[[row]]
+name = "notifications.place"
+page = "notifications"
+section = "Popups"
+label = "Where they show"
+help = "On the screen the pointer is on"
+keywords = ["position", "corner", "popup"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "top-left"
+label = "Top left"
+
+[[row.choice]]
+value = "top-center"
+label = "Top middle"
+
+[[row.choice]]
+value = "top-right"
+label = "Top right"
+
+[[row.choice]]
+value = "bottom-left"
+label = "Bottom left"
+
+[[row.choice]]
+value = "bottom-center"
+label = "Bottom middle"
+
+[[row.choice]]
+value = "bottom-right"
+label = "Bottom right"
+
+[[row.choice]]
+value = "center"
+label = "The middle of the screen"
+
+[[row]]
+name = "notifications.seconds"
+page = "notifications"
+section = "Popups"
+label = "They stay for"
+help = "Urgent ones stay until you dismiss them"
+keywords = ["timeout", "duration", "seconds"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "3"
+label = "3 seconds"
+
+[[row.choice]]
+value = "5"
+label = "5 seconds"
+
+[[row.choice]]
+value = "8"
+label = "8 seconds"
+
+[[row.choice]]
+value = "10"
+label = "10 seconds"
+
+[[row.choice]]
+value = "15"
+label = "15 seconds"
+
+[[row.choice]]
+value = "30"
+label = "30 seconds"
+
+[[row.choice]]
+value = "60"
+label = "A minute"
+
+[[row]]
+name = "notifications.sound"
+page = "notifications"
+section = "Popups"
+label = "A sound with each"
+help = "Not during do not disturb, and not for an app you silence below"
+keywords = ["sound", "chime", "mute"]
+kind = "toggle"
+own = true
+
+[[row]]
+name = "notifications.try"
+page = "notifications"
+section = "Popups"
+label = "Try one"
+help = "As it shows with what you chose above"
+keywords = ["test", "example"]
+kind = "button"
+press = "Show"
+run = ["notify-send", "--app-name=Settings", "A notification", "This is where they show, and for how long."]
+
+[[list]]
+name = "notifications.apps"
+page = "notifications"
+section = "Apps"
+label = "Each app's notifications"
+help = "An app is here once it has sent one since you logged in"
+keywords = ["apps", "silent", "mute", "block", "off"]
+empty = "No app has sent one yet"
+own = true
+
+[[list]]
+name = "notifications.sounds"
+page = "notifications"
+section = "Apps"
+label = "Which apps make the sound"
+help = "Those whose notifications pop up"
+keywords = ["apps", "sound", "mute"]
+hide = true
+own = true

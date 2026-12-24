@@ -1,0 +1,133 @@
+[[row]]
+name = "sound.volume"
+page = "sound"
+section = "Speakers"
+label = "Volume"
+help = "The speakers or headphones in use"
+keywords = ["loud", "speakers", "headphones", "output"]
+kind = "slider"
+min = 0
+max = 100
+step = 5
+unit = "%"
+own = true
+
+[[row]]
+name = "sound.mute"
+page = "sound"
+section = "Speakers"
+label = "Mute the speakers"
+help = "Nothing plays until you turn this off"
+keywords = ["silence", "quiet", "output"]
+kind = "toggle"
+own = true
+
+[[list]]
+name = "sound.outputs"
+page = "sound"
+section = "Speakers"
+label = "Where sound plays"
+help = "The test plays a note on the left, then on the right"
+keywords = ["speakers", "headphones", "output", "device", "hdmi", "bluetooth", "test"]
+empty = "None found. Plug one in, or connect one in Bluetooth"
+every = 3
+own = true
+
+[[list.action]]
+name = "test"
+label = "Test"
+whole = true
+
+[[row]]
+name = "sound.microphone"
+page = "sound"
+section = "Microphone"
+label = "Microphone volume"
+help = "How loud it hears you"
+keywords = ["input", "gain", "level"]
+kind = "slider"
+min = 0
+max = 100
+step = 5
+unit = "%"
+own = true
+
+[[row]]
+name = "sound.microphone-mute"
+page = "sound"
+section = "Microphone"
+label = "Mute the microphone"
+help = "No app hears you until you turn this off"
+keywords = ["input", "silence", "privacy"]
+kind = "toggle"
+own = true
+
+[[list]]
+name = "sound.inputs"
+page = "sound"
+section = "Microphone"
+label = "What apps hear"
+help = "The test records four seconds, plays them back and keeps nothing"
+keywords = ["microphones", "input", "device", "headset", "test", "record"]
+empty = "None found. Plug one in, or connect one in Bluetooth"
+every = 3
+own = true
+
+[[list.action]]
+name = "test"
+label = "Test"
+whole = true
+
+[[row]]
+name = "sound.clean"
+page = "sound"
+section = "Microphone"
+label = "Remove background noise"
+help = "Adds a microphone that drops echo and noise. Choose it below to use it"
+keywords = ["noise", "echo", "cancel", "suppression"]
+kind = "toggle"
+own = true
+needs = ["/usr/lib/systemd/user/filter-chain.service"]
+
+[[row]]
+name = "sound.push-to-talk"
+page = "sound"
+section = "Microphone"
+label = "Push to talk"
+help = "The microphone stays muted until you hold Super+Ctrl+M"
+keywords = ["microphone", "mute", "talk"]
+kind = "toggle"
+reload = ["desktop"]
+
+[[row.choice]]
+value = "yes"
+link = "sway/push-to-talk.conf"
+to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
+
+[[row.choice]]
+value = "no"
+live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
+
+[[row]]
+name = "sound.charger"
+page = "sound"
+section = "Sounds"
+label = "A sound for the charger"
+help = "One as it's plugged in, another as it's pulled out"
+keywords = ["event", "power", "plug", "battery"]
+kind = "toggle"
+conf = "settings/power.conf"
+key = "sound"
+needs = ["/sys/class/power_supply/BAT*", "/usr/share/sounds/freedesktop/stereo/power-plug.oga"]
+live = ["exec systemctl --user restart solanum-power.service"]
+
+[[row]]
+name = "sound.apps"
+page = "sound"
+section = "Apps"
+label = "Each app's volume"
+help = "Opens the volume control, with every app, port and profile"
+keywords = ["mixer", "pavucontrol", "profile", "port"]
+kind = "button"
+run = ["pavucontrol"]

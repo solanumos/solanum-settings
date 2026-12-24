@@ -1,0 +1,211 @@
+box.notice {
+  padding: 8px 24px;
+}
+
+window.identify > box {
+  padding: 24px 48px;
+}
+
+window.identify label.title {
+  font-size: 33pt;
+}
+
+picture.print {
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+image.arrow {
+  -gtk-icon-size: 16px;
+  margin-right: -4px;
+  color: var(--soft);
+}
+
+image.arrow:dir(rtl) {
+  margin-right: 0;
+  margin-left: -4px;
+}
+
+progressbar > trough {
+  background-color: var(--line);
+  box-shadow: none;
+}
+
+list.rows > row:focus-within progressbar > trough,
+list.rows > row.critical progressbar > trough {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+list.rows > row.answer {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+list.rows > row.answer label.heading {
+  margin-bottom: 4px;
+}
+
+list.rows > row.answer label.help {
+  margin-top: -1px;
+}
+
+list.rows > row.answer progressbar {
+  margin-top: -8px;
+  margin-bottom: 14px;
+}
+
+list.rows > row.answer box.control {
+  margin-top: 10px;
+}
+
+list.rows > row.answer.named box.control {
+  margin-top: 30px;
+}
+
+list.rows > row.facts > box,
+list.rows > row.shelf > box {
+  padding: 0;
+}
+
+list.rows > row.facts > box > *,
+list.rows > row.shelf > box > * {
+  margin: 0;
+}
+
+list.rows > row.facts {
+  padding: 0 16px;
+  box-shadow: none;
+}
+
+list.rows > row.facts:focus-within {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+list.rows > row.shelf,
+list.rows > row.shelf:hover,
+list.rows > row.shelf:focus-within {
+  --ink: var(--fg);
+  --paper: var(--bg);
+  --soft: var(--fg-2);
+  padding: 0 16px;
+  background-color: transparent;
+  color: var(--fg);
+  box-shadow: none;
+}
+
+overlay.spot > button.face {
+  all: unset;
+}
+
+overlay.spot > button.face > box.name {
+  min-height: 36pt;
+  padding: 0 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+overlay.spot:hover > button.face > box.name {
+  background-color: var(--dim);
+}
+
+overlay.spot:focus-within > button.face > box.name {
+  background-color: var(--accent);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+overlay.last .dashes {
+  color: var(--soft);
+}
+
+overlay.last:hover .dashes {
+  background-color: var(--dim);
+}
+
+overlay.last box:not(.mark) > label.word {
+  padding: 8px;
+}
+
+overlay.last:focus-within box:not(.mark) > label.word {
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.picture box.name {
+  min-height: 24pt;
+}
+
+overlay.picture:hover box.name {
+  padding: 0 8px;
+  background-color: var(--dim);
+}
+
+overlay.picture:focus-within box.name {
+  padding: 0 8px;
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.picture.now picture.print {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+}
+
+overlay.spot > button.more {
+  margin: 0 2px 2px 0;
+  background-color: var(--dim);
+  opacity: 0;
+}
+
+overlay.spot > button.more:dir(rtl) {
+  margin: 0 0 2px 2px;
+}
+
+overlay.spot:focus-within > button.more {
+  --ink: var(--bg);
+  --paper: var(--accent);
+  --soft: var(--bg);
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+overlay.spot > button.more:hover {
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+overlay.spot:hover > button.more,
+overlay.spot:focus-within > button.more {
+  opacity: 1;
+}
+
+box.sections > label.help {
+  padding: 0 16px;
+}
+
+list.rows > row.inside {
+  padding-left: 48px;
+}
+
+list.rows > row.inside:dir(rtl) {
+  padding-left: 16px;
+  padding-right: 48px;
+}
+
+list.rows > row.run:focus-within {
+  --ink: var(--fg);
+  --paper: var(--bg);
+  --soft: var(--fg-2);
+  background-color: var(--bg);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+list.rows > row.run.critical,
+list.rows > row.run.critical:focus-within {
+  --ink: var(--bg);
+  --paper: var(--fg);
+  --soft: var(--bg);
+  background-color: var(--fg);
+  color: var(--bg);
+}

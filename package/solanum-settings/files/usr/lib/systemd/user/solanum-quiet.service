@@ -1,0 +1,11 @@
+[Unit]
+Description=Do not disturb, for the quiet hours in Settings
+PartOf=graphical-session.target
+After=graphical-session.target dunst.service
+
+[Service]
+ExecStart=/usr/bin/solanum-settings quiet
+Restart=on-failure
+
+[Install]
+WantedBy=solanum-session.target

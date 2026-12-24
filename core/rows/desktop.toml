@@ -17,7 +17,7 @@ live = ["gaps inner 0", "gaps inner all set 0"]
 
 [[row.choice]]
 value = "compact"
-label = "Compact"
+label = "Small"
 link = "sway/gaps-compact.conf"
 to = "/usr/share/solanum/desktop/options/gaps-compact.conf"
 live = ["gaps inner 4", "gaps inner all set 4"]
@@ -29,7 +29,7 @@ live = ["gaps inner 10", "gaps inner all set 10"]
 
 [[row.choice]]
 value = "spacious"
-label = "Spacious"
+label = "Large"
 link = "sway/gaps-spacious.conf"
 to = "/usr/share/solanum/desktop/options/gaps-spacious.conf"
 live = ["gaps inner 16", "gaps inner all set 16"]
@@ -38,8 +38,8 @@ live = ["gaps inner 16", "gaps inner all set 16"]
 name = "windows.float"
 page = "windows"
 section = "Windows"
-label = "New windows float"
-help = "New windows open floating over the others instead of tiling"
+label = "Open windows floating"
+help = "New ones float over the others instead of tiling"
 keywords = ["floating", "tiling", "stacking"]
 kind = "toggle"
 reload = ["desktop"]
@@ -55,7 +55,7 @@ name = "windows.float-at-pointer"
 page = "windows"
 section = "Windows"
 label = "Floating windows open at the pointer"
-help = "A floating window opens where the pointer is, not in the middle"
+help = "A floating window opens there, not in the middle"
 keywords = ["floating", "position", "mouse"]
 kind = "toggle"
 reload = ["desktop"]
@@ -67,11 +67,66 @@ to = "/usr/share/solanum/desktop/options/floating-at-pointer.conf"
 live = ["for_window [floating] move position mouse"]
 
 [[row]]
+name = "windows.borders"
+page = "windows"
+section = "Windows"
+label = "Borders"
+help = "The line around each window"
+keywords = ["border", "outline", "frame", "width"]
+kind = "choice"
+line = """
+default_border pixel %s
+default_floating_border pixel %s"""
+file = "sway/borders.conf"
+default = "2"
+live = ["[all] border pixel %s"]
+
+[[row.choice]]
+value = "0"
+label = "None"
+
+[[row.choice]]
+value = "1"
+label = "Thin"
+
+[[row.choice]]
+value = "2"
+label = "Normal"
+
+[[row.choice]]
+value = "3"
+label = "Thick"
+
+[[row.choice]]
+value = "5"
+label = "Thicker"
+
+[[row]]
+name = "windows.snap-top"
+page = "windows"
+section = "Snapping"
+label = "A window dropped at the top"
+help = "A side or a corner takes that half or quarter. This is what the top does"
+keywords = ["snap", "snapping", "halves", "quarters", "drag", "edge", "maximise"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "snap_top"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "fill"
+label = "Fill the screen"
+
+[[row.choice]]
+value = "half"
+label = "Take the top half"
+
+[[row]]
 name = "windows.focus-follows-pointer"
 page = "windows"
 section = "Focus"
 label = "Focus follows the pointer"
-help = "A window takes focus when the pointer moves onto it; off, when it's clicked"
+help = "A window takes focus when the pointer moves onto it, without a click"
 keywords = ["focus", "click", "hover", "mouse"]
 kind = "toggle"
 reload = ["desktop"]
@@ -90,8 +145,8 @@ live = ["focus_follows_mouse no"]
 name = "windows.pointer-follows-focus"
 page = "windows"
 section = "Focus"
-label = "The pointer follows focus"
-help = "The pointer jumps to a window that takes focus from the keyboard"
+label = "The pointer jumps to the focused window"
+help = "When the keyboard gives a window the focus"
 keywords = ["warp", "mouse", "cursor"]
 kind = "toggle"
 reload = ["desktop"]
@@ -111,19 +166,19 @@ name = "windows.asking"
 page = "windows"
 section = "Focus"
 label = "A window that asks for focus"
-help = "Gets it at once, or is only marked so you can go to it"
+help = "It gets it at once, or is only marked"
 keywords = ["urgent", "focus stealing", "activation"]
 kind = "choice"
 reload = ["desktop"]
 
 [[row.choice]]
 value = "focus"
-label = "Gets it"
+label = "Give it the focus"
 live = ["focus_on_window_activation focus"]
 
 [[row.choice]]
 value = "mark"
-label = "Is marked"
+label = "Mark it"
 link = "sway/focus-stealing-ask.conf"
 to = "/usr/share/solanum/desktop/options/focus-stealing-ask.conf"
 live = ["focus_on_window_activation urgent"]
@@ -133,7 +188,7 @@ name = "windows.alt-tab"
 page = "windows"
 section = "Switching"
 label = "Alt+Tab goes through"
-help = "Which windows Alt+Tab and Alt+Shift+Tab step through"
+help = "The windows it steps through"
 keywords = ["switch", "cycle", "alt tab"]
 kind = "choice"
 reload = ["desktop"]
@@ -162,7 +217,7 @@ name = "windows.wrap"
 page = "windows"
 section = "Workspaces"
 label = "Workspaces wrap around"
-help = "After the last workspace comes the first again, and before the first the last"
+help = "After the last one comes the first again"
 keywords = ["next workspace", "cycle"]
 kind = "toggle"
 reload = ["desktop"]
@@ -177,7 +232,7 @@ name = "windows.together"
 page = "windows"
 section = "Workspaces"
 label = "Every screen switches together"
-help = "Super and a number shows that workspace on every screen at once"
+help = "Super and a number shows it on every screen at once"
 keywords = ["monitors", "screens", "workspace"]
 kind = "toggle"
 reload = ["desktop"]
@@ -186,6 +241,190 @@ reload = ["desktop"]
 value = "yes"
 link = "sway/workspaces-together.conf"
 to = "/usr/share/solanum/desktop/options/workspaces-together.conf"
+
+[[row]]
+name = "windows.overview"
+page = "windows"
+section = "Overview"
+label = "The overview"
+help = "Every workspace and its windows. Super+W opens it too"
+keywords = ["overview", "expose", "mission control", "task view", "every window"]
+kind = "button"
+run = ["solanum-overview"]
+
+[[row]]
+name = "windows.corner-top-left"
+page = "windows"
+section = "Hot corners"
+label = "Top left corner"
+help = "When the pointer rests in it"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_top_left"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Open the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Show the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Open the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Show every window"
+
+[[row]]
+name = "windows.corner-top-right"
+page = "windows"
+section = "Hot corners"
+label = "Top right corner"
+help = "When the pointer rests in it"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_top_right"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Open the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Show the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Open the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Show every window"
+
+[[row]]
+name = "windows.corner-bottom-left"
+page = "windows"
+section = "Hot corners"
+label = "Bottom left corner"
+help = "When the pointer rests in it"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_bottom_left"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Open the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Show the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Open the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Show every window"
+
+[[row]]
+name = "windows.corner-bottom-right"
+page = "windows"
+section = "Hot corners"
+label = "Bottom right corner"
+help = "When the pointer rests in it"
+keywords = ["hot corner", "corners", "launcher", "show desktop", "lock"]
+kind = "choice"
+conf = "desktop/edges.conf"
+key = "hot_corner_bottom_right"
+live = ["exec systemctl --user restart solanum-edges.service"]
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row.choice]]
+value = "launcher"
+label = "Open the launcher"
+
+[[row.choice]]
+value = "desktop"
+label = "Show the desktop"
+
+[[row.choice]]
+value = "lock"
+label = "Lock the screen"
+
+[[row.choice]]
+value = "notifications"
+label = "Open the notifications"
+
+[[row.choice]]
+value = "overview"
+label = "Show every window"
+
+[[row]]
+name = "windows.corner-wait"
+page = "windows"
+section = "Hot corners"
+label = "How long it rests there"
+help = "So that passing by does nothing"
+keywords = ["hot corner", "delay", "wait"]
+kind = "slider"
+min = 150
+max = 1000
+step = 50
+unit = "ms"
+conf = "desktop/edges.conf"
+key = "hot_corner_wait"
+live = ["exec systemctl --user restart solanum-edges.service"]
+when = ["windows.corner-top-left!=off", "windows.corner-top-right!=off", "windows.corner-bottom-left!=off", "windows.corner-bottom-right!=off"]
+
+[[row]]
+name = "windows.corner-full-screen"
+page = "windows"
+section = "Hot corners"
+label = "In full screen too"
+help = "They work over a game or a video too"
+keywords = ["hot corner", "fullscreen", "game", "video"]
+kind = "toggle"
+conf = "desktop/edges.conf"
+key = "hot_corner_fullscreen"
+live = ["exec systemctl --user restart solanum-edges.service"]
+when = ["windows.corner-top-left!=off", "windows.corner-top-right!=off", "windows.corner-bottom-left!=off", "windows.corner-bottom-right!=off"]
 
 [[row]]
 name = "keyboard.repeat"
@@ -221,6 +460,7 @@ to = "/usr/share/solanum/desktop/options/numlock-off.conf"
 name = "keyboard.super"
 page = "keyboard"
 section = "Keys"
+after = "keyboard.modifiers"
 label = "Super alone opens"
 help = "What a press and release of Super on its own opens"
 keywords = ["windows key", "meta", "launcher", "menu"]
@@ -244,26 +484,6 @@ label = "The menu"
 link = "sway/super-alone-menu.conf"
 to = "/usr/share/solanum/desktop/options/super-alone-menu.conf"
 live = ["bindsym --no-warn --release Super_L exec solanum-launcher menu"]
-
-[[row]]
-name = "sound.push-to-talk"
-page = "sound"
-section = "Microphone"
-label = "Push to talk"
-help = "The microphone stays muted until you hold Super+Ctrl+M"
-keywords = ["microphone", "mute", "talk"]
-kind = "toggle"
-reload = ["desktop"]
-
-[[row.choice]]
-value = "yes"
-link = "sway/push-to-talk.conf"
-to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
-live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
-
-[[row.choice]]
-value = "no"
-live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "reload"]
 
 [[row]]
 name = "mouse.acceleration"
@@ -330,7 +550,7 @@ name = "mouse.side-buttons"
 page = "mouse"
 section = "Mouse"
 label = "Side buttons"
-help = "What the back and forward buttons on the side of a mouse do"
+help = "The two on the side of a mouse"
 keywords = ["back", "forward", "buttons"]
 kind = "choice"
 reload = ["desktop"]
@@ -358,7 +578,7 @@ name = "mouse.middle-paste"
 page = "mouse"
 section = "Mouse"
 label = "Middle click pastes"
-help = "The middle button pastes the text you last selected; this changes from your next login"
+help = "It pastes the text you last selected. From your next login on"
 keywords = ["primary selection", "paste", "middle button"]
 kind = "toggle"
 
@@ -396,6 +616,7 @@ help = "On, off, or off while a mouse is plugged in"
 keywords = ["trackpad", "disable"]
 kind = "choice"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "on"
@@ -425,6 +646,7 @@ help = "A tap on the touchpad clicks"
 keywords = ["tap", "click", "trackpad"]
 kind = "toggle"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "yes"
@@ -441,19 +663,20 @@ name = "touchpad.three-fingers"
 page = "mouse"
 section = "Touchpad"
 label = "A three-finger tap"
-help = "A tap with two fingers right-clicks; this is what three do"
+help = "Two fingers right-click. This is what three do"
 keywords = ["tap", "middle click", "right click"]
 kind = "choice"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "middle"
-label = "Middle-clicks"
+label = "Middle click"
 live = ["input type:touchpad tap_button_map lrm"]
 
 [[row.choice]]
 value = "right"
-label = "Right-clicks"
+label = "Right click"
 link = "sway/touchpad-three-finger-right.conf"
 to = "/usr/share/solanum/desktop/options/touchpad-three-finger-right.conf"
 live = ["input type:touchpad tap_button_map lmr"]
@@ -467,6 +690,7 @@ help = "Tap, then touch again and move, to drag"
 keywords = ["drag", "tap"]
 kind = "toggle"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "yes"
@@ -487,6 +711,7 @@ help = "A drag goes on for a moment after your finger lifts, so you can move it 
 keywords = ["drag"]
 kind = "toggle"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "yes"
@@ -507,6 +732,7 @@ help = "The page moves with your fingers, as on a phone"
 keywords = ["scroll", "reverse"]
 kind = "toggle"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "yes"
@@ -527,6 +753,7 @@ help = "Two fingers anywhere, or one along the right edge"
 keywords = ["scroll", "edge", "two fingers"]
 kind = "choice"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "fingers"
@@ -545,10 +772,11 @@ name = "touchpad.click-with"
 page = "mouse"
 section = "Touchpad"
 label = "Click with"
-help = "One, two or three fingers for left, right and middle, or the corners of the pad"
+help = "One, two or three fingers for left, right and middle, or the corners"
 keywords = ["click", "right click", "corners"]
 kind = "choice"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "fingers"
@@ -567,10 +795,11 @@ name = "touchpad.while-typing"
 page = "mouse"
 section = "Touchpad"
 label = "Touchpad works while typing"
-help = "Off, a palm on the touchpad does nothing while you type"
+help = "Turned off, your palm does nothing while you type"
 keywords = ["palm", "typing", "dwt"]
 kind = "toggle"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "yes"
@@ -587,10 +816,11 @@ name = "touchpad.swipe"
 page = "mouse"
 section = "Gestures"
 label = "Swipe between workspaces"
-help = "How many fingers swipe left and right between workspaces"
+help = "Left and right, with this many fingers"
 keywords = ["gesture", "swipe", "workspace"]
 kind = "choice"
 reload = ["desktop"]
+device = "touchpad"
 
 [[row.choice]]
 value = "three"

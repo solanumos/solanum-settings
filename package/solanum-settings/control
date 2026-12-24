@@ -1,0 +1,12 @@
+Package: solanum-settings
+Architecture: any
+Maintainer: Ahmadlolbit <ahmadyassin714@gmail.com>
+Depends: ${shlibs:Depends}, solanum-desktop, pkexec, procps, adduser, libpam-runtime, libglib2.0-bin, gsettings-desktop-schemas, fontconfig, libnotify-bin, xkb-data, wdisplays, kanshi, wlsunset, ufw, wvkbd
+Recommends: solanum-wellbeing, orca, cups, cups-ipp-utils, pciutils, bolt, v4l-utils, fprintd, power-profiles-daemon, upower, udisks2, systemd-zram-generator, openssh-client, wl-clipboard
+Suggests: libpam-fprintd, libpam-u2f, openssh-server, samba, rygel, fcitx5
+Section: x11
+Priority: optional
+Homepage: https://github.com/solanumos/solanum-settings
+Description: Solanum's settings, in one place
+ Every setting Solanum has: in a window, from the terminal, and as quick
+ changes from the launcher. Each package can add its own rows in settings.d.

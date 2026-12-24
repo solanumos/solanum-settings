@@ -1,0 +1,291 @@
+[[row]]
+name = "keyboard.layout"
+page = "keyboard"
+section = "Layouts"
+label = "Layout"
+help = "What each key types, for everyone and on the login screen"
+keywords = ["language", "xkb", "qwerty", "azerty", "qwertz"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.variant"
+page = "keyboard"
+section = "Layouts"
+label = "Variant"
+help = "Dvorak, Colemak, no dead keys and the like"
+keywords = ["dvorak", "colemak", "international", "dead keys"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.second"
+page = "keyboard"
+section = "Layouts"
+label = "Second layout"
+help = "One with no Latin letters brings English (US) with it"
+keywords = ["language", "another", "switch"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+
+[[row]]
+name = "keyboard.second-variant"
+page = "keyboard"
+section = "Layouts"
+label = "The second one's variant"
+help = "Dvorak, Colemak and the like, for the second layout"
+keywords = ["dvorak", "colemak", "phonetic"]
+kind = "choice"
+whose = "computer"
+own = true
+reload = ["keyboard"]
+when = ["keyboard.second!=none"]
+
+[[row]]
+name = "keyboard.switch"
+page = "keyboard"
+section = "Keys"
+label = "Switch layouts with"
+help = "These keys stop doing anything else"
+keywords = ["toggle", "next layout", "group"]
+kind = "choice"
+own = true
+when = ["keyboard.switch!="]
+
+[[row.choice]]
+value = "alt-shift"
+label = "Alt+Shift"
+
+[[row.choice]]
+value = "ctrl-shift"
+label = "Ctrl+Shift"
+
+[[row.choice]]
+value = "shifts"
+label = "Both Shift keys"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row]]
+name = "keyboard.layouts"
+page = "keyboard"
+section = "Layouts"
+label = "Every layout"
+help = "All of them in order, such as `us,de`"
+keywords = ["language", "xkb", "qwerty", "azerty"]
+kind = "text"
+whose = "computer"
+root = "keyboard"
+reload = ["keyboard"]
+terminal = true
+
+[[row]]
+name = "keyboard.variants"
+page = "keyboard"
+section = "Layouts"
+label = "Every layout's variant"
+help = "One for each layout, such as `,nodeadkeys`, or nothing for the usual ones"
+keywords = ["dvorak", "colemak", "xkb"]
+kind = "text"
+whose = "computer"
+root = "keyboard-variant"
+reload = ["keyboard"]
+terminal = true
+
+[[row]]
+name = "keyboard.rate"
+page = "keyboard"
+section = "Typing"
+after = "keyboard.repeat"
+label = "Repeat rate"
+help = "How many times a second a held key types"
+keywords = ["repeat", "speed"]
+kind = "slider"
+min = 10
+max = 60
+step = 5
+unit = "a second"
+line = "input type:keyboard repeat_rate %s"
+file = "sway/input.conf"
+default = "40"
+when = ["keyboard.repeat=yes"]
+
+[[row]]
+name = "keyboard.delay"
+page = "keyboard"
+section = "Typing"
+after = "keyboard.rate"
+label = "Repeat delay"
+help = "How long a key is held before it repeats"
+keywords = ["repeat", "delay"]
+kind = "slider"
+min = 150
+max = 800
+step = 50
+unit = "ms"
+line = "input type:keyboard repeat_delay %s"
+file = "sway/input.conf"
+default = "250"
+when = ["keyboard.repeat=yes"]
+
+[[row]]
+name = "keyboard.caps"
+page = "keyboard"
+section = "Keys"
+label = "Caps Lock key"
+help = "What pressing it does"
+keywords = ["capslock", "escape", "control", "remap"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row.choice]]
+value = "ctrl"
+label = "Ctrl"
+
+[[row.choice]]
+value = "esc"
+label = "Esc"
+
+[[row.choice]]
+value = "off"
+label = "Nothing"
+
+[[row]]
+name = "keyboard.compose"
+page = "keyboard"
+section = "Keys"
+label = "Compose key"
+help = "Press it, then two keys, for one character: `'` and `e` make é"
+keywords = ["accents", "special characters", "symbols", "umlaut"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "off"
+label = "None"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row.choice]]
+value = "menu"
+label = "Menu"
+
+[[row.choice]]
+value = "right-super"
+label = "Right Super"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row]]
+name = "keyboard.third"
+page = "keyboard"
+section = "Keys"
+label = "Alternate characters key"
+help = "Hold it for the third character on a key, such as the euro sign"
+keywords = ["altgr", "euro", "level 3"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "layout"
+label = "The layout's own"
+
+[[row.choice]]
+value = "right-alt"
+label = "Right Alt"
+
+[[row.choice]]
+value = "right-ctrl"
+label = "Right Ctrl"
+
+[[row.choice]]
+value = "menu"
+label = "Menu"
+
+[[row.choice]]
+value = "right-super"
+label = "Right Super"
+
+[[row.choice]]
+value = "caps"
+label = "Caps Lock"
+
+[[row]]
+name = "keyboard.modifiers"
+page = "keyboard"
+section = "Keys"
+label = "Ctrl, Alt and Super"
+help = "Where they are. Solanum's own keys move with them"
+keywords = ["swap", "mac", "control", "windows key", "modifier"]
+kind = "choice"
+own = true
+
+[[row.choice]]
+value = "normal"
+label = "As printed"
+
+[[row.choice]]
+value = "alt-super"
+label = "Alt and Super swapped"
+
+[[row.choice]]
+value = "ctrl-alt"
+label = "Left Ctrl and Alt swapped"
+
+[[row.choice]]
+value = "ctrl-super"
+label = "Left Ctrl and Super swapped"
+
+[[list]]
+name = "keyboard.yours"
+page = "keyboard"
+section = "Every key"
+label = "Your own keys"
+help = "They're in `~/.config/solanum/sway/keys.conf`, as plain Sway lines"
+keywords = ["shortcut", "binding", "hotkey", "chord", "custom"]
+empty = "None yet. Add a key, and what it runs"
+own = true
+
+[[list.action]]
+name = "add"
+label = "Add a key"
+whole = true
+asks = "text"
+question = "What does it run? Such as firefox-esr, or xdg-open ~/Music"
+
+[[list]]
+name = "keyboard.keys"
+page = "keyboard"
+section = "Every key"
+label = "Solanum's keys"
+help = "Super+K shows them on a keyboard"
+keywords = ["shortcut", "binding", "hotkey", "chord", "rebind"]
+own = true

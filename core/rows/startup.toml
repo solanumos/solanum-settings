@@ -1,0 +1,27 @@
+[[row]]
+name = "startup.name"
+page = "startup"
+section = "This computer"
+label = "This computer's name"
+help = "What other devices see: small letters, digits and hyphens"
+keywords = ["hostname", "device name", "computer name", "rename", "network name"]
+kind = "text"
+whose = "computer"
+own = true
+
+[[list]]
+name = "startup.firmware"
+page = "startup"
+section = "Restart"
+label = "The firmware's settings"
+help = "The BIOS or UEFI screen, without catching its key as the computer starts"
+keywords = ["bios", "uefi", "firmware", "setup", "restart", "reboot"]
+look = "row"
+own = true
+
+[[list.action]]
+name = "restart"
+label = "Restart"
+whole = true
+asks = "sure"
+question = "Restart into the firmware's settings now? Save your work first: what's open closes."

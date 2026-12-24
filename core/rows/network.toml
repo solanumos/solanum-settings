@@ -1,0 +1,291 @@
+[[row]]
+name = "network.airplane"
+page = "network"
+section = "Airplane mode"
+label = "Airplane mode"
+help = "Wi-Fi, Bluetooth and mobile data off together"
+keywords = ["flight mode", "aeroplane", "radios", "rfkill", "offline"]
+kind = "toggle"
+rfkill = "all"
+
+[[row]]
+name = "network.wifi"
+page = "network"
+section = "Wi-Fi"
+label = "Wi-Fi"
+help = "Networks without a cable"
+keywords = ["wireless", "wlan", "internet"]
+kind = "toggle"
+own = true
+
+[[list]]
+name = "network.networks"
+page = "network"
+section = "Wi-Fi"
+label = "In range"
+keywords = ["networks", "wifi", "wireless", "join", "password", "hidden", "ssid"]
+empty = "None in range yet"
+every = 5
+own = true
+
+[[list.action]]
+name = "hidden"
+label = "Join a hidden one"
+whole = true
+asks = "text"
+question = "The hidden network's name, letter for letter"
+needs = ["/usr/bin/solanum-wifi"]
+
+[[list]]
+name = "network.saved"
+page = "network"
+section = "Wi-Fi"
+label = "Saved"
+help = "They join by themselves in range, unless you turn that off"
+keywords = ["saved networks", "known", "forget", "remembered"]
+empty = "None yet. A network you join is kept here"
+own = true
+
+[[list]]
+name = "network.wired"
+page = "network"
+section = "Wired"
+label = "Wired"
+keywords = ["ethernet", "cable", "lan"]
+empty = "This computer has no socket for a cable"
+every = 5
+own = true
+
+[[row]]
+name = "network.trust"
+page = "network"
+section = "The connection"
+label = "Trust this network"
+help = "Phones, LocalSend and what you share reach this computer here"
+keywords = ["firewall", "home", "public", "private", "zone"]
+kind = "toggle"
+slow = true
+get = ["solanum-trust", "--json"]
+field = "trusted"
+why = "why"
+set = ["solanum-trust", "set"]
+
+[[list]]
+name = "network.check"
+page = "network"
+section = "The connection"
+label = "Check the connection"
+help = "The adapter, the router, the internet and names, in that order"
+keywords = ["diagnose", "troubleshoot", "offline", "no internet", "dns"]
+look = "row"
+own = true
+
+[[list.action]]
+name = "check"
+label = "Check"
+whole = true
+events = true
+
+[[row]]
+name = "network.hotspot"
+page = "network"
+section = "Hotspot"
+label = "Hotspot"
+help = "Shares a wired or mobile connection. This computer leaves its Wi-Fi while it's on"
+keywords = ["share", "tether", "access point", "internet sharing"]
+kind = "toggle"
+slow = true
+get = ["solanum-hotspot", "--json"]
+field = "on"
+why = "why"
+events = true
+
+[[row.choice]]
+value = "yes"
+run = ["solanum-hotspot", "on", "--events"]
+
+[[row.choice]]
+value = "no"
+run = ["solanum-hotspot", "off", "--events"]
+
+[[list]]
+name = "network.hotspot-join"
+page = "network"
+section = "Hotspot"
+after = "network.hotspot-band"
+label = "Join the hotspot"
+help = "With its name and password, or a phone's camera and its code"
+keywords = ["qr", "code", "scan", "password", "devices"]
+empty = "Turn the hotspot on, and its name and password are here"
+every = 5
+own = true
+
+[[list.action]]
+name = "code"
+label = "Show the code"
+whole = true
+
+[[list.action]]
+name = "password"
+label = "Change the password"
+whole = true
+asks = "password"
+question = "The hotspot's new password, 8 to 63 letters, digits and signs"
+
+[[row]]
+name = "network.hotspot-name"
+page = "network"
+section = "Hotspot"
+label = "Hotspot name"
+help = "What other devices see"
+keywords = ["ssid"]
+kind = "text"
+slow = true
+get = ["solanum-hotspot", "get", "name"]
+set = ["solanum-hotspot", "set", "name"]
+
+[[row]]
+name = "network.hotspot-band"
+page = "network"
+section = "Hotspot"
+label = "Hotspot band"
+help = "2.4 GHz reaches further, 5 GHz is faster"
+keywords = ["frequency", "channel"]
+kind = "choice"
+slow = true
+get = ["solanum-hotspot", "get", "band"]
+set = ["solanum-hotspot", "set", "band"]
+
+[[row.choice]]
+value = "auto"
+label = "Automatic"
+
+[[row.choice]]
+value = "2.4"
+label = "2.4 GHz"
+
+[[row.choice]]
+value = "5"
+label = "5 GHz"
+
+[[list]]
+name = "network.vpns"
+page = "network"
+section = "VPN"
+label = "VPN"
+help = "From a WireGuard or an OpenVPN file. A new one stays off until you connect it"
+keywords = ["wireguard", "openvpn", "tunnel", "import"]
+empty = "None yet. Add one from its file"
+every = 5
+get = ["solanum-vpn", "list", "--json"]
+at = "vpns"
+item = { id = "id", label = "name", detail = "words" }
+
+[[list.action]]
+name = "add"
+label = "Add from a file"
+whole = true
+asks = "file"
+question = "The VPN's file, from WireGuard (.conf) or OpenVPN (.ovpn)"
+files = ["*.conf", "*.ovpn"]
+run = ["solanum-vpn", "add", "{text}"]
+
+[[list.action]]
+name = "connect"
+label = "Connect"
+only = "state=off"
+run = ["solanum-vpn", "connect", "{id}"]
+
+[[list.action]]
+name = "disconnect"
+label = "Disconnect"
+only = "state!=off"
+run = ["solanum-vpn", "disconnect", "{id}"]
+
+[[list.action]]
+name = "remove"
+label = "Remove"
+asks = "sure"
+question = "Remove %s? You'd need its file to add it again"
+run = ["solanum-vpn", "remove", "{id}"]
+
+[[row]]
+name = "network.vpn-auto"
+page = "network"
+section = "VPN"
+after = "network.vpns"
+label = "VPN that connects by itself"
+help = "The WireGuard VPN to use whenever there's a network"
+keywords = ["automatic", "always on", "wireguard"]
+kind = "choice"
+slow = true
+own = true
+
+[[row]]
+name = "network.proxy"
+page = "network"
+section = "Proxy"
+label = "Proxy"
+help = "Web traffic goes through another computer, in some apps after a login"
+keywords = ["web", "http", "pac"]
+kind = "choice"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+
+[[row.choice]]
+value = "off"
+label = "Off"
+
+[[row.choice]]
+value = "manual"
+label = "An address you give"
+
+[[row.choice]]
+value = "auto"
+label = "From a file it gives"
+
+[[row]]
+name = "network.proxy-address"
+page = "network"
+section = "Proxy"
+label = "Proxy address"
+help = "Its name and port, such as `proxy.example.com:8080`"
+keywords = ["host", "port"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=manual"]
+
+[[row]]
+name = "network.proxy-skip"
+page = "network"
+section = "Proxy"
+label = "No proxy for"
+help = "Names and addresses reached without it, with spaces between"
+keywords = ["ignore", "bypass", "exceptions"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=manual"]
+
+[[row]]
+name = "network.proxy-file"
+page = "network"
+section = "Proxy"
+label = "The proxy's file"
+help = "Such as `http://example.com/proxy.pac`. Only some apps read it"
+keywords = ["pac", "automatic", "url"]
+kind = "text"
+own = true
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"]
+when = ["network.proxy=auto"]
+
+[[row]]
+name = "network.connections"
+page = "network"
+section = "More"
+label = "Every connection"
+help = "The connection editor, for bridges, mobile broadband and what isn't here"
+keywords = ["nm-connection-editor", "mobile", "bridge", "advanced"]
+kind = "button"
+run = ["nm-connection-editor"]

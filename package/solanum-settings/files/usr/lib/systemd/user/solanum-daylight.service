@@ -1,0 +1,11 @@
+[Unit]
+Description=The light theme by day and the dark one by night
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/solanum-settings daylight
+Restart=on-failure
+
+[Install]
+WantedBy=solanum-session.target

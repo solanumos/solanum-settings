@@ -1,26 +1,14 @@
 use solanum_common::words::t;
 
 use crate::check::one_line;
-use crate::root;
 use crate::row::{Choice, Keep, Kind, Row};
+use crate::{clock, own, root};
 
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
 
 fn digits(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-fn time(value: &str) -> bool {
-    match value.split_once(':') {
-        Some((hours, minutes)) if hours.len() == 2 && minutes.len() == 2 => {
-            digits(hours)
-                && digits(minutes)
-                && hours.parse::<u8>().is_ok_and(|hours| hours < 24)
-                && minutes.parse::<u8>().is_ok_and(|minutes| minutes < 60)
-        }
-        _ => false,
-    }
 }
 
 fn number(value: &str) -> Option<f64> {
@@ -40,9 +28,12 @@ impl Row {
             }
             seen.push(&choice.value);
         }
+        let live = matches!(self.keep(), Keep::Own(own) if own.choices.is_some());
         let fine = match self.kind {
             Kind::Toggle => seen.iter().all(|value| [YES, NO].contains(value)),
+            Kind::Choice if live => seen.is_empty(),
             Kind::Choice => seen.len() >= 2,
+            Kind::Arrange => live || !seen.is_empty(),
             _ => seen.is_empty(),
         };
         if fine {
@@ -94,12 +85,38 @@ impl Row {
         number >= min - 1e-9 && number <= max + 1e-9 && (steps - steps.round()).abs() < 1e-6
     }
 
+    pub fn options(&self) -> Vec<Choice> {
+        let live = match self.keep() {
+            Keep::Own(own) => own.choices,
+            _ => None,
+        };
+        let Some(live) = live else {
+            return self.choices.clone();
+        };
+        let made = |(value, label): (String, String)| Choice {
+            value,
+            label,
+            ..Choice::default()
+        };
+        live().into_iter().map(made).collect()
+    }
+
+    fn arranged(&self, value: &str) -> bool {
+        let options = self.options();
+        let known = |name: &str| options.iter().any(|choice| choice.value == name);
+        let mut names = value.split(['|', ' ']).filter(|name| !name.is_empty());
+        let lines = value.split('|').count();
+        lines == self.lines.len().max(1) && names.all(known)
+    }
+
     pub fn allows(&self, value: &str) -> Result<(), String> {
         let name = &self.name;
+        let listed = || self.options().iter().any(|choice| choice.value == value);
         let fine = match self.kind {
-            Kind::Toggle | Kind::Choice => self.choices.iter().any(|choice| choice.value == value),
+            Kind::Toggle | Kind::Choice => listed(),
+            Kind::Arrange => self.arranged(value),
             Kind::Slider => self.on_a_step(value),
-            Kind::Time => time(value),
+            Kind::Time => clock::minutes(value).is_some(),
             Kind::Text => !value.contains(['\n', '\r', '\0']) && value.trim() == value,
             Kind::Button | Kind::Note => false,
         };
@@ -109,11 +126,8 @@ impl Row {
         if fine {
             return Ok(());
         }
-        let values: Vec<&str> = self
-            .choices
-            .iter()
-            .map(|choice| choice.value.as_str())
-            .collect();
+        let options = self.options();
+        let values: Vec<&str> = options.iter().map(|choice| choice.value.as_str()).collect();
         let [min, max, step] = [self.min, self.max, self.step].map(Option::unwrap_or_default);
         Err(match self.kind {
             Kind::Toggle | Kind::Choice => t("%s takes one of: %s", &[name, &values.join(", ")]),
@@ -121,10 +135,39 @@ impl Row {
                 "%s takes a number from %s to %s, in steps of %s",
                 &[name, &min, &max, &step],
             ),
+            Kind::Arrange => t(
+                "%s takes %s lines with | between, each of: %s",
+                &[name, &self.lines.len().max(1), &values.join(" ")],
+            ),
             Kind::Time => t("%s takes a time such as 21:30", &[name]),
             Kind::Text => t("%s takes one line, with no space at either end", &[name]),
             Kind::Button | Kind::Note => t("%s has no value", &[name]),
         })
+    }
+
+    pub fn stepped(&self, value: &str, by: f64) -> Option<String> {
+        let (min, max, step) = (self.min?, self.max?, self.step?);
+        let most = ((max - min) / step + 1e-6).floor();
+        let now = (number(value)? - min) / step;
+        let on = if by < 0.0 {
+            (now - 1e-6).ceil()
+        } else {
+            (now + 1e-6).floor()
+        };
+        let steps = on + by;
+        let next = min + steps.clamp(0.0, most) * step;
+        let places = step.to_string();
+        let places = places.split_once('.').map_or(0, |(_, part)| part.len());
+        let next = format!("{next:.places$}").parse::<f64>().ok()?;
+        Some((next + 0.0).to_string())
+    }
+
+    pub fn reading(&self, value: &str) -> String {
+        match t(&self.unit, &[]).as_str() {
+            "" => value.to_string(),
+            "%" => format!("{value}%"),
+            unit => format!("{value} {unit}"),
+        }
     }
 
     pub fn shown(&self, value: &str) -> String {
@@ -133,8 +176,9 @@ impl Row {
             Kind::Toggle if value == YES => t("ON", &[]),
             Kind::Toggle => t("OFF", &[]),
             Kind::Choice => label
-                .map_or(value, |choice| choice.label.as_str())
-                .to_string(),
+                .map(|choice| choice.label.clone())
+                .or_else(|| own::told(&self.name, value).filter(|_| self.own))
+                .unwrap_or_else(|| value.to_string()),
             Kind::Slider if !self.unit.is_empty() => format!("{value} {}", self.unit),
             _ => value.to_string(),
         }

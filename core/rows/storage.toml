@@ -1,0 +1,77 @@
+[[list]]
+name = "storage.use"
+page = "storage"
+section = "Disk"
+label = "What uses the disk"
+help = "The system, your apps and your files, measured when you ask"
+keywords = ["disk", "space", "full", "free space", "size", "usage", "folders", "storage"]
+look = "answer"
+plain = true
+own = true
+
+[[list.action]]
+name = "measure"
+label = "Measure"
+whole = true
+events = true
+
+[[list]]
+name = "storage.clean"
+page = "storage"
+section = "Clean up"
+label = "Clean up"
+help = "Each with what it frees. Restore points keep a copy until they're deleted"
+keywords = ["clean", "cleanup", "free space", "cache", "trash", "logs", "kernels", "thumbnails", "flatpak"]
+own = true
+
+[[list]]
+name = "storage.big"
+page = "storage"
+section = "Clean up"
+label = "Big files you haven't changed in six months"
+help = "100 MB or more each, as last measured"
+keywords = ["large files", "old files", "biggest", "space", "trash"]
+hide = true
+own = true
+
+[[list]]
+name = "storage.drives"
+page = "storage"
+section = "Drives"
+label = "Drives"
+help = "USB drives, cards and discs, and this computer's other partitions"
+keywords = ["usb", "stick", "mount", "unmount", "eject", "external drive", "partition", "sd card", "power off", "encrypted"]
+empty = "None plugged in"
+every = 3
+own = true
+
+[[list]]
+name = "storage.swaps"
+page = "storage"
+section = "When memory is full"
+label = "Where memory goes when it's full"
+keywords = ["swap", "memory", "ram", "swapfile", "zram"]
+empty = "Nowhere: the system closes apps instead"
+own = true
+
+[[row]]
+name = "storage.zram"
+page = "storage"
+section = "When memory is full"
+label = "Compressed memory"
+help = "What you use less is squeezed, and stays in memory (zram)"
+keywords = ["zram", "swap", "memory", "ram", "compress"]
+kind = "choice"
+whose = "computer"
+own = true
+
+[[row]]
+name = "storage.swap-file"
+page = "storage"
+section = "When memory is full"
+label = "Swap file"
+help = "Room on the disk for when memory is full"
+keywords = ["swapfile", "swap", "memory", "ram", "hibernate"]
+kind = "choice"
+whose = "computer"
+own = true

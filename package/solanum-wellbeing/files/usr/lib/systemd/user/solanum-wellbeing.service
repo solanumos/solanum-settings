@@ -1,0 +1,16 @@
+[Unit]
+Description=Your screen time, breaks and bedtime, kept on this computer
+PartOf=graphical-session.target
+After=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/solanum-wellbeing run
+Restart=on-failure
+RestartSec=30
+KillMode=mixed
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=solanum-session.target

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+  pam-auth-update --package || echo "solanum-settings: pam-auth-update failed: run it once more by hand" >&2
+fi
