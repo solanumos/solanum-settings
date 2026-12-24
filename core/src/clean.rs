@@ -9,12 +9,11 @@ use std::time::{Duration, SystemTime};
 
 use solanum_common::apt::Run;
 use solanum_common::events::{self, Event, Kind};
-use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::outside;
 use crate::walk::{BLOCK, Walk, With, never};
+use crate::{outside, turn};
 
 pub const VERB: &str = "clean";
 pub const WHATS: &str = "packages|journal|kernels";
@@ -179,7 +178,7 @@ pub fn as_root(what: &str, names: &[String]) -> Done {
         let words = "The kernels go by name, and nothing else does";
         return Err(t(words, &[]).into());
     }
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     match what {
         PACKAGES => Ok(Run::new()
             .clean()

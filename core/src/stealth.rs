@@ -2,11 +2,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use solanum_common::fs;
-use solanum_common::lock;
 use solanum_common::words::t;
 
-use crate::firewall;
 use crate::values::{NO, YES};
+use crate::{firewall, turn};
 
 pub const VERB: &str = "firewall-stealth";
 pub const ON: &str = "yes|no";
@@ -91,7 +90,7 @@ fn reload() -> Result<(), String> {
 }
 
 pub fn turn(on: &str) -> Result<(), String> {
-    let _held = lock::changing("settings").map_err(|error| error.to_string())?;
+    let _held = turn::mine()?;
     let hook = Hook {
         root: Path::new("/"),
         reload: &reload,

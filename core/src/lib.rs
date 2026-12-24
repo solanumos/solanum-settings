@@ -91,6 +91,7 @@ pub mod tailscale;
 mod themes;
 pub mod time_servers;
 mod tones;
+mod turn;
 pub mod typing;
 pub mod u2f;
 mod units;

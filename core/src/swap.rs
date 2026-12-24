@@ -3,15 +3,14 @@ use std::io;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
+use solanum_common::fs;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
-use solanum_common::{fs, lock};
 
 use crate::disks::{self, Mount, Swap};
-use crate::outside;
 use crate::values::NO;
 use crate::walk::sized;
-use crate::zram;
+use crate::{outside, turn, zram};
 
 pub const VERB: &str = "swap";
 pub const WHATS: &str = "file|zram";
@@ -345,7 +344,7 @@ fn resize(size: &str) -> Result<(), String> {
 }
 
 pub fn change(what: &str, size: &str) -> Result<(), String> {
-    let _held = lock::changing("settings").map_err(|error| error.to_string())?;
+    let _held = turn::mine()?;
     match what {
         FILE => resize(size),
         _ => zram::change(size),

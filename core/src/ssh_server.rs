@@ -4,13 +4,12 @@ use std::path::{Path, PathBuf};
 
 use solanum_common::events::{self, Answer, Event, Kind};
 use solanum_common::fs;
-use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
 use crate::people::{PASSWD, Person, SHADOW, able_in, logins_in};
 use crate::values::{NO, YES};
-use crate::{accounts, clock, firewall, outside};
+use crate::{accounts, clock, firewall, outside, turn};
 
 pub mod keys;
 pub mod rules;
@@ -284,10 +283,6 @@ fn server<'a>() -> Server<'a> {
     }
 }
 
-fn locked() -> Result<lock::Held, String> {
-    lock::changing("settings").map_err(|error| error.to_string())
-}
-
 fn agreed(left_out: &[String]) -> bool {
     if left_out.is_empty() {
         return true;
@@ -310,7 +305,7 @@ fn keys_alone() -> Result<(), Box<dyn Error>> {
     if !agreed(&left_out) {
         return Err(accounts::stopped());
     }
-    let _held = locked()?;
+    let _held = turn::mine()?;
     let still = server.keys_alone(&left_out)?;
     if !still.is_empty() {
         let words = t("Still let in with a password: %s", &[&still.join(", ")]);
@@ -326,7 +321,7 @@ pub fn change(policy: &str) -> Result<(), Box<dyn Error>> {
     if policy == KEYS {
         return keys_alone();
     }
-    let _held = locked()?;
+    let _held = turn::mine()?;
     match policy {
         PASSWORDS => Ok(server().passwords_too()?),
         on => Ok(server().serve(on)?),

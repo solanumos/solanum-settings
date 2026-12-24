@@ -4,11 +4,10 @@ use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
 use solanum_common::fs;
-use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::outside;
+use crate::{outside, turn};
 
 pub const VERB: &str = "sudo-minutes";
 pub const MINUTES: &str = "0|5|15|30|60";
@@ -153,7 +152,7 @@ fn check(file: Option<&Path>) -> Result<(), String> {
 }
 
 pub fn change(minutes: &str) -> Result<(), String> {
-    let _held = lock::changing("settings").map_err(|error| error.to_string())?;
+    let _held = turn::mine()?;
     let sudo = Sudo {
         root: Path::new("/"),
         check: &check,

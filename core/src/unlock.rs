@@ -3,13 +3,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use solanum_common::fs;
-use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
-use crate::outside;
 use crate::stack::{Module, Said, lets_in, modules};
 use crate::values::{NO, YES};
+use crate::{outside, turn};
 
 pub const FINGER: &str = "fingerprint";
 pub const KEY: &str = "security-key";
@@ -309,7 +308,7 @@ pub fn change(verb: &str, place: &str, on: &str) -> Result<(), String> {
     if on == YES && !way.installed() {
         return Err(t("%s isn't installed", &[&way.module]));
     }
-    let _held = lock::changing("settings").map_err(|error| error.to_string())?;
+    let _held = turn::mine()?;
     let stacks = Stacks {
         root: Path::new("/"),
         update: &update,

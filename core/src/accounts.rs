@@ -5,14 +5,13 @@ use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, fchown};
 use std::path::Path;
 
 use solanum_common::events::{self, Answer, Ending, Event, Kind};
-use solanum_common::lock;
 use solanum_common::run::Limit;
 use solanum_common::words::t;
 
 use crate::folders::{self, Folders, Share};
 use crate::people::{self, Computer, Person, chosen};
 use crate::values::YES;
-use crate::{clock, disks, firewall, outside, picture, u2f};
+use crate::{clock, disks, firewall, outside, picture, turn, u2f};
 
 const PATIENCE: u64 = 5 * 60;
 const DAY: i64 = 24 * 60 * 60;
@@ -81,8 +80,9 @@ fn password_for(login: &str) -> Result<String, Box<dyn Error>> {
 
 pub fn add(login: &str, kind: &str, name: &str) -> Done {
     people::login_ok(login)?;
+    drop(turn::mine()?);
     let password = password_for(login)?;
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     here().add(login, kind, name, &password)?;
     say(Kind::Ok, &t("%s can log in now", &[&login]));
     Ok(())
@@ -90,15 +90,16 @@ pub fn add(login: &str, kind: &str, name: &str) -> Done {
 
 pub fn password(login: &str) -> Done {
     here().book()?.person(login)?;
+    drop(turn::mine()?);
     let password = password_for(login)?;
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     here().password(login, &password)?;
     say(Kind::Ok, &t("%s has a new password", &[&login]));
     Ok(())
 }
 
 pub fn admin(caller: &str, login: &str, on: &str) -> Done {
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     here().admin(caller, login, on)?;
     let words = "%s: it takes effect when they next log in";
     say(Kind::Ok, &t(words, &[&login]));
@@ -124,7 +125,7 @@ pub fn removed(
 }
 
 pub fn remove(caller: &str, login: &str, files: &str) -> Done {
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     let problems = removed(&here(), &shares(), caller, login, files)?;
     for problem in &problems {
         say(Kind::Warn, problem);
@@ -139,13 +140,13 @@ pub fn remove(caller: &str, login: &str, files: &str) -> Done {
 }
 
 pub fn add_key(caller: &str, key: &str) -> Done {
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     here().book()?.person(caller)?;
     Ok(u2f::add_to(Path::new(u2f::FILE), caller, key)?)
 }
 
 pub fn remove_keys(caller: &str) -> Done {
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     here().book()?.person(caller)?;
     Ok(u2f::remove_from(Path::new(u2f::FILE), caller)?)
 }
@@ -181,11 +182,12 @@ fn share(person: &Person, words: &[String]) -> Done {
         ..Share::default()
     };
     shares().fits(person, &share)?;
+    drop(turn::mine()?);
     let password = match shares().known(&person.login) {
         true => None,
         false => Some(password_for(&t("opening your shared folders", &[]))?),
     };
-    let _held = lock::changing("settings")?;
+    let _held = turn::mine()?;
     shares().add(person, &share, password.as_deref())?;
     let words = "%s is shared on networks you trust; others log in as %s, with the password for it";
     say(Kind::Ok, &t(words, &[&share.name, &person.login]));
@@ -198,12 +200,13 @@ pub fn share_folders(caller: &str, act: &str, words: &[String]) -> Done {
     match (act, words) {
         (folders::ADD, words) => share(person, words),
         (folders::REMOVE, [name]) => {
-            let _held = lock::changing("settings")?;
+            let _held = turn::mine()?;
             Ok(shares().remove(caller, name)?)
         }
         (folders::PASSWORD, []) => {
+            drop(turn::mine()?);
             let password = password_for(&t("opening your shared folders", &[]))?;
-            let _held = lock::changing("settings")?;
+            let _held = turn::mine()?;
             shares().password(caller, &password)?;
             say(Kind::Ok, &t("It's what others type from now on", &[]));
             Ok(())
