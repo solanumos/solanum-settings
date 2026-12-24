@@ -1,4 +1,6 @@
 use std::path::Path;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 
 use solanum_common::run::Limit;
 use solanum_common::words::t;
@@ -12,7 +14,10 @@ pub const ON: &str = "yes|no";
 const PROGRAM: &str = "timedatectl";
 const UNIT: &str = "/usr/lib/systemd/system/systemd-timesyncd.service";
 const SERVICE: &str = "systemd-timesyncd.service";
+const ANSWERED: &str = "/run/systemd/timesync/synchronized";
 const PATIENCE: u64 = 30;
+const ANSWERS: Duration = Duration::from_secs(15);
+const TICK: Duration = Duration::from_millis(200);
 
 pub fn here() -> bool {
     Path::new(UNIT).exists()
@@ -43,10 +48,25 @@ pub fn turn(on: &str) -> Result<(), String> {
     run(&["set-ntp", value]).map(|_| ())
 }
 
+fn answered() -> Option<SystemTime> {
+    std::fs::metadata(ANSWERED).ok()?.modified().ok()
+}
+
 pub fn sync() -> Result<(), String> {
     if on()? != YES {
         let words = "The clock isn't set from the internet: turn on automatic date and time first";
         return Err(t(words, &[]));
     }
-    asked("systemctl", &["restart", SERVICE]).map(|_| ())
+    let before = answered();
+    asked("systemctl", &["restart", SERVICE])?;
+    let end = Instant::now() + ANSWERS;
+    while Instant::now() < end {
+        if answered().is_some_and(|now| Some(now) != before) {
+            return Ok(());
+        }
+        thread::sleep(TICK);
+    }
+    let words =
+        "No time server answered, so the clock is as it was. Check the network, then try again";
+    Err(t(words, &[]))
 }
