@@ -94,6 +94,8 @@ pub fn password(login: &str) -> Done {
     let password = password_for(login)?;
     let _held = turn::mine()?;
     here().password(login, &password)?;
+    let words = "What %s's apps saved still opens with the old password. Passwords and keys can change that";
+    say(Kind::Warn, &t(words, &[&login]));
     say(Kind::Ok, &t("%s has a new password", &[&login]));
     Ok(())
 }
