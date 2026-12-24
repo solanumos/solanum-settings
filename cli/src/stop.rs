@@ -31,7 +31,11 @@ fn handle(signals: &[libc::c_int], handler: extern "C" fn(libc::c_int)) {
 
 pub fn listen() {
     handle(&ENDS, asked);
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_IGN);
+        libc::signal(libc::SIGTTIN, libc::SIG_DFL);
+        libc::signal(libc::SIGTTOU, libc::SIG_DFL);
+    }
 }
 
 pub fn others_turn() {
