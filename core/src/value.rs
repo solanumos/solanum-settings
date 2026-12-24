@@ -28,6 +28,16 @@ fn put<'a>(row: &'a Row, value: &'a str) -> &'a str {
         .unwrap_or(value)
 }
 
+fn words(row: &Row) -> Option<Vec<&str>> {
+    let number = |word: &str| word.starts_with(|first: char| first.is_ascii_digit());
+    let choices: Vec<&str> = row.choices.iter().map(|each| each.value.as_str()).collect();
+    match row.kind {
+        Kind::Toggle => Some(vec![YES, NO]),
+        Kind::Choice if !choices.iter().any(|word| number(word)) => Some(choices),
+        _ => None,
+    }
+}
+
 fn known(row: &Row, text: String) -> String {
     let same = |put: &Option<String>| put.as_deref() == Some(&text);
     let chosen = row.choices.iter().find(|choice| same(&choice.put));
@@ -74,7 +84,11 @@ pub fn value(row: &Row) -> Result<String, String> {
         Keep::Links => links::value(row),
         Keep::Conf { package, file, key } => {
             let conf = Conf::load(package, file);
-            or_default(row, conf.text(key).map(str::to_string))
+            let found = match words(row) {
+                Some(words) => conf.word(key, &words),
+                None => conf.text(key).map(str::to_string),
+            };
+            or_default(row, found)
         }
         Keep::Line { file, line } => {
             let found = lines::value(file, line).map(|text| known(row, text));

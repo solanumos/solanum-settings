@@ -8,4 +8,5 @@ set -- "$input xkb_variant \"\"" "$input xkb_layout \"${XKB_DEFAULT_LAYOUT:-us}\
 kept="${XDG_RUNTIME_DIR:?}/solanum/settings"
 mkdir -p "$kept" && printf '%s\n' "$@" >"$kept/keyboard.$$" &&
   mv "$kept/keyboard.$$" "$kept/keyboard.conf" || exit 1
+[ -n "$SWAYSOCK" ] || exit 0
 exec swaymsg -p "$1, $2, $3, $4" >&2

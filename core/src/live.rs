@@ -47,10 +47,17 @@ pub fn after(row: &Row, value: &str, put: &str) -> Result<(), String> {
     saved(apply(row, value, put))
 }
 
+fn kept(name: &str) -> bool {
+    let file = format!("settings/{name}.conf");
+    paths::runtime().join(file).exists()
+}
+
 fn apply(row: &Row, value: &str, put: &str) -> Result<(), String> {
     let mut lines = lines(row, value, put);
-    if lines.is_empty() && in_sway() {
-        return row.reload.iter().try_for_each(|name| reload(name));
+    if lines.is_empty() {
+        let due = |name: &&String| in_sway() || kept(name);
+        let mut due = row.reload.iter().filter(due);
+        return due.try_for_each(|name| reload(name));
     }
     if lines.iter().any(|line| line.starts_with(POINTERS)) {
         lines.extend(mouse::own_lines());

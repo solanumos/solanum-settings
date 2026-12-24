@@ -178,6 +178,7 @@ help = "In apps and in SolanumOS's own windows"
 keywords = ["font size", "larger text", "zoom"]
 kind = "choice"
 gsettings = "org.gnome.desktop.interface text-scaling-factor"
+reload = ["notifications"]
 
 [[row.choice]]
 value = "1.0"
@@ -270,7 +271,7 @@ help = "A keyboard at the bottom of the screen, to type with the pointer or a to
 keywords = ["virtual keyboard", "osk", "touch", "wvkbd"]
 kind = "toggle"
 program = "wvkbd-mobintl"
-start = ["wvkbd-mobintl", "-L", "300"]
+start = ["/usr/lib/solanum/access", "keyboard"]
 
 [[row]]
 name = "time.zone"
