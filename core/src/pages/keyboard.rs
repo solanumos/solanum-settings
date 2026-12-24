@@ -8,14 +8,17 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
-use crate::{computer, root, xkb};
+use crate::row::Row;
+use crate::{computer, root, sealed, xkb};
 
 const NONE: &str = "none";
 const USUAL: &str = "usual";
+const LAYOUT: &str = "keyboard.layout";
+const SEALED: &str = "What each key types, for everyone and on the login screen. For the disk password too, build the boot image again under Check";
 
 pub const ROWS: &[Own] = &[
     Own {
-        name: "keyboard.layout",
+        name: LAYOUT,
         here: || true,
         get: || layout(0),
         set: |layout| set_layout(0, layout),
@@ -95,6 +98,12 @@ pub const LISTS: &[Live] = &[
         act: act_on_key,
     },
 ];
+
+pub fn describe(row: &mut Row) {
+    if row.name == LAYOUT && sealed::start() {
+        row.help = SEALED.to_string();
+    }
+}
 
 fn pairs() -> Result<Vec<Pair>, String> {
     let mut pairs = computer::picked()?;

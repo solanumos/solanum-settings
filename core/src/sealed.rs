@@ -33,6 +33,10 @@ fn on_sealed(mounts: &[Mount], path: &str) -> bool {
     name.is_some_and(|name| sealed(Path::new(BLOCKS), &name.to_string_lossy(), DEEPEST))
 }
 
+pub fn start() -> bool {
+    on_sealed(&disks::mounts(), "/")
+}
+
 pub fn yours() -> bool {
     let mounts = disks::mounts();
     let home = paths::home();
