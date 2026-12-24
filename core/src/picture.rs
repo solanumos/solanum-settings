@@ -16,7 +16,7 @@ pub const SIZE: usize = SIDE as usize * SIDE as usize * 4;
 pub const PIECE: usize = 16 * 1024;
 const LARGEST: u64 = 32 << 20;
 const WIDEST: u32 = 20_000;
-const PIXELS: u64 = 50_000_000;
+const PIXELS: u64 = 64_000_000;
 const MODE: u32 = 0o644;
 
 fn odd(path: &Path) -> String {
@@ -33,7 +33,8 @@ fn upright(path: &Path, file: File) -> Result<DynamicImage, String> {
         .map_err(|_| odd())?;
     let (wide, high) = decoder.dimensions();
     if u64::from(wide) * u64::from(high) > PIXELS || wide.max(high) > WIDEST {
-        let words = "%s has more than 50 million pixels";
+        let words =
+            "%s has more than 64 million pixels. Choose a smaller one, or a screenshot of it";
         return Err(t(words, &[&path.display()]));
     }
     let mut limits = Limits::default();
