@@ -29,14 +29,19 @@ fn held() -> PathBuf {
 }
 
 fn hold(on: bool) -> Result<(), String> {
-    outside::set_dunst_rule(RULE, on)?;
     let path = held();
+    let changed = |done: std::io::Result<()>| {
+        done.map_err(|error| t("%s couldn't be changed: %s", &[&path.display(), &error]))
+    };
+    if !on {
+        outside::set_dunst_rule(RULE, false)?;
+        return changed(std::fs::remove_file(&path));
+    }
     let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-    let done = folder.and_then(|()| match on {
-        true => fs::write(&path, b""),
-        false => std::fs::remove_file(&path),
-    });
-    done.map_err(|error| t("%s couldn't be changed: %s", &[&path.display(), &error]))
+    changed(folder.and_then(|()| fs::write(&path, b"")))?;
+    outside::set_dunst_rule(RULE, true).inspect_err(|_| {
+        let _ = std::fs::remove_file(&path);
+    })
 }
 
 fn begin() -> Result<(), String> {
