@@ -7,14 +7,19 @@ use solanum_common::words::t;
 
 use crate::code;
 
+fn lines(text: &str) -> String {
+    let lines: Vec<_> = text.lines().map(clean).collect();
+    lines.join("\n")
+}
+
 fn say(event: Event) {
     if job::reason(&event).is_some() {
         return;
     }
     match event.kind {
-        Kind::Warn => eprintln!("{}", clean(&event.text)),
+        Kind::Warn => eprintln!("{}", lines(&event.text)),
         Kind::Progress | Kind::Log => {}
-        _ => println!("{}", clean(&event.text)),
+        _ => println!("{}", lines(&event.text)),
     }
 }
 
