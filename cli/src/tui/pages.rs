@@ -229,11 +229,17 @@ impl Pages {
 
     pub fn told(&mut self, told: Told) {
         match told {
-            Told::Asked(key, question) => {
+            Told::Asked(key, mut question) => {
+                for line in self.held.above(&key) {
+                    question.text = format!("{}\n{line}", question.text);
+                }
                 let dialog = Dialog::of(&question, &t("Go on", &[]));
                 let below = self.over.len().saturating_sub(1);
                 let asked = Over::Dialog(Box::new(dialog), Then::Answer(key));
                 self.over.insert(below, asked);
+                if self.over.len() == 1 {
+                    self.wary();
+                }
             }
             Told::Shown(code) => self.over.push(Over::Code(code)),
             Told::Done(key, done) => {

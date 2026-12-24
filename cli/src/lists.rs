@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use settings_core::Settings;
 use settings_core::list::{Action, Control, Item, List, MARKS, SET};
 use settings_core::question::Asks;
+use solanum_common::events::clean;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
@@ -82,14 +83,18 @@ pub fn json(all: &Settings, page: Option<&str>) -> Result<ExitCode, ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn line(item: &Item) -> String {
+    clean(&format!("{}  {}  {}", item.id, item.label, item.value)).into_owned()
+}
+
 pub fn plain(all: &Settings, page: Option<&str>) -> Result<ExitCode, ExitCode> {
     for list in chosen(all, page)? {
         println!("{}  {}", list.name, list.label);
         match settings_core::items(list) {
-            Err(why) => println!("  {why}"),
+            Err(why) => println!("  {}", clean(&why)),
             Ok(items) => {
                 for item in items {
-                    println!("  {}  {}  {}", item.id, item.label, item.value);
+                    println!("  {}", line(&item));
                 }
             }
         }
@@ -114,7 +119,7 @@ pub fn inside(all: &Settings, name: &str, id: &str, asked: bool) -> Result<ExitC
         return Ok(ExitCode::SUCCESS);
     }
     for item in items {
-        println!("{}  {}  {}", item.id, item.label, item.value);
+        println!("{}", line(&item));
     }
     Ok(ExitCode::SUCCESS)
 }

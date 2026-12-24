@@ -14,6 +14,8 @@ use solanum_common::events::Event;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+const ABOVE: usize = 6;
+
 pub type Items = Result<Vec<Item>, String>;
 
 pub struct Run {
@@ -218,6 +220,18 @@ impl Held {
         };
         let list = self.model.list(name).filter(|_| id.is_empty());
         list.is_some_and(|list| list.look == Look::Answer)
+    }
+
+    pub fn above(&self, key: &Key) -> Vec<String> {
+        let Some(run) = self.runs.get(key) else {
+            return Vec::new();
+        };
+        let warned = |(status, _): &&(Option<Status>, String)| *status == Some(Status::Warn);
+        let warned = run.steps.steps.iter().rev().take_while(warned);
+        let mut last: Vec<String> = warned.take(ABOVE).map(|(_, text)| text.clone()).collect();
+        last.extend(run.steps.said.iter().rev().take(ABOVE).cloned());
+        last.reverse();
+        last
     }
 
     pub fn missed(&self, key: &Key) -> String {

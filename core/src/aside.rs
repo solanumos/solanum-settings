@@ -27,11 +27,12 @@ pub fn on(hook: impl Fn(bool) + Send + Sync + 'static) {
     let _ = HOOK.set(Box::new(hook));
 }
 
+pub fn here() -> bool {
+    HOOK.get().is_some() && unsafe { libc::geteuid() } != 0
+}
+
 pub fn step() -> Option<Aside> {
-    let hook = HOOK.get()?;
-    if unsafe { libc::geteuid() } == 0 {
-        return None;
-    }
+    let hook = HOOK.get().filter(|_| here())?;
     let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     hook(true);
     Some(Aside { hook, _turn: turn })

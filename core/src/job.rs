@@ -1,10 +1,11 @@
+use std::io;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
 use solanum_common::events::{Ending, Event, Events, Kind};
 use solanum_common::privilege::{DISMISSED, NOT_ALLOWED};
-use solanum_common::run::Limit;
+use solanum_common::run::{Limit, Output};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
@@ -18,6 +19,7 @@ pub const READ: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(100);
 const LONGEST: Duration = Duration::from_secs(3 * 60 * 60);
 const PATIENCE: u64 = 10 * 60;
+const DEAF: &str = r#"exec "$@" </dev/null"#;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Key {
@@ -174,6 +176,11 @@ pub fn follow(mut events: Events, talk: &Talk) -> Result<(), String> {
     match failed {
         Some(why) => Err(why),
         None if last == Some(Kind::Skip) => Ok(()),
+        None if stopping && (ending.left || ending.signal.is_some()) => {
+            let words = "It didn't stop in time, so what it began may still finish";
+            (talk.say)(Event::new(Kind::Warn, &t(words, &[])));
+            Ok(())
+        }
         None if stopping => {
             (talk.say)(Event::new(Kind::Skip, &t("Stopped", &[])));
             Ok(())
@@ -196,14 +203,35 @@ pub fn unless_stopped<T: Send + 'static>(
     }
 }
 
-pub fn plain(command: &[String], secret: Option<&str>) -> Result<(), String> {
-    let mut limit = Limit::secs(PATIENCE);
-    if let Some(secret) = secret {
-        limit = limit.feed(format!("{secret}\n"));
+fn lent(command: &[String]) -> io::Result<Output> {
+    let mut args = vec!["-c", DEAF, "sh"];
+    args.extend(command.iter().map(String::as_str));
+    let mut events = Events::spawn("sh", &args, Duration::from_secs(PATIENCE))?;
+    while !events.ended() {
+        if events.wait(TICK).is_none() {
+            aside::lend(events.id());
+        }
     }
-    let output = limit
-        .capture(&command[0], &command[1..])
-        .map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))?;
+    let ending = events.end();
+    Ok(Output {
+        code: ending.code,
+        signal: ending.signal,
+        timed_out: ending.timed_out,
+        stderr: ending.errors.into_bytes(),
+        ..Output::default()
+    })
+}
+
+pub fn plain(command: &[String], secret: Option<&str>) -> Result<(), String> {
+    let limit = Limit::secs(PATIENCE);
+    let output = match secret {
+        Some(secret) => limit
+            .feed(format!("{secret}\n"))
+            .capture(&command[0], &command[1..]),
+        None if aside::here() => lent(command),
+        None => limit.capture(&command[0], &command[1..]),
+    };
+    let output = output.map_err(|error| t("%s didn't start: %s", &[&command[0], &error]))?;
     if output.ok() {
         Ok(())
     } else {
