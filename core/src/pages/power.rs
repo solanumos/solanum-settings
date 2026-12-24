@@ -24,6 +24,8 @@ const POINTS: u32 = 2000;
 const GAP: u64 = 4;
 const STATE: &str = "/sys/power/state";
 const SWAPS: &str = "/proc/swaps";
+const START: &str = "/proc/cmdline";
+const RESUME: &str = "/sys/power/resume";
 const LIDS: &str = "/proc/acpi/button/lid";
 const MOST: u64 = 1 << 16;
 
@@ -79,8 +81,7 @@ fn shut(does: &str) -> Result<(), String> {
 
 fn hibernates() -> bool {
     let has = |file: &str| fs::read_text(Path::new(file), MOST).unwrap_or_default();
-    let on_disk = |line: &str| !line.contains("/zram") && !line.starts_with("Filename");
-    has(STATE).split_whitespace().any(|word| word == "disk") && has(SWAPS).lines().any(on_disk)
+    power::wakes(&has(STATE), &has(SWAPS), &has(START), &has(RESUME))
 }
 
 fn hibernate() -> Result<(), String> {
