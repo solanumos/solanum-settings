@@ -103,6 +103,13 @@ fn echo() -> Option<libc::termios> {
     read.then(|| unsafe { kept.assume_init() })
 }
 
+fn stop_others() {
+    if let Some(mut now) = echo() {
+        now.c_lflag |= libc::TOSTOP;
+        unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &now) };
+    }
+}
+
 impl Bell {
     pub fn new() -> io::Result<Bell> {
         let bell = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
@@ -130,6 +137,7 @@ impl Screen {
     pub fn start(bell: Bell) -> io::Result<Screen> {
         let kit = tui::Screen::start()?;
         style::force_color_output(true);
+        stop_others();
         stop::listen();
         stop::ring(Some(bell.fd()));
         quiet();
@@ -189,6 +197,7 @@ impl Screen {
         }
         unsafe { libc::tcflush(libc::STDIN_FILENO, libc::TCIFLUSH) };
         terminal::enable_raw_mode()?;
+        stop_others();
         execute!(io::stdout(), EnterAlternateScreen, cursor::Hide)?;
         self.terminal.clear()
     }
