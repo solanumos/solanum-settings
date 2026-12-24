@@ -971,7 +971,10 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
         return;
     };
     window.aim.forget();
-    window.starts(&Key::Row(name.to_string()), shown.row.events);
+    let key = Key::Row(name.to_string());
+    if !shown.row.events || !window.model.busy(&key) {
+        window.starts(&key, shown.row.events);
+    }
     let value = (shown.row.kind != Kind::Button).then_some(value);
     window.model.change(name, value);
 }
