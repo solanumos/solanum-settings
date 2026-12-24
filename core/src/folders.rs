@@ -105,8 +105,19 @@ pub fn by_hand(debians: &str) -> Option<String> {
     own.next()
 }
 
+fn plain(letter: char) -> bool {
+    letter.is_alphanumeric() || " _-".contains(letter)
+}
+
+pub fn suggested(folder: &str) -> String {
+    let kept: String = folder.chars().filter(|letter| plain(*letter)).collect();
+    let words: Vec<&str> = kept.split_whitespace().collect();
+    let name: String = words.join(" ").chars().take(LONGEST).collect();
+    let name = name.trim_matches(|letter: char| !letter.is_alphanumeric());
+    name_ok(name).map_or(String::new(), |()| name.to_string())
+}
+
 pub fn name_ok(name: &str) -> Result<(), String> {
-    let plain = |letter: char| letter.is_alphanumeric() || " _-".contains(letter);
     let ends = [name.chars().next(), name.chars().last()];
     let ends = ends
         .iter()
