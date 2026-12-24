@@ -674,6 +674,7 @@ impl Window {
         if let Some((line, _)) = &line {
             line.end(if run.is_some() { "" } else { why });
         }
+        let lost = run.is_none() && !why.is_empty();
         let seen = match (&run, &line) {
             (Some(run), _) => run.line.widget.is_mapped(),
             (None, Some((line, _))) => line.widget.is_mapped(),
@@ -689,7 +690,9 @@ impl Window {
                 self.notice.say(&self.label(key), why);
             }
         }
-        if self.leaving.get() && !self.model.working() {
+        if self.leaving.get() && lost {
+            self.present();
+        } else if self.leaving.get() && !self.model.working() {
             self.window.destroy();
         }
     }
