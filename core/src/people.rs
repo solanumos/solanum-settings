@@ -360,7 +360,10 @@ impl Computer<'_> {
         if let (Ok(home), DELETE) = (&home, files) {
             problems.extend(gone(std::fs::remove_dir_all(home), home));
         }
-        (self.run)("deluser", &[login], None)?;
+        (self.run)("deluser", &[login], None).map_err(|why| match files {
+            DELETE => t("the files are gone, but the account stays: %s", &[&why]),
+            _ => why,
+        })?;
         problems.extend(self.forget(login));
         problems.extend(reused);
         match (home, files) {
