@@ -267,7 +267,12 @@ fn turn(value: &str) -> Result<(), String> {
 fn set_widgets(value: &str) -> Result<(), String> {
     turn(value)?;
     let layout = config()?.layout;
-    let value = placed(&whole()?, value, &SWITCHED.map(|(name, _)| name));
+    let hidden: Vec<&str> = SWITCHED
+        .map(|(name, _)| name)
+        .into_iter()
+        .filter(|name| off(name))
+        .collect();
+    let value = placed(&whole()?, value, &hidden);
     let value = value.as_str();
     if arranged(&shipped(layout)?) == value {
         return set_layout(layout);
