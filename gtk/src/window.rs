@@ -695,6 +695,7 @@ impl Window {
         };
         if let Some(run) = run {
             run.end(done);
+            self.hints(&run.line.widget, &keys::run(false));
             self.settled(key, done.is_ok());
         }
         if !why.is_empty() {
@@ -792,7 +793,7 @@ impl Window {
         let (window, own) = (Rc::downgrade(self), key.clone());
         run.on_escape(move || window.upgrade().is_some_and(|window| window.closed(&own)));
         page.insert_after(&run.line.widget, &line.widget);
-        self.hints(&run.line.widget, &keys::said(&keys::RUN));
+        self.hints(&run.line.widget, &keys::run(true));
         run.line.widget.grab_focus();
         self.runs.borrow_mut().insert(key.clone(), run);
     }

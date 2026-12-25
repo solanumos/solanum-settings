@@ -8,7 +8,6 @@ pub type Said = (&'static str, String);
 
 pub const KEYS: Hint = ("?", "keys");
 pub const PAGES: [Hint; 3] = [("Up Down", "pages"), ("Enter", "open"), KEYS];
-pub const RUN: [Hint; 3] = [("Up Down", "move"), ("Enter", "stop or close"), KEYS];
 pub const ARRANGE: [Hint; 3] = [MOVE, ("Enter", "arrange"), KEYS];
 pub const TILE: [Hint; 5] = [
     ("Left Right", "move"),
@@ -27,7 +26,10 @@ pub const SHEET: [Hint; 10] = [
         "Enter",
         "Open, choose, edit, or do what the row's button says",
     ),
-    ("Space", "Flip a switch, or see what else a row can do"),
+    (
+        "Space",
+        "Turn a switch on or off, or see what else a row can do",
+    ),
     ("Tab", "Go between the pages and the rows"),
     ("/", "Search every setting; typing does too"),
     ("Esc", "Go back: stop editing, clear the search, close"),
@@ -59,7 +61,7 @@ pub fn in_terminal() -> Vec<Hint> {
 
 pub fn hints(kind: Kind) -> &'static [Hint] {
     match kind {
-        Kind::Toggle => &[MOVE, ("Space", "flip"), KEYS],
+        Kind::Toggle => &[MOVE, ("Space", "on or off"), KEYS],
         Kind::Choice => &[MOVE, ("Left Right", "change"), ("Enter", "choose"), KEYS],
         Kind::Slider => &[MOVE, ("Left Right", "change"), KEYS],
         Kind::Time | Kind::Text => &[MOVE, ("Enter", "edit"), KEYS],
@@ -72,6 +74,11 @@ pub fn hints(kind: Kind) -> &'static [Hint] {
             KEYS,
         ],
     }
+}
+
+pub fn run(running: bool) -> Vec<Said> {
+    let enter = if running { "stop" } else { "close" };
+    said(&[MOVE, ("Enter", enter), KEYS])
 }
 
 pub fn said(hints: &[Hint]) -> Vec<Said> {
