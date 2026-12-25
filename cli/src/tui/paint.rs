@@ -73,7 +73,8 @@ fn fitted(mut hints: Vec<Hint>, room: usize) -> Line<'static> {
         hints.remove(0);
     }
     while keyed(&hints).width() > room {
-        hints.pop();
+        let last = hints.iter().rposition(|(keys, _)| *keys != "Tab");
+        hints.remove(last.unwrap_or(0));
     }
     keyed(&hints)
 }
