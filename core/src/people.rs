@@ -207,6 +207,11 @@ fn gone(done: io::Result<()>, path: &Path) -> Option<String> {
     }
 }
 
+fn begun(home: &Path, info: &std::fs::Metadata) -> bool {
+    let empty = std::fs::read_dir(home).is_ok_and(|mut inside| inside.next().is_none());
+    info.uid() == 0 && empty
+}
+
 impl Computer<'_> {
     fn at(&self, path: &str) -> PathBuf {
         self.root.join(path.trim_start_matches('/'))
@@ -230,7 +235,7 @@ impl Computer<'_> {
         let usual = Path::new(HOMES).join(&person.login);
         let home = self.at(&usual.display().to_string());
         let theirs = match home.symlink_metadata() {
-            Ok(info) => info.is_dir() && info.uid() == person.id,
+            Ok(info) => info.is_dir() && (info.uid() == person.id || begun(&home, &info)),
             Err(error) => error.kind() == io::ErrorKind::NotFound,
         };
         if person.home != usual || !theirs {
