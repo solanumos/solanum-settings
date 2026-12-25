@@ -6,7 +6,7 @@ windows	Windows and workspaces	Look	Gaps, focus, snapping, workspaces, the overv
 accessibility	Accessibility	Look	Text and pointer size, the screen reader, and the on-screen keyboard	Seeing|Typing
 updates	Updates	Safety	Waiting updates, updating now, automatic updates, the mirror and the history	Now|Automatic updates|Sources|History
 restore	Restore points	Safety	The system as it was, what changed since, and how many are kept	Restore points|How many are kept
-backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|File history|How many are kept|Password and health
+backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|How many are kept|Password and health|File history
 check	Check	Safety	The system check, its safe fixes, and the report you can send	Check|Report|Crash logs
 display	Display	Devices	Brightness, scale, how the screens are arranged, and night light	Brightness|Screens|Night light
 sound	Sound	Devices	Speakers, microphones, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
