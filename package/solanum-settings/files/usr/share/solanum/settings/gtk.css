@@ -206,6 +206,10 @@ list.rows > row.run progressbar > trough > progress {
   min-height: 4px;
 }
 
+list.rows > row.run box.mark {
+  min-height: 15pt;
+}
+
 list.rows > row.run label.code.soft {
   color: var(--soft);
 }
