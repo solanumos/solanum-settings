@@ -70,7 +70,7 @@ pub fn ask(
     let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
     column.append(&search);
     column.append(&view);
-    let (window, _) = dialog::window(parent, &question.text, &column);
+    let (window, _) = dialog::window(parent, [&question.text, &question.leave], &column);
     let answer = dialog::once(&window, answered);
     let (items, closes) = (question.items.clone(), window.downgrade());
     list.connect_row_activated(move |_, row| {

@@ -21,11 +21,19 @@ pub struct Question {
     pub asks: Asks,
     pub text: String,
     pub items: Vec<String>,
+    pub leave: String,
 }
 
 pub const FEW: usize = 6;
 const LINES: usize = 12;
 const LETTERS: usize = 1000;
+
+pub fn leaves(word: &str) -> String {
+    match word {
+        "" => t("Go back", &[]),
+        word => word.to_string(),
+    }
+}
 
 impl Question {
     pub fn long(&self) -> bool {
@@ -59,6 +67,7 @@ impl Asks {
             asks: self,
             text: text.to_string(),
             items: items.iter().map(|item| item.to_string()).collect(),
+            leave: String::new(),
         }
     }
 
@@ -89,6 +98,7 @@ impl From<Event> for Question {
             },
             text: event.text,
             items: event.items,
+            leave: event.leave,
         }
     }
 }

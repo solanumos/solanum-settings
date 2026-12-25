@@ -427,7 +427,10 @@ impl Pages {
         let labels = actions.iter().enumerate();
         let labels = labels.map(|(at, action)| (at.to_string(), action.label.clone()));
         let dialog = Dialog::menu(&item.label, &item.whole, labels.collect());
-        self.ask(dialog, Then::More(key.clone(), actions));
+        self.ask(
+            dialog.or(Action::left(&actions)),
+            Then::More(key.clone(), actions),
+        );
     }
 
     pub fn pick(&mut self, key: &Key) {

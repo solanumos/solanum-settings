@@ -189,13 +189,12 @@ impl Pages {
         };
         let leaves = match &over {
             Over::Dialog(dialog, _) => dialog.leaves(),
-            _ => "go back",
+            _ => t("go back", &[]),
         };
-        let leaves = ("Esc", t(leaves, &[]));
         let keys = Keys {
             own,
             always,
-            leaves,
+            leaves: ("Esc", leaves),
         };
         place.put_keys(frame, keys);
         point(frame, cursor, place.left);

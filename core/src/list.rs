@@ -67,6 +67,8 @@ pub struct Does {
     #[serde(default)]
     pub question: String,
     #[serde(default)]
+    pub leave: String,
+    #[serde(default)]
     pub files: Vec<String>,
     #[serde(default)]
     pub run: Vec<String>,
@@ -135,6 +137,7 @@ pub struct Action {
     pub name: String,
     pub label: String,
     pub asks: Option<Question>,
+    pub leave: String,
     pub goes: Option<(String, String)>,
     pub steps: bool,
     pub inside: bool,
@@ -218,6 +221,11 @@ impl Action {
             goes: Some((page.to_string(), row.to_string())),
             ..Action::new("open", label)
         }
+    }
+
+    pub fn left(actions: &[Action]) -> &str {
+        let mut words = actions.iter().map(|action| action.leave.as_str());
+        words.find(|word| !word.is_empty()).unwrap_or_default()
     }
 }
 
@@ -379,6 +387,7 @@ pub fn status(word: &str) -> Option<Status> {
 impl Does {
     pub fn action(&self, label: &str, detail: &str) -> Action {
         let words = t(&self.label, &[]);
+        let leave = t(&self.leave, &[]);
         let question = t(&self.question, &[&label, &detail]);
         let items: Vec<&str> = match self.asks {
             Some(Asks::Sure) => vec![words.as_str()],
@@ -386,7 +395,11 @@ impl Does {
         };
         Action {
             name: self.name.clone(),
-            asks: self.asks.map(|asks| asks.question(&question, &items)),
+            asks: self.asks.map(|asks| Question {
+                leave: leave.clone(),
+                ..asks.question(&question, &items)
+            }),
+            leave,
             label: words,
             steps: self.events,
             ..Action::default()
@@ -400,6 +413,9 @@ impl Does {
         }
         if self.asks.is_some() != one_line(&self.question) {
             return Err(format!("{name}: asks and question go together"));
+        }
+        if !self.leave.is_empty() && !one_line(&self.leave) {
+            return Err(format!("{name}: leave is one line"));
         }
         if !self.files.is_empty() && self.asks != Some(Asks::File) {
             return Err(format!("{name}: files goes with asks = \"file\""));

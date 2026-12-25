@@ -8,7 +8,7 @@ use settings_core::keys::{self, Said};
 use settings_core::list::{Action, Item, List, REMOVE};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
-use settings_core::question::Asks;
+use settings_core::question::{Asks, Question};
 use settings_core::row::{Choice, Kind, Row};
 use settings_core::search;
 use settings_core::whys::Whys;
@@ -932,7 +932,10 @@ impl Window {
     fn choose(self: &Rc<Self>, key: &Key, title: &str, words: &str, actions: Vec<Action>) {
         let labels: Vec<&str> = actions.iter().map(|action| action.label.as_str()).collect();
         let text = [title, words].join("\n");
-        let question = Asks::Sure.question(text.trim_end(), &labels);
+        let question = Question {
+            leave: Action::left(&actions).to_string(),
+            ..Asks::Sure.question(text.trim_end(), &labels)
+        };
         let (window, key) = (self.clone(), key.clone());
         ask(&self.window, &question, "", move |answer| {
             let mut actions = actions.into_iter();

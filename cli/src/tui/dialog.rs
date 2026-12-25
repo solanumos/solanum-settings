@@ -3,7 +3,7 @@ use ratatui::text::{Line, Span};
 use settings_core::browse::Found;
 use settings_core::chords;
 use settings_core::keys::Said as Hint;
-use settings_core::question::{Asks, Question};
+use settings_core::question::{Asks, Question, leaves};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
@@ -48,6 +48,7 @@ pub enum Body {
 pub struct Dialog {
     title: String,
     text: String,
+    leave: String,
     columns: bool,
     help: String,
     pub body: Body,
@@ -122,8 +123,7 @@ impl Menu {
         Given::Nothing
     }
 
-    fn draw(&mut self, text: &[Line<'static>], width: usize, room: usize) -> Sight {
-        let back = t("Go back", &[]);
+    fn draw(&mut self, text: &[Line<'static>], back: String, width: usize, room: usize) -> Sight {
         let found = self.found();
         let found = found.iter().map(|item| item.1.clone());
         let items: Vec<String> = std::iter::once(back).chain(found).collect();
@@ -178,13 +178,6 @@ impl Menu {
             }
         }
         hints
-    }
-
-    fn leaves(&self) -> &'static str {
-        match self.typed.is_empty() {
-            true => "go back",
-            false => "clear",
-        }
     }
 }
 
@@ -323,9 +316,17 @@ impl Dialog {
         Dialog {
             title: title.to_string(),
             text: text.to_string(),
+            leave: String::new(),
             columns: false,
             help: String::new(),
             body: Body::Menu(Menu::new(items)),
+        }
+    }
+
+    pub fn or(self, leave: &str) -> Dialog {
+        Dialog {
+            leave: leave.to_string(),
+            ..self
         }
     }
 
@@ -362,7 +363,8 @@ impl Dialog {
         };
         if question.asks == Asks::Sure {
             let pair = |item: &String| (item.clone(), item.clone());
-            return Dialog::menu(title, text, question.items.iter().map(pair).collect());
+            let items = question.items.iter().map(pair).collect();
+            return Dialog::menu(title, text, items).or(&question.leave);
         }
         let first = match question.asks {
             Asks::Text => question.items.first().map_or("", String::as_str),
@@ -372,6 +374,7 @@ impl Dialog {
         Dialog {
             title: title.to_string(),
             text: text.to_string(),
+            leave: question.leave.clone(),
             columns: false,
             help: String::new(),
             body: Body::Field(Box::new(Entered {
@@ -408,10 +411,11 @@ impl Dialog {
         }
     }
 
-    pub fn leaves(&self) -> &'static str {
+    pub fn leaves(&self) -> String {
         match &self.body {
-            Body::Menu(menu) => menu.leaves(),
-            Body::Field(_) => "go back",
+            Body::Menu(menu) if !menu.typed.is_empty() => t("clear", &[]),
+            _ if self.leave.is_empty() => t("go back", &[]),
+            _ => self.leave.to_lowercase(),
         }
     }
 
@@ -435,7 +439,7 @@ impl Dialog {
         let text: Vec<Line> = text.into_iter().map(inset).collect();
         let left = height.saturating_sub(lines.len());
         let mut sight = match &mut self.body {
-            Body::Menu(menu) => menu.draw(&text, width, left),
+            Body::Menu(menu) => menu.draw(&text, leaves(&self.leave), width, left),
             Body::Field(entered) => entered.draw(&text, width, left),
         };
         let above = lines.len();
