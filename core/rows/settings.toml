@@ -240,6 +240,17 @@ needs = ["/usr/bin/solanum-pointer"]
 run = ["solanum-pointer"]
 
 [[row]]
+name = "accessibility.motion"
+page = "accessibility"
+section = "Seeing"
+label = "Animations"
+help = "Turned off, lists, marks and the logo stand still"
+keywords = ["motion", "movement", "reduce motion", "dizzy"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.interface enable-animations"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
 name = "accessibility.reader"
 page = "accessibility"
 section = "Seeing"
