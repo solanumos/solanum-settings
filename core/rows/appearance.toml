@@ -4,7 +4,7 @@ page = "appearance"
 section = "Theme"
 label = "Theme"
 help = "The colours of the desktop, the terminal and the apps that follow it"
-keywords = ["colours", "colors", "dark", "light", "palette", "style"]
+keywords = ["colours", "colors", "dark", "light", "palette", "style", "contrast", "high contrast"]
 kind = "choice"
 own = true
 
@@ -206,7 +206,7 @@ label = "Full"
 [[row]]
 name = "appearance.icons"
 page = "appearance"
-section = "Icons and cursor"
+section = "Icons and pointer"
 label = "Icons"
 help = "In apps. A theme with icons of its own brings them along"
 keywords = ["icon theme", "pictures"]
@@ -217,10 +217,10 @@ needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
 [[row]]
 name = "appearance.cursor"
 page = "appearance"
-section = "Icons and cursor"
-label = "Cursor"
-help = "The pointer's look. Open apps may keep the old one until reopened"
-keywords = ["pointer", "mouse", "arrow"]
+section = "Icons and pointer"
+label = "Pointer"
+help = "Its look. Open apps may keep the old one until reopened"
+keywords = ["cursor", "mouse", "arrow"]
 kind = "choice"
 own = true
 needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
@@ -228,10 +228,10 @@ needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
 [[row]]
 name = "appearance.cursor-size"
 page = "appearance"
-section = "Icons and cursor"
-label = "Cursor size"
+section = "Icons and pointer"
+label = "Pointer size"
 help = "Everywhere, as in Accessibility"
-keywords = ["pointer", "mouse", "larger", "big"]
+keywords = ["cursor size", "mouse", "larger", "big"]
 kind = "choice"
 own = true
 needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
