@@ -22,6 +22,7 @@ const BUILT: &str = "built";
 const LICENSE: &str = "license ";
 const CREDITS: &str = "credits ";
 const DPKG: &str = "dpkg-query";
+const WHOLE: &str = "solanum";
 
 pub const LISTS: &[Live] = &[
     Live {
@@ -77,10 +78,18 @@ pub const LISTS: &[Live] = &[
     },
 ];
 
+fn release() -> String {
+    let packages = shipped::packages().unwrap_or_default();
+    let whole = packages.iter().find(|package| package.name == WHOLE);
+    let number = whole.and_then(|package| package.version.split(['-', '+', '~']).next());
+    number.unwrap_or_default().to_string()
+}
+
 fn system() -> Vec<Item> {
     let debian = read(Path::new(DEBIAN));
     let built = t("Built on Debian %s. Not part of Debian", &[&debian]);
-    let version = Item::new("version", &t("Version", &[])).value(&home::system());
+    let system = format!("{} {}", home::system(), release());
+    let version = Item::new("version", &t("Version", &[])).value(system.trim());
     let kernel = Item::new("kernel", &t("Kernel", &[]));
     vec![
         version.detail(&built),
