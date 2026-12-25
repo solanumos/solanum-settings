@@ -22,6 +22,7 @@ const SHORT: usize = 14;
 const LOW: usize = 10;
 const NEAR: usize = 2;
 const AIR: usize = 2;
+const MARKED: usize = 6;
 const MOVES: &str = "Up Down";
 
 type Lines = Vec<Line<'static>>;
@@ -273,10 +274,19 @@ impl Pages {
         let empty = lines.get(self.top).is_some_and(|line| line.width() == 0);
         let from = self.top + usize::from(empty);
         let last = (from + height).min(all);
-        let alone = (from..last).rev();
-        let alone = alone.take_while(|at| last < all && !named[*at]).count();
+        let more = |words: &str| inset(Line::from(dim(t(words, &[]))));
+        let mut lines: Lines = lines.into_iter().take(last).skip(from).collect();
+        let (above, below) = (from > 0, last < all);
+        if let Some(line) = lines.first_mut().filter(|_| above && height > MARKED) {
+            *line = more("↑ more");
+        }
+        if below && height > MARKED {
+            let alone = (from..last - 1).rev().take_while(|at| !named[*at]).count();
+            lines.truncate(lines.len() - 1 - alone);
+            lines.push(more("↓ more"));
+        }
         Sight {
-            lines: lines.into_iter().take(last - alone).skip(from).collect(),
+            lines,
             cursor: chosen.map(|chosen| (GUTTER, chosen - from)),
             scrolls: all > height,
         }
