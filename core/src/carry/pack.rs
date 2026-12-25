@@ -73,12 +73,7 @@ fn header(kind: EntryType, size: u64, mode: u32) -> Header {
     header
 }
 
-fn packed(
-    root: &Path,
-    found: &Found,
-    about: &About,
-    stopped: Stopped,
-) -> Result<Vec<u8>, String> {
+fn packed(root: &Path, found: &Found, about: &About, stopped: Stopped) -> Result<Vec<u8>, String> {
     let mut into = Builder::new(Vec::new());
     let about = About {
         solanum: FORMAT,
