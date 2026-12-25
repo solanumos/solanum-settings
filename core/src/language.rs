@@ -15,6 +15,8 @@ const SOURCES: &str = "/usr/share/i18n/locales";
 const GENERATED: &str = "/etc/locale.gen";
 const FILE: &str = "/etc/default/locale";
 const PROGRAM: &str = "/usr/sbin/locale-gen";
+const ARCHIVE: &str = "/usr/lib/locale/locale-archive";
+const KEPT: &str = "/usr/lib/locale/.locale-archive.solanum";
 const PLAIN: &str = "C.UTF-8";
 const UTF8: &str = "UTF-8";
 const MOST: u64 = 1 << 20;
@@ -110,7 +112,7 @@ fn enable(name: &str) -> Result<String, String> {
     Ok(text)
 }
 
-fn generate(name: &str) -> Result<(), String> {
+fn run(name: &str) -> Result<(), String> {
     let output = Limit::secs(PATIENCE)
         .capture::<&str>(PROGRAM, &[])
         .map_err(|error| t("%s didn't run: %s", &[&"locale-gen", &error]))?;
@@ -122,6 +124,30 @@ fn generate(name: &str) -> Result<(), String> {
         return Err(t(words, &[&label(name)]));
     }
     Ok(())
+}
+
+fn put_back() {
+    if std::fs::rename(KEPT, ARCHIVE).is_ok() {
+        let _ = std::fs::remove_file(KEPT);
+    }
+}
+
+fn generate(name: &str) -> Result<(), String> {
+    put_back();
+    match std::fs::hard_link(ARCHIVE, KEPT) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            return Err(t("%s can't be kept: %s", &[&ARCHIVE, &error]));
+        }
+        _ => {}
+    }
+    let made = run(name);
+    match made {
+        Ok(()) => {
+            let _ = std::fs::remove_file(KEPT);
+        }
+        Err(_) => put_back(),
+    }
+    made
 }
 
 fn add(name: &str) -> Result<(), String> {

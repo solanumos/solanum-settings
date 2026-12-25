@@ -229,8 +229,10 @@ impl Computer<'_> {
     fn home(&self, person: &Person) -> Result<PathBuf, String> {
         let usual = Path::new(HOMES).join(&person.login);
         let home = self.at(&usual.display().to_string());
-        let info = home.symlink_metadata();
-        let theirs = info.is_ok_and(|info| info.is_dir() && info.uid() == person.id);
+        let theirs = match home.symlink_metadata() {
+            Ok(info) => info.is_dir() && info.uid() == person.id,
+            Err(error) => error.kind() == io::ErrorKind::NotFound,
+        };
         if person.home != usual || !theirs {
             let words = "%s isn't a home of %s's own in /home, so its files can't be deleted here";
             return Err(t(words, &[&person.home.display(), &person.login]));
@@ -253,6 +255,10 @@ impl Computer<'_> {
         if let Some(why) = weakness(password) {
             return Err(why);
         }
+        if self.book()?.person(login).is_ok() {
+            let words = "There's someone named %s already. If adding them was cut short and they can't log in, remove them and add them again";
+            return Err(t(words, &[&login]));
+        }
         let home = self.at(HOMES).join(login);
         if home.symlink_metadata().is_ok() {
             let words = "%s/%s is there already, so move it away or choose another name";
@@ -269,9 +275,8 @@ impl Computer<'_> {
             STANDARD => GROUPS.to_string(),
             _ => format!("{ADMINS},{GROUPS}"),
         };
-        let done = self
-            .set_password(login, password)
-            .and_then(|()| (self.run)("usermod", &["-aG", &groups, "--", login], None));
+        let done = (self.run)("usermod", &["-aG", &groups, "--", login], None)
+            .and_then(|()| self.set_password(login, password));
         done.map_err(|why| match (self.run)("deluser", &[login], None) {
             Ok(()) => match gone(std::fs::remove_dir_all(&home), &home) {
                 None => why,
@@ -351,11 +356,18 @@ impl Computer<'_> {
         let person = book.person(login)?;
         let home = self.home(person);
         let reused = self.never_again(person.id).err();
-        (self.run)("deluser", &[login], None)?;
-        let mut problems = self.forget(login);
+        let mut problems = Vec::new();
+        if let (Ok(home), DELETE) = (&home, files) {
+            problems.extend(gone(std::fs::remove_dir_all(home), home));
+        }
+        (self.run)("deluser", &[login], None).map_err(|why| match files {
+            DELETE => t("the files are gone, but the account stays: %s", &[&why]),
+            _ => why,
+        })?;
+        problems.extend(self.forget(login));
         problems.extend(reused);
         match (home, files) {
-            (Ok(home), DELETE) => problems.extend(gone(std::fs::remove_dir_all(&home), &home)),
+            (Ok(_), DELETE) => {}
             (Ok(home), _) => problems.extend(gone((self.shut)(&home), &home)),
             (Err(_), _) => {
                 let words = "%s stays as it is, since it isn't a home of theirs in /home";

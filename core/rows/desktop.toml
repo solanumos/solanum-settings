@@ -571,7 +571,7 @@ value = "workspaces"
 label = "Switch workspaces"
 link = "sway/mouse-side-workspaces.conf"
 to = "/usr/share/solanum/desktop/options/mouse-side-workspaces.conf"
-live = ["bindsym --no-warn --whole-window button8 workspace prev_on_output", "bindsym --no-warn --whole-window button9 workspace next_on_output"]
+live = ["bindsym --no-warn --whole-window button8 exec solanum-workspace prev", "bindsym --no-warn --whole-window button9 exec solanum-workspace next"]
 
 [[row]]
 name = "mouse.middle-paste"
