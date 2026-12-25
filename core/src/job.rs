@@ -17,7 +17,7 @@ use crate::question::{Asks, Question};
 pub const SLOW: Duration = Duration::from_millis(400);
 pub const READ: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(100);
-const LONGEST: Duration = Duration::from_secs(3 * 60 * 60);
+const LONGEST: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const PATIENCE: u64 = 10 * 60;
 const DEAF: &str = r#"exec "$@" </dev/null"#;
 
