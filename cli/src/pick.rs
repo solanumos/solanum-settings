@@ -10,25 +10,24 @@ use solanum_common::words::t;
 use crate::{WINDOW, next, open};
 
 const PICK: &str = "/usr/lib/solanum/pick";
-const WIDTH: usize = 60;
 const LONGEST: usize = 30;
-const QUICK: Duration = Duration::from_millis(40);
+const QUICK: Duration = Duration::from_millis(150);
 const PATIENCE: u64 = 60 * 60;
 
 fn line(row: &Row, value: Option<&str>) -> String {
+    let label = t(&row.label, &[]);
     let value = match (row.kind, value) {
-        (Kind::Button | Kind::Arrange, _) => "›".to_string(),
-        (_, Some(value)) => row.shown(value),
-        (_, None) => String::new(),
+        (Kind::Button | Kind::Arrange, _) => return format!("{label} ›"),
+        (_, value) => value.map_or(String::new(), |value| row.shown(value)),
     };
-    let value = match value.chars().count() > LONGEST {
-        true => value.chars().take(LONGEST - 1).chain(['…']).collect(),
-        false => value,
-    };
-    let room = WIDTH.saturating_sub(value.chars().count() + 2);
-    let label: String = row.label.chars().take(room).collect();
-    let gap = WIDTH.saturating_sub(label.chars().count() + value.chars().count());
-    format!("{label}{}{value}", " ".repeat(gap.max(2)))
+    match value.chars().count() {
+        0 => label,
+        long if long > LONGEST => {
+            let short: String = value.chars().take(LONGEST - 1).collect();
+            format!("{label}: {short}…")
+        }
+        _ => format!("{label}: {value}"),
+    }
 }
 
 fn choose(prompt: &str, lines: &[String], at: usize, said: Option<&str>) -> Option<usize> {
