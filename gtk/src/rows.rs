@@ -84,6 +84,7 @@ impl Shown {
         widget.set_sensitive(shown);
         if let Some(control) = classed::<gtk::Box>(widget, "control") {
             control.set_visible(shown);
+            control.set_opacity(if value.is_ok() { 1.0 } else { 0.0 });
         }
     }
 
