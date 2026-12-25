@@ -382,11 +382,11 @@ impl Model {
             }
             let (inner, own) = (self.inner.clone(), key.clone());
             self.inner.run(key, &row.page, move |talk| {
-                value::change(&changed, value.as_deref(), talk)?;
+                let mut done = value::change(&changed, value.as_deref(), talk);
                 while let Some(next) = inner.next(&own).filter(|_| !(talk.stopped)()) {
-                    value::change(&changed, Some(&next), talk)?;
+                    done = value::change(&changed, Some(&next), talk);
                 }
-                Ok(())
+                done
             });
             return;
         }
