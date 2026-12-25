@@ -64,10 +64,11 @@ fn size(words: &[String]) -> Option<String> {
     })
 }
 
-fn profiles(text: &str) -> Vec<Profile> {
+fn profiles(text: &str) -> Result<Vec<Profile>, String> {
     let mut found = Vec::new();
     let mut open: Option<Profile> = None;
     let mut depth = 0usize;
+    let mut begun = 0;
     for (at, line) in text.lines().enumerate() {
         let words = words(line);
         let Some(first) = words.first().map(String::as_str) else {
@@ -91,10 +92,17 @@ fn profiles(text: &str) -> Vec<Profile> {
                 found.push(profile);
             }
         } else if line.trim_end().ends_with('{') {
+            if depth == 0 {
+                begun = at + 1;
+            }
             depth += 1;
         }
     }
-    found
+    if depth > 0 {
+        let words = "%s can't be read: the { in line %d has no }";
+        return Err(t(words, &[&paths::yours(FILE).display(), &begun]));
+    }
+    Ok(found)
 }
 
 impl Profile {
@@ -176,15 +184,15 @@ fn text() -> Result<String, String> {
     }
 }
 
-fn without(text: &str, id: &str) -> Vec<String> {
-    let gone = profiles(text);
+fn without(text: &str, id: &str) -> Result<Vec<String>, String> {
+    let gone = profiles(text)?;
     let gone: Vec<&Profile> = gone.iter().filter(|profile| profile.id() == id).collect();
     let kept = text.lines().enumerate().filter(|(at, _)| {
         !gone
             .iter()
             .any(|profile| (profile.from..=profile.to).contains(at))
     });
-    kept.map(|(_, line)| line.to_string()).collect()
+    Ok(kept.map(|(_, line)| line.to_string()).collect())
 }
 
 fn write(lines: &[String]) -> Result<(), String> {
@@ -205,7 +213,7 @@ fn write(lines: &[String]) -> Result<(), String> {
 }
 
 pub fn kept() -> Result<Vec<Profile>, String> {
-    text().map(|text| profiles(&text))
+    profiles(&text()?)
 }
 
 pub fn now() -> Result<String, String> {
@@ -216,7 +224,7 @@ pub fn keep() -> Result<(), String> {
     let outputs = connected()?;
     let names = names(&outputs);
     let id = id(&names);
-    let mut lines = without(&text()?, &id);
+    let mut lines = without(&text()?, &id)?;
     lines.push(format!("profile {} {{", quoted(&id)));
     let screens = outputs.iter().zip(&names);
     lines.extend(screens.map(|(output, name)| line(output, name)));
@@ -225,5 +233,5 @@ pub fn keep() -> Result<(), String> {
 }
 
 pub fn forget(id: &str) -> Result<(), String> {
-    write(&without(&text()?, id))
+    write(&without(&text()?, id)?)
 }
