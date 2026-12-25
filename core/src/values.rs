@@ -139,10 +139,19 @@ impl Row {
                 "%s takes %s lines with | between, each of: %s",
                 &[name, &self.lines.len().max(1), &values.join(" ")],
             ),
-            Kind::Time => t("%s takes a time such as 21:30", &[name]),
-            Kind::Text => t("%s takes one line, with no space at either end", &[name]),
+            Kind::Time => t("This isn't a time, such as 21:30", &[]),
+            Kind::Text if value.trim() == value => t("This isn't one line", &[]),
+            Kind::Text => t("There's a space before or after it", &[]),
             Kind::Button | Kind::Note => t("%s has no value", &[name]),
         })
+    }
+
+    pub fn takes(&self, value: &str) -> Result<(), String> {
+        self.allows(value)?;
+        match self.keep() {
+            Keep::Own(kept) => own::takes(kept.name, value),
+            _ => Ok(()),
+        }
     }
 
     pub fn stepped(&self, value: &str, by: f64) -> Option<String> {

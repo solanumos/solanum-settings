@@ -335,7 +335,7 @@ impl Pages {
         };
         let row = self.held.row(name)?;
         let typed = matches!(row.kind, Kind::Time | Kind::Text);
-        typed.then(|| row.allows(text).err()).flatten()
+        typed.then(|| row.takes(text).err()).flatten()
     }
 
     fn then(&mut self, then: Then, text: String) {
