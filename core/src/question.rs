@@ -41,6 +41,13 @@ impl Question {
         self.asks == Asks::Sure && (text.lines().count() > LINES || text.len() > LETTERS)
     }
 
+    pub fn again(&self, typed: &str) -> Question {
+        Question {
+            items: vec![typed.to_string()],
+            ..self.clone()
+        }
+    }
+
     pub fn split(&self) -> (&str, &str) {
         if let Some((title, rest)) = self.text.split_once('\n') {
             return (title, rest.trim_start_matches('\n'));

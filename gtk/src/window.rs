@@ -11,6 +11,7 @@ use settings_core::pages::{self, Page};
 use settings_core::question::{Asks, Question};
 use settings_core::row::{Choice, Kind, Row};
 use settings_core::search;
+use settings_core::sent::Sent;
 use settings_core::whys::Whys;
 use solanum_common::events::Event;
 use solanum_common::log;
@@ -55,6 +56,8 @@ pub struct Window {
     start: Start,
     leaving: Cell<bool>,
     asked: RefCell<HashSet<Key>>,
+    sent: RefCell<Sent>,
+    refused: RefCell<Option<Rc<Line>>>,
 }
 
 fn inside(focus: &gtk::Widget) -> bool {
@@ -121,6 +124,8 @@ impl Window {
             lent: glib::WeakRef::new(),
             leaving: Cell::new(false),
             asked: RefCell::default(),
+            sent: RefCell::default(),
+            refused: RefCell::default(),
         });
         window.fill();
         window.listen();
@@ -407,7 +412,21 @@ impl Window {
             self.lent.set(None);
             lent.set_focusable(false);
         }
+        self.left();
         self.before.set(focus.as_ref());
+    }
+
+    fn left(&self) {
+        let within = |widget: Option<gtk::Widget>, line: &Rc<Line>| {
+            widget.is_some_and(|widget| widget.is_ancestor(&line.widget))
+        };
+        let left = |line: &mut Rc<Line>| {
+            within(self.before.upgrade(), line) && !within(self.focus(), line)
+        };
+        let line = self.refused.borrow_mut().take_if(left);
+        if let Some(line) = line {
+            line.end("");
+        }
     }
 
     fn lend(&self, listed: &Listed) -> bool {
@@ -742,6 +761,10 @@ impl Window {
             self.hints(&run.line.widget, &keys::run(false));
             self.settled(key, done.is_ok());
         }
+        self.sent.borrow_mut().done(key, done);
+        if let Err(why) = done {
+            self.refuse(key, why);
+        }
         if !why.is_empty() {
             log::warn(format_args!("{key:?}: {why}"));
             if !seen {
@@ -753,6 +776,39 @@ impl Window {
         } else if self.leaving.get() && !self.model.working() {
             self.window.destroy();
         }
+    }
+
+    fn typed(&self, key: &Key) -> Option<(Rc<Line>, String)> {
+        let (line, _) = self.line(key)?;
+        let (kind, kept) = match key {
+            Key::Row(name) => {
+                let kind = self.rows.borrow().get(name)?.row.kind;
+                (kind, self.values.borrow().get(name).cloned())
+            }
+            Key::Item(list, _) | Key::Inside(list, ..) => {
+                let listed = self.lists.borrow().get(list).cloned()?;
+                let item = listed.item(key)?;
+                (item.control?.kind, Some(item.value))
+            }
+        };
+        let typed = matches!(kind, Kind::Time | Kind::Text);
+        typed.then(|| (line, kept.unwrap_or_default()))
+    }
+
+    fn refuse(&self, key: &Key, why: &str) {
+        let Some((line, kept)) = self.typed(key) else {
+            return;
+        };
+        let run = self.runs.borrow().get(key).cloned();
+        if run.is_none() && line.focused() {
+            let urgent = gtk::AccessibleAnnouncementPriority::High;
+            line.widget.announce(why, urgent);
+        }
+        if run.is_some_and(|run| run.line.focused()) {
+            line.widget.grab_focus();
+        }
+        line.widget.refuse(&kept);
+        self.refused.replace(Some(line));
     }
 
     fn settled(self: &Rc<Self>, key: &Key, well: bool) {
@@ -772,6 +828,7 @@ impl Window {
     }
 
     fn calm(&self, page: &str) {
+        self.sent.take();
         for shown in self.rows.borrow().values() {
             let key = Key::Row(shown.row.name.clone());
             if shown.row.page != page && !self.model.busy(&key) {
@@ -907,10 +964,20 @@ impl Window {
             self.act(key, &action, "");
             return;
         };
+        let sent = self.sent.borrow().clone();
+        let refused = sent.refused(key, &action.name);
+        let question = match refused {
+            Some((typed, _)) => question.again(typed),
+            None => question.clone(),
+        };
+        let typed = question.asks == Asks::Text;
         let (window, key) = (self.clone(), key.clone());
         let own = action.clone();
-        ask(&self.window, question, &action.label, move |answer| {
+        ask(&self.window, &question, &action.label, move |answer| {
             if let Some(answer) = answer {
+                if typed {
+                    window.sent.replace(Sent::new(&key, &own.name, &answer));
+                }
                 window.act(&key, &own, &answer);
             }
         });

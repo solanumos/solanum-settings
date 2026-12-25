@@ -9,6 +9,7 @@ use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
 use settings_core::question::{Asks, Question};
 use settings_core::row::{Kind, Row};
+use settings_core::sent::Sent;
 use settings_core::{Part, desktop};
 use solanum_common::log;
 use solanum_common::status::Status;
@@ -72,6 +73,7 @@ pub struct Pages {
     pub over: Vec<Over>,
     pub notice: Option<Notice>,
     pub left: bool,
+    pub sent: Sent,
     aim: Option<Key>,
     soon: Option<Soon>,
     passing: Option<Instant>,
@@ -95,6 +97,7 @@ impl Pages {
             over: Vec::new(),
             notice: None,
             left: false,
+            sent: Sent::default(),
             aim: None,
             soon: None,
             passing: None,
@@ -129,6 +132,7 @@ impl Pages {
         self.flush();
         self.page = at;
         self.typed.clear();
+        self.sent = Sent::default();
         self.aim = None;
         self.list.start();
         self.held.calm(id);
@@ -248,6 +252,7 @@ impl Pages {
                     _ => false,
                 };
                 self.over.retain(|over| !own(over));
+                self.sent.done(&key, &done);
                 self.ended(&key, &done);
                 self.held.told(Told::Done(key, done), None);
             }
@@ -408,10 +413,19 @@ impl Pages {
         match &action.asks {
             None => self.act(key, &action, ""),
             Some(question) => {
-                let dialog = Dialog::of(question, &action.label);
+                let dialog = self.again(key, &action.name, question, &action.label);
                 self.ask(dialog, Then::Act(key.clone(), Box::new(action)));
             }
         }
+    }
+
+    fn again(&self, key: &Key, action: &str, question: &Question, verb: &str) -> Dialog {
+        let Some((typed, why)) = self.sent.refused(key, action) else {
+            return Dialog::of(question, verb);
+        };
+        let mut dialog = Dialog::of(&question.again(typed), verb);
+        dialog.refuse(why);
+        dialog
     }
 
     pub fn ask(&mut self, dialog: Dialog, then: Then) {
@@ -448,8 +462,8 @@ impl Pages {
             _ => self.held.help(key),
         };
         let question = Asks::Text.question(&self.held.label(key), &[&value]);
-        let dialog = Dialog::of(&question, &t("Save", &[])).helped(&help);
-        self.ask(dialog, Then::Set(key.clone()));
+        let dialog = self.again(key, "", &question, &t("Save", &[]));
+        self.ask(dialog.helped(&help), Then::Set(key.clone()));
     }
 
     pub fn arrange(&mut self, row: &Row) {

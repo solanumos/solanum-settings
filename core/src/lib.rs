@@ -73,6 +73,7 @@ pub mod said;
 pub mod screen_time;
 pub mod sealed;
 pub mod search;
+pub mod sent;
 pub mod sharing;
 pub mod shipped;
 pub mod software;
