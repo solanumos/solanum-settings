@@ -67,3 +67,26 @@ impl Order {
         }
     }
 }
+
+pub fn placed(before: &str, value: &str, hidden: &[&str]) -> String {
+    let split = |text: &str| -> Vec<Vec<String>> {
+        let line = |line: &str| line.split_whitespace().map(str::to_string).collect();
+        text.split('|').map(line).collect()
+    };
+    let mut lines = split(value);
+    for (at, names) in split(before).iter().enumerate() {
+        for (place, name) in names.iter().enumerate() {
+            let there = lines.iter().flatten().any(|each| each == name);
+            let Some(line) = lines.get_mut(at).filter(|_| !there) else {
+                continue;
+            };
+            if hidden.contains(&name.as_str()) {
+                let after = names[..place].iter().rev();
+                let mut after = after.filter_map(|name| line.iter().position(|each| each == name));
+                line.insert(after.next().map_or(0, |at| at + 1), name.clone());
+            }
+        }
+    }
+    let lines: Vec<String> = lines.iter().map(|line| line.join(" ")).collect();
+    lines.join("|")
+}
