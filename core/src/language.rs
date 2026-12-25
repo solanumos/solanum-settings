@@ -110,15 +110,18 @@ fn enable(name: &str) -> Result<(), String> {
         .map_err(|error| t("%s couldn't be changed: %s", &[&GENERATED, &error]))
 }
 
-fn generate() -> Result<(), String> {
+fn generate(name: &str) -> Result<(), String> {
     let output = Limit::secs(PATIENCE)
         .capture::<&str>(PROGRAM, &[])
         .map_err(|error| t("%s didn't run: %s", &[&"locale-gen", &error]))?;
-    if output.ok() {
-        Ok(())
-    } else {
-        Err(outside::why("locale-gen", &output))
+    if !output.ok() {
+        return Err(outside::why("locale-gen", &output));
     }
+    if !ready(name) {
+        let words = "%s couldn't be made, so nothing changed. The disk may be full: free some space, then try again";
+        return Err(t(words, &[&label(name)]));
+    }
+    Ok(())
 }
 
 fn keep(name: &str) -> Result<(), String> {
@@ -178,14 +181,14 @@ pub fn make(name: &str) -> Result<(), String> {
         return Ok(());
     }
     enable(name)?;
-    generate()
+    generate(name)
 }
 
 pub fn choose(name: &str) -> Result<(), String> {
     allows(name)?;
     if name != PLAIN {
         enable(name)?;
-        generate()?;
+        generate(name)?;
     }
     keep(name)
 }
