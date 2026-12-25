@@ -114,13 +114,11 @@ fn switch(choices: &[(String, String)], value: &str) -> Words {
         let own = choices.iter().find(|(own, _)| own == each);
         own.map_or(t(usual, &[]), |(_, label)| label.clone())
     };
-    let (on, off) = (word(YES, "On"), word(NO, "Off"));
-    let room = wide(&on).max(wide(&off));
     let (square, word) = match value == YES {
-        true => (lit().0, on),
-        false => (lit().1, off),
+        true => (lit().0, word(YES, "On")),
+        false => (lit().1, word(NO, "Off")),
     };
-    Words::loud(&format!("{square} {}", pad(&word, room)))
+    Words::loud(&format!("{square} {word}"))
 }
 
 fn shown(kind: Kind, choices: &[(String, String)], value: &str) -> Words {
