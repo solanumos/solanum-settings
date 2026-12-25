@@ -255,6 +255,10 @@ impl Computer<'_> {
         if let Some(why) = weakness(password) {
             return Err(why);
         }
+        if self.book()?.person(login).is_ok() {
+            let words = "There's someone named %s already. If adding them was cut short and they can't log in, remove them and add them again";
+            return Err(t(words, &[&login]));
+        }
         let home = self.at(HOMES).join(login);
         if home.symlink_metadata().is_ok() {
             let words = "%s/%s is there already, so move it away or choose another name";
@@ -271,9 +275,8 @@ impl Computer<'_> {
             STANDARD => GROUPS.to_string(),
             _ => format!("{ADMINS},{GROUPS}"),
         };
-        let done = self
-            .set_password(login, password)
-            .and_then(|()| (self.run)("usermod", &["-aG", &groups, "--", login], None));
+        let done = (self.run)("usermod", &["-aG", &groups, "--", login], None)
+            .and_then(|()| self.set_password(login, password));
         done.map_err(|why| match (self.run)("deluser", &[login], None) {
             Ok(()) => match gone(std::fs::remove_dir_all(&home), &home) {
                 None => why,
