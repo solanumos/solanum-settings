@@ -17,6 +17,7 @@ use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::look::{self, Frame, Heading};
+use solanum_common::sway::Sway;
 use solanum_common::words::t;
 
 use crate::aim::Aim;
@@ -35,6 +36,7 @@ use crate::tiles::{Tile, Went};
 
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
+const EDGE: i32 = 16;
 const DRAWN: u32 = 2;
 
 pub struct Window {
@@ -77,11 +79,24 @@ fn walks(key: gdk::Key) -> bool {
     )
 }
 
+fn room() -> (i32, i32) {
+    let all = Sway::connect().and_then(|mut sway| sway.workspaces());
+    let here = all.ok().into_iter().flatten().find(|each| each.focused);
+    here.map_or((WIDE, HIGH), |here| {
+        let less = |side: i32| side - 2 * EDGE;
+        (
+            WIDE.min(less(here.rect.width)),
+            HIGH.min(less(here.rect.height)),
+        )
+    })
+}
+
 impl Window {
     pub fn open(app: &gtk::Application) -> Rc<Window> {
         let window = gtk::ApplicationWindow::new(app);
         window.set_title(Some(&t("Settings", &[])));
-        window.set_default_size(WIDE, HIGH);
+        let (wide, high) = room();
+        window.set_default_size(wide, high);
         let model = Model::start(settings_core::load().here(), |told| {
             glib::idle_add_once(move || {
                 if let Some(window) = crate::open() {
