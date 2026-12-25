@@ -6,7 +6,7 @@ use std::time::Duration;
 use solanum_common::words::t;
 use solanum_common::{fs, log, paths};
 
-use crate::list::{Action, Item};
+use crate::list::{Action, Item, List};
 use crate::load::{Settings, load};
 use crate::own::Live;
 use crate::pages::{self, Page};
@@ -14,6 +14,8 @@ use crate::row::Row;
 use crate::value::values;
 
 const HOME: &str = "home";
+const PAGES: &str = "home.pages";
+const SHORTCUTS: &str = "Shortcuts";
 const SHOWN: usize = 6;
 const USUAL: [&str; SHOWN] = [
     "updates", "restore", "display", "sound", "network", "capture",
@@ -64,7 +66,7 @@ pub const LISTS: &[Live] = &[
         act: |_| Ok(()),
     },
     Live {
-        name: "home.pages",
+        name: PAGES,
         here: || true,
         read: || Ok(most_opened(&load().here())),
         inside: None,
@@ -208,6 +210,14 @@ pub fn opened(page: &str) {
     let done = folder.and_then(|()| fs::write(&path, lines.concat().as_bytes()));
     if let Err(error) = done {
         log::warn(format_args!("{} isn't kept: {error}", path.display()));
+    }
+}
+
+pub fn describe(list: &mut List) {
+    if list.name == PAGES && opens().len() < COUNTED {
+        list.section = SHORTCUTS.to_string();
+        list.label = SHORTCUTS.to_string();
+        list.help = "The pages you open most, once you've opened a few".to_string();
     }
 }
 

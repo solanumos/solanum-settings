@@ -6,7 +6,7 @@ use toml::{Table, Value};
 
 use crate::check::named;
 use crate::list::List;
-use crate::pages::{self, check, keyboard};
+use crate::pages::{self, check, home, keyboard};
 use crate::row::Row;
 
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
@@ -207,6 +207,7 @@ impl Settings {
         self.rows.iter_mut().for_each(keyboard::describe);
         self.lists.retain(List::here);
         self.lists.iter_mut().for_each(List::trim);
+        self.lists.iter_mut().for_each(home::describe);
         self
     }
 
