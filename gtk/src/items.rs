@@ -144,11 +144,11 @@ impl Listed {
         let head = widget(list, &list.head(), &key, &press);
         let answer = (list.look == Look::Answer).then(|| Answer::on(&head, &t(over, &[])));
         if let Some(answer) = &answer {
-            answer.wait(&if list.own {
-                String::new()
-            } else {
-                t("Checking", &[])
+            answer.wait(&match list.own {
+                true => String::new(),
+                false => t("Looking at the computer", &[]),
             });
+            answer.offer(list.own);
         }
         match list.look {
             Look::Row => page.add(&head),
@@ -184,6 +184,12 @@ impl Listed {
 
     pub fn told(&self) -> bool {
         self.facts.is_some() || self.told.get()
+    }
+
+    pub fn looks(&self) {
+        if !self.told() && self.answer.is_none() {
+            self.head.describe(&t("Looking", &[]));
+        }
     }
 
     pub fn fit(&self, fits: bool) -> Option<Result<Vec<Item>, String>> {
@@ -312,6 +318,7 @@ impl Listed {
         }
         self.head.widget.set_visible(fits && self.list.heads(read));
         self.head.describe(&self.list.says(read));
+        self.answer.iter().for_each(|answer| answer.offer(true));
         let bare = first.is_none() && items.is_empty();
         if !self.head.widget.is_activatable() && self.bare.replace(bare) != bare {
             let words = self.list.keywords.iter().filter(|_| bare);

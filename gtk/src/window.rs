@@ -223,8 +223,12 @@ impl Window {
         let press = move |key: &Key, how: How| pressed(&window, key, how);
         let listed = Listed::new(list, sheet, over, Rc::new(press));
         self.hints(&listed.head().widget, &keys::item(&list.head()));
-        let name = list.name.clone();
-        self.lists.borrow_mut().insert(name, Rc::new(listed));
+        let listed = Rc::new(listed);
+        let late = Rc::downgrade(&listed);
+        glib::timeout_add_local_once(SLOW, move || {
+            late.upgrade().iter().for_each(|listed| listed.looks());
+        });
+        self.lists.borrow_mut().insert(list.name.clone(), listed);
     }
 
     fn fit(self: &Rc<Self>) {

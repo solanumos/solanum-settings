@@ -54,6 +54,13 @@ impl Answer {
         self.words.iter().for_each(|label| label.set_hexpand(false));
     }
 
+    pub fn offer(&self, offers: bool) {
+        let control = classed::<gtk::Box>(&self.row, "control");
+        control
+            .iter()
+            .for_each(|control| control.set_visible(offers));
+    }
+
     pub fn wait(&self, words: &str) {
         self.words.iter().for_each(|label| label.set_text(words));
     }
