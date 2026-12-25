@@ -21,7 +21,6 @@ const ROOMY: usize = 18;
 const SHORT: usize = 14;
 const LOW: usize = 10;
 const NEAR: usize = 2;
-const AIR: usize = 2;
 const MARKED: usize = 6;
 const MOVES: &str = "Up Down";
 
@@ -212,7 +211,7 @@ impl Pages {
             let strip = self.strip(&place, height);
             let room = place.low.saturating_sub(strip.len());
             let sight = self.body(&place, room, height);
-            let under = room.min(sight.lines.len() + AIR);
+            let under = room.min(sight.lines.len());
             put(frame, sight.lines, [place.left, 0, place.across, room]);
             put(frame, strip, place.below(under));
             if !named {
