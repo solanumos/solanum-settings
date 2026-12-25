@@ -227,8 +227,8 @@ fn week() -> Vec<Item> {
     let used = totals.iter().filter(|total| **total > 0).count();
     let all: u32 = totals.iter().sum();
     let each = all.checked_div(u32::try_from(used).unwrap_or(0));
-    let words = "%s on a day you use it";
-    let mut item = Item::new("week", &t("Day by day, today last", &[]))
+    let words = "About %s on each day you used it";
+    let mut item = Item::new("week", &t("All seven together", &[]))
         .detail(&t(words, &[&long(each.unwrap_or(0))]))
         .value(&long(all))
         .does(Action::inside(&t("Show", &[])));
