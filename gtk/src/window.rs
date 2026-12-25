@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
 use settings_core::Part;
@@ -52,6 +52,7 @@ pub struct Window {
     lent: glib::WeakRef<look::Row>,
     start: Start,
     leaving: Cell<bool>,
+    asked: RefCell<HashSet<Key>>,
 }
 
 fn inside(focus: &gtk::Widget) -> bool {
@@ -104,6 +105,7 @@ impl Window {
             before: glib::WeakRef::new(),
             lent: glib::WeakRef::new(),
             leaving: Cell::new(false),
+            asked: RefCell::default(),
         });
         window.fill();
         window.listen();
@@ -532,8 +534,12 @@ impl Window {
             Told::Said(key, event) => self.heard(&key, &event),
             Told::Asked(key, question) => {
                 let (window, own) = (self.clone(), key.clone());
+                self.asked.borrow_mut().insert(key.clone());
+                self.quiet(&key);
                 ask(&self.window, &question, &t("Go on", &[]), move |answer| {
+                    window.asked.borrow_mut().remove(&own);
                     window.model.answer(&own, answer);
+                    window.slow(own);
                 });
             }
             Told::Shown(code) => code::open(&self.window, code),
@@ -744,13 +750,24 @@ impl Window {
         }
     }
 
+    fn quiet(&self, key: &Key) {
+        if self.runs.borrow().contains_key(key) || self.answering(key).is_some() {
+            return;
+        }
+        if let Some(tile) = self.tile(key) {
+            tile.wait(false);
+        } else if let Some((line, _)) = self.line(key) {
+            line.end("");
+        }
+    }
+
     fn slow(self: &Rc<Self>, key: Key) {
         let window = Rc::downgrade(self);
         glib::timeout_add_local_once(SLOW, move || {
             let Some(window) = window.upgrade() else {
                 return;
             };
-            if !window.model.busy(&key) {
+            if !window.model.busy(&key) || window.asked.borrow().contains(&key) {
                 return;
             }
             if let Some(tile) = window.tile(&key) {
