@@ -18,7 +18,7 @@ keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and e
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
 hardware	Hardware and drivers	Devices	Graphics, cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer|Kernel
-lock	Lock screen and idle	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
+lock	Lock screen and sleep	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
 notifications	Notifications	Desktop	Do not disturb, where popups show and for how long, and each app's rule	Do not disturb|Schedule|Popups|Apps
 clipboard	Clipboard	Desktop	How long what you copy is kept, and forgetting it	History
 capture	Screenshots and recording	Desktop	Where screenshots and recordings go, and copying text from the screen	Folders|Text
