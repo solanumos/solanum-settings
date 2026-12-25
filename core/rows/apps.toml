@@ -46,8 +46,8 @@ whole = true
 name = "apps.kinds"
 page = "apps"
 section = "By kind of file"
-label = "One kind of file at a time"
-help = "For one kind of file, another app than the one above"
+label = "By kind of file"
+help = "Choose an app for one kind alone, such as PNG or ZIP"
 keywords = ["file types", "open with", "extension", "mime"]
 own = true
 

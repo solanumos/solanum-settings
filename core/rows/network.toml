@@ -75,7 +75,7 @@ name = "network.check"
 page = "network"
 section = "The connection"
 label = "Check the connection"
-help = "The adapter, the router, the internet and names, in that order"
+help = "Tries the Wi-Fi or cable, the router, the internet and website names"
 keywords = ["diagnose", "troubleshoot", "offline", "no internet", "dns"]
 look = "row"
 own = true
@@ -238,11 +238,11 @@ label = "Off"
 
 [[row.choice]]
 value = "manual"
-label = "An address you give"
+label = "One address"
 
 [[row.choice]]
 value = "auto"
-label = "From a file it gives"
+label = "From a settings file"
 
 [[row]]
 name = "network.proxy-address"
@@ -272,7 +272,7 @@ when = ["network.proxy=manual"]
 name = "network.proxy-file"
 page = "network"
 section = "Proxy"
-label = "The proxy's file"
+label = "Address of the settings file"
 help = "Such as `http://example.com/proxy.pac`. Only some apps read it"
 keywords = ["pac", "automatic", "url"]
 kind = "text"
