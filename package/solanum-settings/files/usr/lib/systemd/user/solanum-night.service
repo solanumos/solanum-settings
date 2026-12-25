@@ -2,11 +2,13 @@
 Description=Night light
 PartOf=graphical-session.target
 After=graphical-session.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=exec
 ExecStart=/usr/bin/solanum-settings night
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=solanum-session.target

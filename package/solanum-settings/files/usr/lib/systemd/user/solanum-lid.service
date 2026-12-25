@@ -3,6 +3,7 @@ Description=The lid held, so shutting it does what Settings says
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionPathExists=%h/.config/solanum/sway/lid.conf
+StartLimitIntervalSec=0
 
 [Service]
 ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=Solanum "--why=Settings decides what shutting the lid does" --mode=block sleep infinity
