@@ -216,7 +216,13 @@ pub fn here() -> bool {
 }
 
 fn why(error: io::Error) -> String {
-    buses::why(&error, &t("UDisks isn't running", &[]))
+    buses::why(
+        &error,
+        &t(
+            "Drives can't be shown. `sudo systemctl start udisks2` starts what lists them",
+            &[],
+        ),
+    )
 }
 
 fn no_files(error: io::Error) -> String {

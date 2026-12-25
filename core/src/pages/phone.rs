@@ -39,7 +39,10 @@ fn look() -> Result<Value, String> {
     let found = json::from(PHONE, &["--json"])?;
     match found["running"] == true {
         true => Ok(found),
-        false => Err(t("KDE Connect isn't running", &[])),
+        false => Err(t(
+            "KDE Connect isn't running. Open it below to start it",
+            &[],
+        )),
     }
 }
 

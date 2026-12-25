@@ -85,7 +85,8 @@ fn hibernates() -> bool {
 }
 
 fn hibernate() -> Result<(), String> {
-    let why = |error: io::Error| buses::why(&error, &t("logind isn't running", &[]));
+    let words = "The sleep settings can't be read. Restart the computer";
+    let why = |error: io::Error| buses::why(&error, &t(words, &[]));
     let logind = Logind::new(&buses::system()?);
     if logind.can(Power::Hibernate).map_err(why)? == Allowed::No {
         return Err(t(
@@ -158,7 +159,9 @@ fn bars(samples: &[Sample], now: u64, span: u64) -> Vec<Option<Bar>> {
 }
 
 fn batteries() -> Result<Vec<Item>, String> {
-    let why = |error: io::Error| buses::why(&error, &t("UPower isn't running", &[]));
+    let words = "The battery's state can't be read. \
+                 `sudo systemctl start upower` starts the service that reads it";
+    let why = |error: io::Error| buses::why(&error, &t(words, &[]));
     let upower = Upower::new(&buses::system()?);
     let week = power::conf().text("graph") == Some("week");
     let span = if week { 7 * DAY } else { DAY };
