@@ -23,7 +23,7 @@ section = "Near you"
 label = "Found nearby"
 help = "On your network or plugged in by USB, and working without a driver"
 keywords = ["add", "new printer", "wireless", "airprint", "ipp"]
-empty = "None found. Turn the printer on, then search again"
+empty = "None found. Is it on, and on the same network as this computer?"
 own = true
 
 [[list.action]]

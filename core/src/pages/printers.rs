@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -53,9 +54,13 @@ fn titled(name: &str) -> String {
     name.replace('_', " ")
 }
 
+fn label(name: &str, options: &HashMap<String, String>) -> String {
+    let given = options.get("printer-info").filter(|info| !info.is_empty());
+    titled(given.map_or(name, String::as_str))
+}
+
 fn printer(printer: &Printer) -> Item {
     let options = cups::options(&printer.name);
-    let label = options.get("printer-info").filter(|info| !info.is_empty());
     let mut words = vec![match printer.state {
         State::Ready => t("Ready", &[]),
         State::Printing => t("Printing", &[]),
@@ -68,7 +73,7 @@ fn printer(printer: &Printer) -> Item {
     } else {
         String::new()
     };
-    let mut item = Item::new(&printer.name, &titled(label.unwrap_or(&printer.name)))
+    let mut item = Item::new(&printer.name, &label(&printer.name, &options))
         .now(&usual)
         .detail(&words.join(", "))
         .does(Action::inside(&t("Open", &[])));
@@ -184,7 +189,14 @@ fn size(bytes: u64) -> String {
 }
 
 fn waiting(job: &Job) -> Item {
-    let words = [job.owner.clone(), size(job.bytes), job.when.clone()];
-    let item = Item::new(&job.id, &job.id).detail(&words.join(", "));
+    let (name, number) = job.id.rsplit_once('-').unwrap_or((&job.id, ""));
+    let words = [
+        t("Job %s", &[&number]),
+        job.owner.clone(),
+        size(job.bytes),
+        job.when.clone(),
+    ];
+    let label = label(name, &cups::options(name));
+    let item = Item::new(&job.id, &label).detail(&words.join(", "));
     item.does(Action::new("cancel", &t("Cancel", &[])))
 }
