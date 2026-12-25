@@ -107,8 +107,8 @@ help = "Night light takes the blue out of them, which is easier on the eyes"
 name = "display.night-when"
 page = "display"
 section = "Night light"
-label = "Warm the screens"
-help = "While night light is on"
+label = "When night light is on"
+help = "The hours it warms the screens"
 keywords = ["night light", "sunset", "sunrise", "schedule", "hours"]
 kind = "choice"
 conf = "settings/night.conf"
@@ -118,7 +118,7 @@ live = ["exec systemctl --user try-restart solanum-night.service"]
 
 [[row.choice]]
 value = "always"
-label = "All the time"
+label = "Always"
 
 [[row.choice]]
 value = "sun"
