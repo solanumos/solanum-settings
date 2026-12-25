@@ -103,7 +103,7 @@ reload = ["desktop"]
 value = "yes"
 link = "sway/push-to-talk.conf"
 to = "/usr/share/solanum/desktop/options/push-to-talk.conf"
-live = ["exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "bindsym --no-warn --locked --no-repeat $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "bindsym --no-warn --locked --release $mod+Ctrl+m exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1"]
+live = ["reload"]
 
 [[row.choice]]
 value = "no"
