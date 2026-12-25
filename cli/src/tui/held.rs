@@ -384,11 +384,10 @@ impl Held {
     }
 
     pub fn shows(&self, part: &Part) -> bool {
+        let value = |name: &str| self.values.get(name)?.clone().ok();
         match part {
-            Part::Row(row) => {
-                let value = |name: &str| self.values.get(name)?.clone().ok();
-                !row.terminal && row.fitting(value)
-            }
+            Part::Row(row) => !row.terminal && row.fitting(value),
+            Part::List(list) if !list.fitting(value) => false,
             Part::List(list) => match self.items.get(&list.name) {
                 Some(items) => list.heads(items),
                 None => !list.hide,

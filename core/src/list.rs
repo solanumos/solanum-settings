@@ -5,7 +5,7 @@ use serde::Deserialize;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::check::{named, one_line};
+use crate::check::{conditions, fitting, named, one_line};
 use crate::question::{Asks, Question};
 use crate::row::Kind;
 use crate::values::{NO, YES};
@@ -102,6 +102,8 @@ pub struct List {
     pub last: String,
     #[serde(default)]
     pub needs: Vec<String>,
+    #[serde(default)]
+    pub when: Vec<String>,
     #[serde(default)]
     pub every: u64,
     #[serde(default)]
@@ -441,6 +443,10 @@ impl List {
         !self.hide || !items.as_ref().is_ok_and(Vec::is_empty)
     }
 
+    pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
+        fitting(&self.when, value)
+    }
+
     pub fn says(&self, items: &Result<Vec<Item>, String>) -> String {
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
         match nothing && !self.empty.is_empty() {
@@ -503,6 +509,9 @@ impl List {
         let told = self.help.is_empty() || one_line(&self.help);
         if !one_line(&self.label) || !told {
             return Err("its label and help must each be one line".to_string());
+        }
+        if !conditions(&self.when) {
+            return Err("when holds conditions such as other.row=yes".to_string());
         }
         if self.own != self.get.is_empty() {
             return Err("its items come from a command in get".to_string());

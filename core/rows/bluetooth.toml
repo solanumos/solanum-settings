@@ -40,6 +40,7 @@ keywords = ["headphones", "headset", "keyboard", "mouse", "connect", "battery"]
 empty = "None paired yet. Search below, with the device in pairing mode"
 every = 3
 own = true
+when = ["bluetooth.on=yes"]
 
 [[list]]
 name = "bluetooth.near"
@@ -50,6 +51,7 @@ help = "Searches for thirty seconds. If there's a code, a window asks about it"
 keywords = ["pair a device", "add", "new", "search", "scan", "discover"]
 every = 2
 own = true
+when = ["bluetooth.on=yes"]
 
 [[list.action]]
 name = "look"

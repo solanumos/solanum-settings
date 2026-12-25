@@ -27,6 +27,8 @@ pub struct Listed {
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
     told: Cell<bool>,
+    fits: Cell<bool>,
+    kept: RefCell<Result<Vec<Item>, String>>,
     bare: Cell<bool>,
     press: Press,
 }
@@ -173,6 +175,8 @@ impl Listed {
             head: Rc::new(Line::new(head, &t(&list.help, &[]))),
             entries: RefCell::default(),
             told: Cell::new(false),
+            fits: Cell::new(true),
+            kept: RefCell::new(Ok(Vec::new())),
             bare: Cell::new(true),
             press,
         }
@@ -180,6 +184,14 @@ impl Listed {
 
     pub fn told(&self) -> bool {
         self.facts.is_some() || self.told.get()
+    }
+
+    pub fn fit(&self, fits: bool) -> Option<Result<Vec<Item>, String>> {
+        if self.fits.replace(fits) == fits {
+            return None;
+        }
+        self.head.widget.set_visible(fits && !self.list.hide);
+        self.told().then(|| self.kept.borrow().clone())
     }
 
     pub fn head(&self) -> &Rc<Line> {
@@ -290,12 +302,15 @@ impl Listed {
 
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         self.told.set(true);
-        let (first, items) = self.list.shown(read.as_deref().unwrap_or_default());
+        self.kept.replace(read.clone());
+        let fits = self.fits.get();
+        let found = read.as_deref().ok().filter(|_| fits);
+        let (first, items) = self.list.shown(found.unwrap_or_default());
         if let Some(facts) = &self.facts {
             facts.show(items);
             return Vec::new();
         }
-        self.head.widget.set_visible(self.list.heads(read));
+        self.head.widget.set_visible(fits && self.list.heads(read));
         self.head.describe(&self.list.says(read));
         let bare = first.is_none() && items.is_empty();
         if !self.head.widget.is_activatable() && self.bare.replace(bare) != bare {

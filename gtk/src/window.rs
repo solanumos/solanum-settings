@@ -225,7 +225,10 @@ impl Window {
         self.lists.borrow_mut().insert(name, Rc::new(listed));
     }
 
-    fn fit(&self) {
+    fn fit(self: &Rc<Self>) {
+        for told in self.fit_lists() {
+            self.told(told);
+        }
         let values = self.values.borrow();
         let value = |name: &str| values.get(name).cloned();
         let mut found = None;
@@ -242,6 +245,16 @@ impl Window {
         if let Some(line) = found {
             self.aim.at(&self.frame, &line.widget);
         }
+    }
+
+    fn fit_lists(&self) -> Vec<Told> {
+        let (values, lists) = (self.values.borrow(), self.lists.borrow());
+        let value = |name: &str| values.get(name).cloned();
+        let turned = lists.iter().filter_map(|(name, listed)| {
+            let kept = listed.fit(listed.list.fitting(value))?;
+            Some(Told::Items(name.clone(), kept))
+        });
+        turned.collect()
     }
 
     fn listen(self: &Rc<Self>) {
@@ -583,7 +596,7 @@ impl Window {
         Some(false)
     }
 
-    fn read(&self, name: &str, value: &Result<String, String>) {
+    fn read(self: &Rc<Self>, name: &str, value: &Result<String, String>) {
         let shown = self.rows.borrow().get(name).cloned();
         let key = Key::Row(name.to_string());
         let Some(shown) = shown.filter(|_| !self.model.busy(&key)) else {
