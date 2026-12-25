@@ -53,6 +53,7 @@ pub struct Tip {
 pub struct Same {
     pub row: String,
     pub means: String,
+    pub below: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

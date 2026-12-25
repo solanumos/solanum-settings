@@ -93,7 +93,7 @@ name = "lock.screensaver"
 page = "lock"
 section = "When you're away"
 label = "Screensaver after"
-help = "Without use. 0 never starts it. Once locked, the screen stays off"
+help = "Without use, before the lock. 0 never starts it"
 keywords = ["screensaver", "idle", "away", "animation"]
 kind = "slider"
 min = 0
@@ -104,6 +104,11 @@ conf = "idle/idle.conf"
 key = "screensaver"
 reload = ["idle"]
 needs = ["/usr/bin/solanum-screen-saver"]
+
+[row.same]
+row = "lock.lock"
+below = 10
+means = "It won't start: the screen locks or turns off first. Choose less than %s min"
 
 [[row]]
 name = "lock.sleep"

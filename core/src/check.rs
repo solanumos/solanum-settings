@@ -246,8 +246,13 @@ impl Row {
 
     pub fn clashes(&self, value: impl Fn(&str) -> Option<String>) -> Option<String> {
         let same = self.same.as_ref()?;
-        let alike = value(&self.name)? == value(&same.row)?;
-        alike.then(|| t(&same.means, &[]))
+        let (own, other) = (value(&self.name)?, value(&same.row)?);
+        let Some(below) = same.below else {
+            return (own == other).then(|| t(&same.means, &[]));
+        };
+        let [own, other] = [own, other].map(|value| value.parse().unwrap_or(0.0));
+        let most = if other > 0.0 { other } else { below };
+        (own >= most).then(|| t(&same.means, &[&most]))
     }
 
     pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
