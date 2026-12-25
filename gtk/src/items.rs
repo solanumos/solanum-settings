@@ -159,20 +159,23 @@ impl Listed {
         answer.iter().for_each(Answer::placed);
         head.set_visible(!list.hide && list.look != Look::Facts);
         page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
-        page.marks(answer.is_some() && !list.own);
+        let late = answer.is_some() && !list.own;
+        page.marks(late);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
         tiles
             .iter()
             .for_each(|tiles| page.insert_after(&tiles.line.widget, &head));
         facts.iter().for_each(|facts| page.add(&facts.line.widget));
+        let help = t(&list.help, &[]);
+        let first = help.split(". ").next().filter(|_| late);
         Listed {
             list: list.clone(),
             tiles,
             facts,
             answer,
             page: page.clone(),
-            head: Rc::new(Line::new(head, &t(&list.help, &[]))),
+            head: Rc::new(Line::new(head, first.unwrap_or(&help))),
             entries: RefCell::default(),
             told: Cell::new(false),
             fits: Cell::new(true),
