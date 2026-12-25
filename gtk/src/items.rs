@@ -308,7 +308,7 @@ impl Listed {
 
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         self.told.set(true);
-        self.kept.replace(read.clone());
+        *self.kept.borrow_mut() = read.clone();
         let fits = self.fits.get();
         let found = read.as_deref().ok().filter(|_| fits);
         let (first, items) = self.list.shown(found.unwrap_or_default());
