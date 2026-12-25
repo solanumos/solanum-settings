@@ -92,7 +92,7 @@ fn disconnects() -> Action {
 
 fn opens(item: Item) -> Item {
     match known::here() {
-        true => item.does(Action::inside(&t("Open", &[]))),
+        true => item.does(Action::inside(&t("Details", &[]))),
         false => item,
     }
 }
@@ -232,7 +232,7 @@ fn wire(net: &Net, device: &Device) -> Item {
     if net.unplugged(device) {
         return item.value(&t("No cable", &[]));
     }
-    item.does(connects())
+    item.detail(&t("Not connected", &[])).does(connects())
 }
 
 fn wired() -> Result<Vec<Item>, String> {
