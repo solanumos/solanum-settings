@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = purge ]; then
+  rm -f "$DPKG_ROOT/etc/sddm.conf.d/20-solanum-autologin.conf" \
+    "$DPKG_ROOT/etc/sudoers.d/solanum-minutes" "$DPKG_ROOT/etc/solanum/sudo-minutes" \
+    "$DPKG_ROOT/etc/sysctl.d/90-solanum-ptrace.conf"
+  rmdir --ignore-fail-on-non-empty "$DPKG_ROOT/etc/solanum" 2>/dev/null || true
+fi
