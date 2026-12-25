@@ -51,7 +51,7 @@ page = "storage"
 section = "When memory is full"
 label = "In use now"
 keywords = ["swap", "full", "memory", "ram", "swapfile", "zram"]
-empty = "Nowhere: the system closes apps instead"
+empty = "Nothing, so the system closes apps"
 own = true
 
 [[row]]
