@@ -1,11 +1,12 @@
 use std::io;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use solanum_common::bus::profiles::Profiles;
 use solanum_common::bus::upower::Upower;
 use solanum_common::config::Conf;
 use solanum_common::words::t;
-use solanum_common::{log, run};
+use solanum_common::{fs, log, paths, run};
 
 use crate::{buses, outside};
 
@@ -13,6 +14,7 @@ const FILE: &str = "power.conf";
 const SAVER: &str = "power-saver";
 const PROFILES: [&str; 3] = ["power-saver", "balanced", "performance"];
 const SOUNDS: &str = "/usr/share/sounds/freedesktop/stereo";
+const MOST: u64 = 1 << 10;
 const MINUTE: Duration = Duration::from_secs(60);
 const SETTLE: Duration = Duration::from_millis(300);
 
@@ -108,6 +110,27 @@ fn warn(percent: u64) {
     }
 }
 
+fn kept() -> PathBuf {
+    paths::state().join("settings/power")
+}
+
+fn before() -> Option<String> {
+    let text = fs::read_text(&kept(), MOST).ok()?;
+    Some(text.trim().to_string())
+}
+
+fn keep(before: Option<&str>) {
+    let path = kept();
+    let folder = || path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    let done = match before {
+        Some(name) => folder().and_then(|()| fs::write(&path, name.as_bytes())),
+        None => std::fs::remove_file(&path),
+    };
+    if let Err(error) = done {
+        log::warn(format_args!("{} is as it was: {error}", path.display()));
+    }
+}
+
 fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> io::Result<()> {
     let Some(battery) = upower.display()? else {
         return Ok(());
@@ -119,10 +142,12 @@ fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> i
     let low = !charger && percent <= plan.saver;
     if low && last.before.is_none() {
         last.before = Some(profiles.active().unwrap_or_default());
+        keep(last.before.as_deref());
         set(profiles, Some(SAVER));
     } else if charger && last.before.is_some() {
         let before = last.before.take().filter(|name| !name.is_empty());
         set(profiles, plan.profile(charger).or(before.as_deref()));
+        keep(None);
     } else if changed && !low {
         set(profiles, plan.profile(charger));
     }
@@ -147,7 +172,11 @@ fn upower_here(upower: &Upower) -> io::Result<bool> {
 
 pub fn follow() -> Result<(), String> {
     let plan = plan();
-    if plan.idle() {
+    let mut last = Last {
+        before: before(),
+        ..Last::default()
+    };
+    if plan.idle() && last.before.is_none() {
         return Ok(());
     }
     let why = |error: io::Error| buses::why(&error, &t("UPower isn't running", &[]));
@@ -157,7 +186,6 @@ pub fn follow() -> Result<(), String> {
         return Ok(());
     }
     let mut watch = upower.watch().map_err(why)?;
-    let mut last = Last::default();
     loop {
         turn(&plan, &upower, &profiles, &mut last).map_err(why)?;
         if watch.wait(MINUTE).map_err(why)?.is_some() {
