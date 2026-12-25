@@ -182,8 +182,12 @@ pub fn values(rows: &[&Row], within: Option<Duration>) -> Vec<Option<String>> {
         thread::spawn(move || send.send((at, value(&row).ok())));
     }
     drop(send);
-    let until = within.map(|within| Instant::now() + within);
     let mut found = vec![None; rows.len()];
+    let Ok((at, value)) = receive.recv() else {
+        return found;
+    };
+    found[at] = value;
+    let until = within.map(|within| Instant::now() + within);
     loop {
         let next = match until {
             Some(until) => receive.recv_timeout(until.saturating_duration_since(Instant::now())),
