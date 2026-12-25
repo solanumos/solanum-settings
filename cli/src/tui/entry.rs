@@ -462,8 +462,12 @@ impl Page<'_> {
             return;
         };
         self.lines.push(Line::Entry(Box::new(entry)));
-        if let Some(run) = self.held.runs.get(&key) {
-            let run = Entry::run(&key, run);
+        self.run(&key);
+    }
+
+    fn run(&mut self, key: &Key) {
+        if let Some(run) = self.held.runs.get(key) {
+            let run = Entry::run(key, run);
             self.lines.push(Line::Entry(Box::new(run)));
         }
     }
@@ -474,8 +478,11 @@ impl Page<'_> {
         if self.typed.is_empty() && !read {
             self.lines.push(Line::Awaited);
         }
-        if !self.held.shows(&part) || !self.finds("", &part.words()) {
+        if !self.finds("", &part.words()) {
             return;
+        }
+        if !self.held.shows(&part) {
+            return self.run(&Key::Item(list.name.clone(), String::new()));
         }
         let mut entry = Entry::head(self.held, list, why);
         if let Some(answer) = answer {
