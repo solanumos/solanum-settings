@@ -174,7 +174,7 @@ when = ["accounts.key-login!="]
 [[row]]
 name = "accounts.keyring"
 page = "accounts"
-section = "Passwords and keys"
+section = "More"
 label = "Passwords and keys"
 help = "The passwords your apps saved, and your SSH and GPG keys"
 keywords = ["keyring", "passwords", "saved passwords", "keys", "ssh", "gpg", "seahorse", "secrets"]
@@ -185,7 +185,7 @@ run = ["seahorse"]
 [[row]]
 name = "accounts.switch"
 page = "accounts"
-section = "Switch user"
+section = "More"
 label = "Switch user"
 help = "Your screen locks and the login screen opens. You stay logged in"
 keywords = ["switch user", "user", "login", "account", "log in"]

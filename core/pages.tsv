@@ -23,8 +23,8 @@ notifications	Notifications	Desktop	Do not disturb, where popups show and for ho
 clipboard	Clipboard	Desktop	How long what you copy is kept, and forgetting it	History
 capture	Screenshots and recording	Desktop	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	Desktop	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|Software|By kind of file
-focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
-accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|Passwords and keys|Switch user
+focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|At night
+accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|More
 privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	What gets in|Administrators|Debuggers|Disk encryption|What's kept
 sharing	Sharing	You	Folders, music, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
 time	Date and time	You	The time zone, automatic time, how dates and hours look, and your location	Time|Clock|Location

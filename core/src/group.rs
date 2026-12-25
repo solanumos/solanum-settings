@@ -55,7 +55,7 @@ impl<'a> Group<'a> {
         self.parts.first().is_some_and(Part::heads)
     }
 
-    fn settle(&mut self, page: &str) {
+    fn settle(&mut self, page: &str, top: bool) {
         if self.text.is_empty() {
             return;
         }
@@ -70,7 +70,7 @@ impl<'a> Group<'a> {
         let whose: Vec<Whose> = self.parts.iter().filter_map(Part::whose).collect();
         let all = whose.iter().all(|whose| *whose == Whose::Computer);
         self.shared = all && whose.len() > usize::from(named);
-        if named && !self.shared {
+        if named && top && !self.shared {
             self.text = "";
         }
     }
@@ -90,7 +90,9 @@ impl Settings {
             }
         }
         let label = pages::find(page).map_or("", |page| page.label);
-        groups.iter_mut().for_each(|group| group.settle(label));
+        for (at, group) in groups.iter_mut().enumerate() {
+            group.settle(label, at == 0);
+        }
         groups
     }
 }
