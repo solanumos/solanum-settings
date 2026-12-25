@@ -14,6 +14,7 @@ use crate::question::Asks;
 const PAGE: &str = "phone";
 const PHONE: &str = "solanum-phone";
 const CONNECT: &str = "/usr/bin/kdeconnect-cli";
+const APP: &str = "kdeconnect-app";
 
 pub const LISTS: &[Live] = &[Live {
     name: "phone.phones",
@@ -37,13 +38,14 @@ fn run(args: &[&str]) -> Result<(), String> {
 
 fn look() -> Result<Value, String> {
     let found = json::from(PHONE, &["--json"])?;
-    match found["running"] == true {
-        true => Ok(found),
-        false => Err(t(
-            "KDE Connect isn't running. Open it below to start it",
-            &[],
-        )),
+    if found["running"] == true {
+        return Ok(found);
     }
+    let words = match on_path(APP) {
+        true => "KDE Connect isn't running. Open it below to start it",
+        false => "KDE Connect isn't running. `solanum-phone wake` starts it",
+    };
+    Err(t(words, &[]))
 }
 
 pub fn opened(page: &str) {
