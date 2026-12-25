@@ -104,7 +104,7 @@ pub(super) fn memory() -> String {
         .unwrap_or(0);
     match total.div_ceil(GIB) {
         0 => String::new(),
-        size => format!("{size} GiB"),
+        size => format!("{size} GB"),
     }
 }
 
