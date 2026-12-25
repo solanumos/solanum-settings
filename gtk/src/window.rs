@@ -464,18 +464,18 @@ impl Window {
                 if at.is_some() {
                     window.leaving.set(true);
                     running.iter().for_each(|key| window.model.stop(key));
-                    match window.model.working() {
-                        true => window.window.set_visible(false),
-                        false => window.window.destroy(),
+                    window.window.set_visible(false);
+                    if !window.model.working() {
+                        window.window.destroy();
                     }
                 }
             });
             return true;
         }
+        self.window.set_visible(false);
         let working = self.model.working();
         if working {
             self.leaving.set(true);
-            self.window.set_visible(false);
         }
         working
     }
