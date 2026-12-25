@@ -18,6 +18,16 @@ const SHOWN: usize = 6;
 const USUAL: [&str; SHOWN] = [
     "updates", "restore", "display", "sound", "network", "capture",
 ];
+const HEAVIEST: [&str; 7] = [
+    "privacy.firewall",
+    "lock.lock",
+    "lock.before-sleep",
+    "power.warn-at",
+    "power.limit",
+    "display.night",
+    "appearance.follow",
+];
+const COUNTED: usize = 3;
 const PATIENCE: Duration = Duration::from_secs(5);
 const MOST: u64 = 1 << 20;
 const ROOT: &CStr = c"/";
@@ -154,11 +164,10 @@ fn facts() -> Vec<Item> {
 }
 
 fn tips(settings: &Settings) -> Vec<Item> {
-    let rows: Vec<&Row> = settings
-        .rows
-        .iter()
-        .filter(|row| row.tip.is_some())
-        .collect();
+    let rows = settings.rows.iter().filter(|row| row.tip.is_some());
+    let mut rows: Vec<&Row> = rows.collect();
+    let place = |row: &&Row| HEAVIEST.iter().position(|name| *name == row.name);
+    rows.sort_by_key(|row| place(row).unwrap_or(HEAVIEST.len()));
     let found = values(&rows, Some(PATIENCE));
     let tip = |(row, value): (&Row, Option<String>)| {
         let tip = row.tip.as_ref()?;
