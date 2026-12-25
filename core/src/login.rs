@@ -99,7 +99,7 @@ pub fn write(name: &str) -> Result<(), String> {
         }
         if !here() {
             return Err(t(
-                "The login screen isn't Solanum's, so nobody logs in by itself",
+                "The login screen isn't Solanum's, so nobody can log in without a password",
                 &[],
             ));
         }

@@ -123,7 +123,7 @@ fn main() -> ExitCode {
             Ok(login::write(&call.args[0])?)
         })
         .describe(
-            "Change who logs in by itself",
+            "Change who logs in without a password",
             "Letting an account in without a password when the computer starts needs an administrator",
         )
         .verb(unlock::FINGER, unlock::PLACES, |call| {
