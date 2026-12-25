@@ -24,8 +24,6 @@ const POINTS: u32 = 2000;
 const GAP: u64 = 4;
 const STATE: &str = "/sys/power/state";
 const SWAPS: &str = "/proc/swaps";
-const START: &str = "/proc/cmdline";
-const RESUME: &str = "/sys/power/resume";
 const LIDS: &str = "/proc/acpi/button/lid";
 const MOST: u64 = 1 << 16;
 
@@ -81,7 +79,11 @@ fn shut(does: &str) -> Result<(), String> {
 
 fn hibernates() -> bool {
     let has = |file: &str| fs::read_text(Path::new(file), MOST).unwrap_or_default();
-    power::wakes(&has(STATE), &has(SWAPS), &has(START), &has(RESUME))
+    let can = || {
+        let logind = Logind::new(&buses::system().ok()?);
+        logind.can(Power::Hibernate).ok()
+    };
+    power::keeps(&has(STATE), &has(SWAPS)) && can().is_some_and(|can| can != Allowed::No)
 }
 
 fn hibernate() -> Result<(), String> {

@@ -33,12 +33,9 @@ struct Last {
     warned: bool,
 }
 
-pub fn wakes(state: &str, swaps: &str, start: &str, resume: &str) -> bool {
+pub fn keeps(state: &str, swaps: &str) -> bool {
     let on_disk = |line: &str| !line.contains("/zram") && !line.starts_with("Filename");
-    let asked = |word: &str| word.starts_with("resume=");
-    let found = !matches!(resume.trim(), "" | "0:0");
-    let able = state.split_whitespace().any(|word| word == "disk");
-    able && found && swaps.lines().any(on_disk) && start.split_whitespace().any(asked)
+    state.split_whitespace().any(|word| word == "disk") && swaps.lines().any(on_disk)
 }
 
 pub fn conf() -> Conf {
