@@ -851,8 +851,9 @@ impl Window {
         self.runs.borrow_mut().remove(key);
         let (widget, focused) = (&run.line.widget, run.line.focused());
         let line = self.line(key).filter(|_| focused);
-        if let Some((line, _)) = line {
-            line.widget.grab_focus();
+        let takes = |line: &look::Row| line.get_visible() && line.grab_focus();
+        if line.is_some_and(|(line, _)| !takes(&line.widget)) {
+            find::step(self.frame.widget(), widget, 1);
         }
         if let Some(page) = widget.page() {
             page.remove(widget);
