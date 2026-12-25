@@ -192,11 +192,25 @@ list.rows > row.inside:dir(rtl) {
   padding-right: 48px;
 }
 
+list.rows > row.run {
+  background-color: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+list.rows > row.run progressbar > trough,
+list.rows > row.run progressbar > trough > progress {
+  min-height: 4px;
+}
+
+list.rows > row.run label.code.soft {
+  color: var(--soft);
+}
+
 list.rows > row.run:focus-within {
   --ink: var(--fg);
   --paper: var(--bg);
   --soft: var(--fg-2);
-  background-color: var(--bg);
+  background-color: var(--raise);
   color: var(--fg);
   box-shadow: inset 0 0 0 2px var(--fg);
 }
