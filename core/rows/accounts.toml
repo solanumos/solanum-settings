@@ -58,14 +58,14 @@ events = true
 name = "accounts.fingers"
 page = "accounts"
 section = "Fingerprints"
-label = "Your fingers"
+label = "Your fingerprints"
 help = "Saved on this computer's reader, and nowhere else"
 keywords = ["fingerprint", "finger", "reader", "fprintd", "biometric", "unlock"]
 needs = ["/usr/bin/solanum-fingerprint"]
 get = ["solanum-fingerprint", "list", "--json"]
 at = "fingers"
 why = "why"
-empty = "None saved yet"
+empty = "None added yet"
 
 [list.item]
 id = "name"
@@ -73,7 +73,7 @@ label = "label"
 
 [[list.action]]
 name = "add"
-label = "Save a finger"
+label = "Add a fingerprint"
 whole = true
 run = ["solanum-fingerprint", "add", "--events"]
 events = true
@@ -83,7 +83,7 @@ name = "remove-all"
 label = "Remove them all"
 whole = true
 asks = "sure"
-question = "Remove all your fingers from the reader? Your password goes on working"
+question = "Remove all your fingerprints? Your password goes on working"
 run = ["solanum-fingerprint", "remove", "all", "--events"]
 events = true
 
@@ -91,7 +91,7 @@ events = true
 name = "remove"
 label = "Remove"
 asks = "sure"
-question = "Remove your %s from the reader? You can save it again"
+question = "Remove the fingerprint of your %s? You can add it again"
 run = ["solanum-fingerprint", "remove", "{id}", "--events"]
 events = true
 
@@ -99,8 +99,8 @@ events = true
 name = "accounts.finger-sudo"
 page = "accounts"
 section = "Fingerprints"
-label = "A finger for sudo"
-help = "sudo asks the reader first, for all with a finger saved. After ten seconds, the password"
+label = "Use sudo with a fingerprint"
+help = "sudo asks the reader first, for everyone who added a fingerprint. After ten seconds, the password"
 keywords = ["fingerprint", "sudo", "administrator", "terminal", "pam", "touch"]
 kind = "toggle"
 whose = "computer"
@@ -112,8 +112,8 @@ when = ["accounts.finger-sudo!="]
 name = "accounts.finger-login"
 page = "accounts"
 section = "Fingerprints"
-label = "Log in with a finger"
-help = "Press Enter, then touch the reader. Saved passwords stay shut until you type yours"
+label = "Log in with a fingerprint"
+help = "Press Enter, then touch the reader. Apps ask for your password once before they can use saved passwords"
 keywords = ["fingerprint", "login screen", "log in", "pam", "touch"]
 kind = "toggle"
 whose = "computer"

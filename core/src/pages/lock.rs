@@ -81,7 +81,7 @@ fn finger() -> Result<String, String> {
     let none = saved["fingers"].as_array().is_none_or(Vec::is_empty);
     match json::text(&saved["why"]) {
         why if none && !why.is_empty() => Err(why),
-        _ if none => Err(t("No finger is saved yet", &[])),
+        _ if none => Err(t("No fingerprint is added yet", &[])),
         _ => Ok(if on { YES } else { NO }.to_string()),
     }
 }
