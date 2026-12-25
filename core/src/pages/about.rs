@@ -23,6 +23,11 @@ const LICENSE: &str = "license ";
 const CREDITS: &str = "credits ";
 const DPKG: &str = "dpkg-query";
 const WHOLE: &str = "solanum";
+const WORKS: [(&str, &str); 3] = [
+    ("Departure Mono", "Departure Mono, the pixel letters"),
+    ("starship", "The colours of the theme starship"),
+    ("theme colours", "Colours of some themes and app settings"),
+];
 
 pub const LISTS: &[Live] = &[
     Live {
@@ -134,9 +139,15 @@ fn program(name: &str) -> Item {
     }
 }
 
+fn plain(what: &str) -> String {
+    let known = WORKS.iter().find(|(word, _)| what.contains(word));
+    known.map_or(what.to_string(), |(_, words)| t(words, &[]))
+}
+
 fn work(package: &str, at: usize, work: &Work) -> Item {
-    Item::new(&format!("{package} {at}"), &work.holder)
-        .detail(&work.what)
+    let name = work.holder.split(" (").next().unwrap_or(&work.holder);
+    Item::new(&format!("{package} {at}"), name)
+        .detail(&plain(&work.what))
         .value(&work.license)
         .does(licence(package))
 }
