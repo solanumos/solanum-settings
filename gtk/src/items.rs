@@ -203,6 +203,10 @@ impl Listed {
         self.told().then(|| self.kept.borrow().clone())
     }
 
+    pub fn leads(&self) -> bool {
+        self.list.leads(&self.kept.borrow())
+    }
+
     pub fn head(&self) -> &Rc<Line> {
         &self.head
     }

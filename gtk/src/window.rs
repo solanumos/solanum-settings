@@ -255,7 +255,7 @@ impl Window {
         let mut found = None;
         for (name, shown) in self.rows.borrow().iter() {
             shown.clash(shown.row.clashes(value));
-            let fits = shown.row.fitting(value);
+            let fits = shown.row.fitting(value) && self.led(&shown.row);
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
                 if fits && self.aim.reached(name) {
@@ -266,6 +266,12 @@ impl Window {
         if let Some(line) = found {
             self.aim.at(&self.frame, &line.widget);
         }
+    }
+
+    fn led(&self, row: &Row) -> bool {
+        let lists = self.lists.borrow();
+        let list = lists.get(&row.after);
+        list.is_none_or(|listed| listed.leads())
     }
 
     fn fit_lists(&self) -> Vec<Told> {
@@ -537,6 +543,9 @@ impl Window {
                 let made = listed.iter().flat_map(|listed| listed.show(&items, &busy));
                 for (widget, item) in made {
                     self.entry_hints(&widget, &item);
+                }
+                if listed.as_ref().is_some_and(|listed| listed.list.hide) {
+                    self.fit();
                 }
                 if listed.is_some_and(|listed| listed.list.page == self.frame.current()) {
                     self.settle_in();

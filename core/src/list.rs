@@ -460,6 +460,10 @@ impl List {
         !self.hide || !items.as_ref().is_ok_and(Vec::is_empty)
     }
 
+    pub fn leads(&self, items: &Result<Vec<Item>, String>) -> bool {
+        !self.hide || items.as_ref().is_ok_and(|items| !items.is_empty())
+    }
+
     pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
         fitting(&self.when, value)
     }

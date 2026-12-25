@@ -386,12 +386,20 @@ impl Held {
     pub fn shows(&self, part: &Part) -> bool {
         let value = |name: &str| self.values.get(name)?.clone().ok();
         match part {
-            Part::Row(row) => !row.terminal && row.fitting(value),
+            Part::Row(row) => !row.terminal && row.fitting(value) && self.led(row),
             Part::List(list) if !list.fitting(value) => false,
             Part::List(list) => match self.items.get(&list.name) {
                 Some(items) => list.heads(items),
                 None => !list.hide,
             },
         }
+    }
+
+    fn led(&self, row: &Row) -> bool {
+        let list = self.model.list(&row.after);
+        list.is_none_or(|list| match self.items.get(&list.name) {
+            Some(items) => list.leads(items),
+            None => !list.hide,
+        })
     }
 }
