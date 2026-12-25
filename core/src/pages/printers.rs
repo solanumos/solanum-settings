@@ -7,12 +7,13 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::cups::{self, Found, Job, Now, Printer, State};
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::{self, Call};
-use crate::json;
 use crate::list::{Action, Item};
-use crate::own::Live;
+use crate::own::{Live, Own};
 use crate::values::YES;
+use crate::{json, software};
 
 const TESTS: [&str; 2] = [
     "/usr/share/cups/data/default-testpage.pdf",
@@ -20,6 +21,14 @@ const TESTS: [&str; 2] = [
 ];
 const KEPT: Duration = Duration::from_secs(60);
 const KB: u64 = 1024;
+
+pub const ROWS: &[Own] = &[Own {
+    name: "printers.older",
+    here: || software::offers(on_path("system-config-printer")),
+    get: || Ok(String::new()),
+    set: |_| desktop::start(software::PROGRAM, &["open", "extras"]),
+    choices: None,
+}];
 
 pub const LISTS: &[Live] = &[
     Live {

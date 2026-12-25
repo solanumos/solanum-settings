@@ -61,3 +61,14 @@ help = "Document Scanner, for a scanner or a printer that scans"
 keywords = ["scanner", "simple scan"]
 kind = "button"
 run = ["simple-scan"]
+
+[[row]]
+name = "printers.older"
+page = "printers"
+section = "More"
+label = "Older printers, and scanners"
+help = "Printers that need a driver, and an app to scan with"
+keywords = ["driver", "scanner", "scan", "cups", "old printer"]
+kind = "button"
+press = "Add"
+own = true
