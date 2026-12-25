@@ -45,7 +45,9 @@ fn step(status: Option<Status>, text: &str) -> gtk::Box {
         line.append(mark.widget());
     }
     let class = if status.is_some() { "step" } else { "heading" };
-    line.append(&caption(text, class));
+    let words = caption(text, class);
+    words.set_hexpand(true);
+    line.append(&words);
     line
 }
 
