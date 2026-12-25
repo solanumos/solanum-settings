@@ -628,6 +628,11 @@ impl Window {
             return;
         };
         shown.read(value);
+        let hints = match value {
+            Ok(_) => keys::row(&shown.row),
+            Err(_) => keys::said(keys::hints(Kind::Note)),
+        };
+        self.hints(&shown.line.widget, &hints);
         self.unread(&shown.row.page, name, value.as_ref().err());
         let mut values = self.values.borrow_mut();
         let before = match value {
