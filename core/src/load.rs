@@ -118,6 +118,13 @@ impl<'a> Part<'a> {
         matches!(self, Part::Row(row) if row.terminal)
     }
 
+    pub fn when(&self) -> &'a [String] {
+        match self {
+            Part::Row(row) => &row.when,
+            Part::List(list) => &list.when,
+        }
+    }
+
     fn after(&self) -> &'a str {
         match self {
             Part::Row(row) => &row.after,
@@ -235,6 +242,12 @@ impl Settings {
         let parts: Vec<Part> = rows.chain(self.lists.iter().map(Part::List)).collect();
         let found = |wanted: &str| parts.iter().find(|part| part.name() == wanted).copied();
         found(word).or_else(|| found(&whole))
+    }
+
+    pub fn known(&self, name: &str, value: impl Fn(&str) -> Option<String>) -> Option<String> {
+        let row = self.rows.iter().find(|row| row.name == name);
+        let shown = row.is_none_or(|row| row.fitting(&value));
+        shown.then(|| value(name)).flatten()
     }
 
     pub fn shows(&self, page: &str) -> bool {

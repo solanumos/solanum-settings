@@ -134,8 +134,9 @@ pub fn all(all: &Settings) -> ExitCode {
             let found = listed.iter().position(|row| row.name == name)?;
             values[found].clone()
         };
+        let known = |name: &str| all.known(name, value);
         let shown: Vec<usize> = (0..listed.len())
-            .filter(|at| listed[*at].fitting(value))
+            .filter(|at| listed[*at].fitting(known))
             .collect();
         let lines: Vec<String> = shown
             .iter()

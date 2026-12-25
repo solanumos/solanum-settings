@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use solanum_common::events::Event;
 
+use crate::check::condition;
 use crate::job::{Code, Key, Talk};
 use crate::list::{Item, List};
-use crate::load::Settings;
+use crate::load::{Part, Settings};
 use crate::pages::{check, home, phone};
 use crate::question::Question;
 use crate::row::{Choice, Keep, Row, Whose};
@@ -155,8 +156,13 @@ impl Inner {
     }
 
     fn look(self: &Arc<Inner>, page: &str) {
+        let parts = self.settings.parts(page);
+        let when = parts.iter().flat_map(Part::when);
+        let named = when.filter_map(|when| condition(when));
+        let named: HashSet<&str> = named.map(|(name, _, _)| name).collect();
         for (at, row) in self.settings.rows.iter().enumerate() {
-            if row.page == page && row.valued() && !row.terminal {
+            let read = row.page == page || named.contains(row.name.as_str());
+            if read && row.valued() && !row.terminal {
                 self.read(Read::Row(at));
             }
         }

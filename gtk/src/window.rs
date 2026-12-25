@@ -252,10 +252,11 @@ impl Window {
         }
         let values = self.values.borrow();
         let value = |name: &str| values.get(name).cloned();
+        let known = |name: &str| self.model.settings().known(name, value);
         let mut found = None;
         for (name, shown) in self.rows.borrow().iter() {
             shown.clash(shown.row.clashes(value));
-            let fits = shown.row.fitting(value) && self.led(&shown.row);
+            let fits = shown.row.fitting(known) && self.led(&shown.row);
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
                 if fits && self.aim.reached(name) {
@@ -277,8 +278,9 @@ impl Window {
     fn fit_lists(&self) -> Vec<Told> {
         let (values, lists) = (self.values.borrow(), self.lists.borrow());
         let value = |name: &str| values.get(name).cloned();
+        let known = |name: &str| self.model.settings().known(name, value);
         let turned = lists.iter().filter_map(|(name, listed)| {
-            let kept = listed.fit(listed.list.fitting(value))?;
+            let kept = listed.fit(listed.list.fitting(known))?;
             Some(Told::Items(name.clone(), kept))
         });
         turned.collect()
@@ -631,13 +633,14 @@ impl Window {
     }
 
     fn read(self: &Rc<Self>, name: &str, value: &Result<String, String>) {
-        let shown = self.rows.borrow().get(name).cloned();
-        let key = Key::Row(name.to_string());
-        let Some(shown) = shown.filter(|_| !self.model.busy(&key)) else {
+        if self.model.busy(&Key::Row(name.to_string())) {
             return;
-        };
-        shown.read(value);
-        self.unread(&shown.row.page, name, value.as_ref().err());
+        }
+        let shown = self.rows.borrow().get(name).cloned();
+        if let Some(shown) = shown {
+            shown.read(value);
+            self.unread(&shown.row.page, name, value.as_ref().err());
+        }
         let mut values = self.values.borrow_mut();
         let before = match value {
             Ok(value) => values.insert(name.to_string(), value.clone()),

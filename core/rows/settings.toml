@@ -115,6 +115,7 @@ conf = "settings/night.conf"
 key = "when"
 needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night=yes"]
 
 [[row.choice]]
 value = "always"
@@ -168,6 +169,7 @@ conf = "settings/night.conf"
 key = "warmth"
 needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night=yes"]
 
 [[row]]
 name = "accessibility.text"

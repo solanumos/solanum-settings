@@ -236,18 +236,19 @@ reload = ["idle"]
 name = "power.battery-sleep"
 page = "power"
 section = "Sleep"
-label = "Sleep on battery after"
-help = "After this long without use, with Shorter times on battery on. Also on Lock screen and sleep"
+label = "On battery, sleep after"
+help = "Without use while the charger is out. 0 never sleeps"
 keywords = ["suspend", "idle", "away"]
 kind = "slider"
 min = 0
-max = 60
+max = 240
 step = 1
 unit = "min"
 conf = "idle/idle.conf"
 key = "battery-sleep"
 reload = ["idle"]
 needs = ["/sys/class/power_supply/BAT*"]
+when = ["lock.battery=yes"]
 
 [[row]]
 name = "power.lid"
