@@ -108,9 +108,9 @@ fn warn(percent: u64) {
     }
 }
 
-fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> io::Result<bool> {
+fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> io::Result<()> {
     let Some(battery) = upower.display()? else {
-        return Ok(false);
+        return Ok(());
     };
     let charger = !upower.on_battery()?;
     let percent = battery.percent.round() as u64;
@@ -135,7 +135,7 @@ fn turn(plan: &Plan, upower: &Upower, profiles: &Profiles, last: &mut Last) -> i
         last.warned = true;
         warn(percent);
     }
-    Ok(true)
+    Ok(())
 }
 
 fn upower_here(upower: &Upower) -> io::Result<bool> {
@@ -158,10 +158,10 @@ pub fn follow() -> Result<(), String> {
     }
     let mut watch = upower.watch().map_err(why)?;
     let mut last = Last::default();
-    while turn(&plan, &upower, &profiles, &mut last).map_err(why)? {
+    loop {
+        turn(&plan, &upower, &profiles, &mut last).map_err(why)?;
         if watch.wait(MINUTE).map_err(why)?.is_some() {
             while watch.wait(SETTLE).map_err(why)?.is_some() {}
         }
     }
-    Ok(())
 }
