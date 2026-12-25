@@ -79,5 +79,8 @@ pub fn ask(
     window.present();
     if let Some(toplevel) = window.surface().and_downcast::<gdk::Toplevel>() {
         toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
+        if let Some(child) = window.child() {
+            child.connect_unmap(move |_| toplevel.restore_system_shortcuts());
+        }
     }
 }
