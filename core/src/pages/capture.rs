@@ -128,7 +128,7 @@ fn languages() -> Result<Vec<Item>, String> {
         if !here.contains(code) {
             item.mark = Some(Status::Fail);
             let words = "Not installed, so no text is read; its package is tesseract-ocr-%s";
-            item = item.detail(&t(words, &[&code.replace('_', "-")]));
+            item = item.help(&t(words, &[&code.replace('_', "-")]));
         }
         item
     };

@@ -65,7 +65,7 @@ fn warning() -> Option<Item> {
             Status::Warn,
         ),
     };
-    let mut item = item.detail(&t(words, &[]));
+    let mut item = item.help(&t(words, &[]));
     item.mark = Some(mark);
     Some(item)
 }

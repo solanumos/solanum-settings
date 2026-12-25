@@ -154,6 +154,7 @@ pub struct Item {
     pub id: String,
     pub label: String,
     pub detail: String,
+    pub helps: bool,
     pub short: Option<String>,
     pub said: Vec<String>,
     pub whole: String,
@@ -266,6 +267,13 @@ impl Item {
     pub fn detail(mut self, detail: &str) -> Item {
         self.detail = detail.to_string();
         self
+    }
+
+    pub fn help(self, words: &str) -> Item {
+        Item {
+            helps: true,
+            ..self.detail(words)
+        }
     }
 
     pub fn value(mut self, value: &str) -> Item {
@@ -515,7 +523,7 @@ impl List {
 
     pub fn end(&self) -> Option<Item> {
         let actions = self.parted(true);
-        let end = Item::new("", &t(&self.last, &[])).detail(&t(&self.help, &[]));
+        let end = Item::new("", &t(&self.last, &[])).help(&t(&self.help, &[]));
         (!actions.is_empty()).then_some(Item { actions, ..end })
     }
 

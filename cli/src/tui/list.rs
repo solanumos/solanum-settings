@@ -56,13 +56,6 @@ fn across(spans: &[Span]) -> usize {
     spans.iter().map(Span::width).sum()
 }
 
-fn beside(entry: &Entry, room: usize) -> String {
-    match entry.sentence && wide(&entry.detail) > room {
-        true => String::new(),
-        false => phrases(&entry.detail, room),
-    }
-}
-
 fn valued(entry: &Entry, all: usize) -> Words {
     let room = all * 3 / 5;
     let press = (entry.needs <= all).then_some(&entry.press);
@@ -97,7 +90,7 @@ fn cells(entry: &Entry, room: usize) -> Cells {
     let taken = taken + wide(&now);
     let name = cut(&entry.label, left - taken);
     let taken = taken + wide(&name);
-    let detail = spaced(&beside(entry, left.saturating_sub(taken + 2)));
+    let detail = spaced(&phrases(&entry.detail, left.saturating_sub(taken + 2)));
     let blank = room.saturating_sub(taken + wide(&detail) + value.wide());
     Cells {
         found,

@@ -174,7 +174,7 @@ fn tips(settings: &Settings) -> Vec<Item> {
     let tip = |(row, value): (&Row, Option<String>)| {
         let tip = row.tip.as_ref()?;
         let open = Action::to(&row.page, &row.name, &t("Open", &[]));
-        let item = Item::new(&row.name, &t(&tip.label, &[])).detail(&t(&tip.help, &[]));
+        let item = Item::new(&row.name, &t(&tip.label, &[])).help(&t(&tip.help, &[]));
         (value? == tip.value).then(|| item.does(open))
     };
     rows.into_iter().zip(found).filter_map(tip).collect()
@@ -232,7 +232,7 @@ fn most_opened(settings: &Settings) -> Vec<Item> {
     let item = |page: Page| {
         let open = Action::to(page.id, "", &t("Open", &[]));
         Item::new(page.id, &t(page.label, &[]))
-            .detail(&t(page.help, &[]))
+            .help(&t(page.help, &[]))
             .does(open)
     };
     found.into_iter().take(SHOWN).map(item).collect()

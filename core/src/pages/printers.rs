@@ -99,19 +99,19 @@ fn inside(name: &str) -> Result<Vec<Item>, String> {
     if !sizes.is_empty() {
         let sizes = sizes.into_iter().map(|size| (size.clone(), size));
         let paper = Item::choice("paper", &t("Paper", &[]), sizes.collect(), &chosen);
-        items.push(paper.detail(&t("What it prints on, for you", &[])));
+        items.push(paper.help(&t("What it prints on, for you", &[])));
     }
     let on = printer.state != State::Paused;
     let prints = Item::toggle("prints", &t("Prints", &[]), on);
-    items.push(prints.detail(&t("Off, what's sent to it waits, for everyone", &[])));
+    items.push(prints.help(&t("Off, what's sent to it waits, for everyone", &[])));
     if !printer.usual {
         let usual = Item::new("default", &t("Default printer", &[]));
-        let usual = usual.detail(&t("The one apps start with, for you", &[]));
+        let usual = usual.help(&t("The one apps start with, for you", &[]));
         items.push(usual.does(Action::new("default", &t("Make it this one", &[]))));
     }
     if tests().is_some() {
         let test = Item::new("test", &t("Test page", &[]));
-        let test = test.detail(&t("One page that shows its colours and edges", &[]));
+        let test = test.help(&t("One page that shows its colours and edges", &[]));
         items.push(test.does(Action::new("test", &t("Print it", &[]))));
     }
     let question = t("Remove %s for everyone on this computer?", &[&name]);

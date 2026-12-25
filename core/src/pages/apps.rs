@@ -175,13 +175,13 @@ fn roles() -> Result<Vec<Item>, String> {
         let label = t(label, &[]);
         let Some(usual) = table.usual(kinds[0]) else {
             let none = t("None installed", &[]);
-            let item = Item::new(id, &label).detail(&t(help, &[])).value(&none);
+            let item = Item::new(id, &label).help(&t(help, &[])).value(&none);
             return match software::offers(false) {
                 true => item.does(Action::new(FIND, &t("Find one", &[]))),
                 false => item,
             };
         };
-        Item::choice(id, &label, entries::labels(&able), &usual.id).detail(&t(help, &[]))
+        Item::choice(id, &label, entries::labels(&able), &usual.id).help(&t(help, &[]))
     };
     Ok(ROLES.iter().map(item).collect())
 }
@@ -220,7 +220,7 @@ fn starts(starts: &[Start]) -> Vec<Item> {
     let item = |(id, label): (String, String)| {
         let start = start(&id)?;
         let item = Item::toggle(&id, &label, start.on);
-        Some(item.detail(start.entry.value("Comment")))
+        Some(item.help(start.entry.value("Comment")))
     };
     entries::labels(&entries)
         .into_iter()

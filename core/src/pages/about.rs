@@ -97,7 +97,7 @@ fn system() -> Vec<Item> {
     let version = Item::new("version", &t("Version", &[])).value(system.trim());
     let kernel = Item::new("kernel", &t("Kernel", &[]));
     vec![
-        version.detail(&built),
+        version.help(&built),
         kernel.value(&format!("Linux {}", read(Path::new(KERNEL)))),
     ]
 }
@@ -121,7 +121,7 @@ fn licence(name: &str) -> Action {
 
 fn package(package: &Package) -> Item {
     let item = Item::new(&package.name, &package.name)
-        .detail(&package.words)
+        .help(&package.words)
         .value(&package.version);
     match shipped::copyright(&package.name) {
         Some(_) => item.does(licence(&package.name)),
@@ -176,7 +176,7 @@ fn credits() -> Result<Vec<Item>, String> {
     let words = "%d of them, each with its licence";
     items.push(
         built
-            .detail(&t(words, &[&count]))
+            .help(&t(words, &[&count]))
             .does(Action::inside(&t("Show", &[]))),
     );
     Ok(items)

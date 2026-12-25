@@ -51,7 +51,6 @@ pub struct Entry {
     pub found: Option<Option<Status>>,
     pub status: Option<Status>,
     pub detail: String,
-    pub sentence: bool,
     pub bar: String,
     pub share: Option<u16>,
     pub value: Words,
@@ -170,7 +169,6 @@ impl Entry {
             found: None,
             status: None,
             detail: String::new(),
-            sentence: false,
             bar: String::new(),
             share: None,
             value: Words::default(),
@@ -271,7 +269,10 @@ impl Entry {
         let mut entry = Entry::new(Spot::At(key.clone()), &item.label);
         entry.inside = matches!(key, Key::Inside(..));
         entry.status = item.mark;
-        entry.detail = item.detail.replace('\n', ", ");
+        entry.detail = match item.helps {
+            true => String::new(),
+            false => item.detail.replace('\n', ", "),
+        };
         entry.help = match item.whole.is_empty() {
             true => item.detail.clone(),
             false => item.whole.clone(),
@@ -284,7 +285,6 @@ impl Entry {
         } else {
             let first = item.actions.first();
             entry.press = first.map_or(Words::default(), leads);
-            entry.sentence = first.is_some_and(|action| action.goes.is_some());
             match item.now {
                 true => entry.now = item.value.to_uppercase(),
                 false => entry.value = Words::loud(&item.value),

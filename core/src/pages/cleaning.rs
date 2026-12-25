@@ -223,7 +223,7 @@ fn item(kind: &Kind, found: &Found) -> Item {
         }
     };
     let shown = held.shown.join(", ");
-    let item = item.detail(&match shown.as_str() {
+    let item = item.help(&match shown.as_str() {
         "" => help,
         shown => format!("{help}: {shown}"),
     });

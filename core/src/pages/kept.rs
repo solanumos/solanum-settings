@@ -36,7 +36,7 @@ fn weight(path: &Path) -> u64 {
 }
 
 fn kept(id: &str, label: &str, help: &str, question: &str, size: u64) -> Item {
-    let item = Item::new(id, &t(label, &[])).detail(&t(help, &[]));
+    let item = Item::new(id, &t(label, &[])).help(&t(help, &[]));
     if size == 0 {
         return item.value(&t("Nothing", &[]));
     }
