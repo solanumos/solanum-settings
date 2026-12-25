@@ -38,7 +38,7 @@ pub enum Then {
     Nothing,
     Leave,
     Answer(Key),
-    Act(Key, Action),
+    Act(Key, Box<Action>),
     Set(Key),
     More(Key, Vec<Action>),
 }
@@ -409,7 +409,7 @@ impl Pages {
             None => self.act(key, &action, ""),
             Some(question) => {
                 let dialog = Dialog::of(question, &action.label);
-                self.ask(dialog, Then::Act(key.clone(), action));
+                self.ask(dialog, Then::Act(key.clone(), Box::new(action)));
             }
         }
     }
