@@ -323,7 +323,7 @@ impl Pages {
         if whole >= LOW {
             lines.push(Line::default());
         }
-        if self.list.bare() {
+        if self.list.bare() && !self.list.looks() {
             let words = match self.searching() {
                 true => t(
                     "Nothing matches %s. Press Esc to clear the search",

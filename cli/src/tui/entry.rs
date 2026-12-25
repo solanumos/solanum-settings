@@ -73,6 +73,7 @@ pub enum Line {
     Heading(String, String),
     Fact(String, String),
     Awaited,
+    Looks(String),
     Entry(Box<Entry>),
 }
 
@@ -302,9 +303,6 @@ impl Entry {
         let mut entry = Entry::item(held, key, &list.head(), why);
         entry.help = t(&list.help, &[]);
         let Some(items) = held.items.get(&list.name) else {
-            if held.slow(&list.page) {
-                entry.steps.push((Some(Status::Running), list.looks()));
-            }
             return entry;
         };
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
@@ -495,6 +493,8 @@ impl Page<'_> {
         if !self.held.shows(&part) {
             return self.run(&Key::Item(list.name.clone(), String::new()));
         }
+        let slow = !read && self.held.slow(&list.page);
+        let looks = slow.then(|| Line::Looks(list.looks()));
         let mut entry = Entry::head(self.held, list, why);
         if let Some(answer) = answer {
             entry.answers(answer);
@@ -503,7 +503,8 @@ impl Page<'_> {
         let lent = self.held.lent.as_ref() == Some(&list.name);
         if named && part.heads() && list.look != Look::Answer {
             if !lent && !entry.acts && entry.bare() {
-                return self.under(&list.label, false);
+                self.under(&list.label, false);
+                return self.lines.extend(looks);
             }
             entry.kin = Kin::Heading;
             entry.label = entry.label.to_uppercase();
@@ -514,6 +515,7 @@ impl Page<'_> {
             self.lines.push(Line::Heading(String::new(), String::new()));
         }
         self.add(entry);
+        self.lines.extend(looks);
     }
 
     fn list(&mut self, list: &List, over: &str, why: &str) {
