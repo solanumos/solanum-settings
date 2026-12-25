@@ -66,7 +66,10 @@ fn listed(wanted: fn(&Part) -> bool, item: fn(&Part) -> Item) -> Result<Vec<Item
 fn card(part: &Part) -> Item {
     let item = Item::new(&part.slot, &part.name());
     if part.driver.is_empty() {
-        let mut item = item.detail(&t("No driver, so it does nothing", &[]));
+        let mut item = item.detail(&t(
+            "No driver, so it does nothing. A newer kernel may bring one",
+            &[],
+        ));
         item.mark = Some(Status::Warn);
         return item;
     }

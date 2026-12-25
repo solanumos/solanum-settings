@@ -94,7 +94,7 @@ pub fn set_dates(way: &str) -> Result<(), String> {
 }
 
 pub fn dates_choices() -> Vec<(String, String)> {
-    let same = (SAME.to_string(), t("As the formats have them", &[]));
+    let same = (SAME.to_string(), t("Same as your region", &[]));
     let ways = WAYS.map(|(way, _, words)| (way.to_string(), t(words, &[])));
     std::iter::once(same).chain(ways).collect()
 }
