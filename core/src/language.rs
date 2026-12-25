@@ -95,19 +95,19 @@ pub fn choices() -> Vec<(String, String)> {
     supported().into_iter().map(named).collect()
 }
 
-fn enable(name: &str) -> Result<(), String> {
+fn write(text: &str) -> Result<(), String> {
+    fs::write(Path::new(GENERATED), text.as_bytes())
+        .map_err(|error| t("%s couldn't be changed: %s", &[&GENERATED, &error]))
+}
+
+fn enable(name: &str) -> Result<String, String> {
     let wanted = format!("{name} {UTF8}");
     let text = read(GENERATED)?;
     let bare = |line: &str| line.trim().trim_start_matches('#').trim() == wanted;
-    let mut lines: Vec<String> = text
-        .lines()
-        .filter(|line| !bare(line))
-        .map(str::to_string)
-        .collect();
-    lines.push(wanted);
-    let text = format!("{}\n", lines.join("\n"));
-    fs::write(Path::new(GENERATED), text.as_bytes())
-        .map_err(|error| t("%s couldn't be changed: %s", &[&GENERATED, &error]))
+    let mut lines: Vec<&str> = text.lines().filter(|line| !bare(line)).collect();
+    lines.push(&wanted);
+    write(&format!("{}\n", lines.join("\n")))?;
+    Ok(text)
 }
 
 fn generate(name: &str) -> Result<(), String> {
@@ -122,6 +122,15 @@ fn generate(name: &str) -> Result<(), String> {
         return Err(t(words, &[&label(name)]));
     }
     Ok(())
+}
+
+fn add(name: &str) -> Result<(), String> {
+    let before = enable(name)?;
+    let made = generate(name);
+    if made.is_err() {
+        write(&before)?;
+    }
+    made
 }
 
 fn keep(name: &str) -> Result<(), String> {
@@ -180,15 +189,13 @@ pub fn make(name: &str) -> Result<(), String> {
     if name == PLAIN || ready(name) {
         return Ok(());
     }
-    enable(name)?;
-    generate(name)
+    add(name)
 }
 
 pub fn choose(name: &str) -> Result<(), String> {
     allows(name)?;
     if name != PLAIN {
-        enable(name)?;
-        generate(name)?;
+        add(name)?;
     }
     keep(name)
 }
