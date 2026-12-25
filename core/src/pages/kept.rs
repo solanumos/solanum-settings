@@ -90,7 +90,10 @@ fn read() -> Result<Vec<Item>, String> {
             "Forget the logs from more than 14 days ago?",
             clean::journal_size(),
         );
-        item.value = sized(clean::files_size(Path::new(JOURNAL)));
+        let whole = clean::files_size(Path::new(JOURNAL));
+        if whole > 0 {
+            item.value = sized(whole);
+        }
         items.push(item);
     }
     Ok(items)
