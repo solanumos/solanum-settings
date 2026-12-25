@@ -15,6 +15,7 @@ use crate::values::{NO, YES};
 use crate::{buses, radios, words};
 
 const DAEMONS: [&str; 2] = ["/usr/libexec/bluetooth/bluetoothd", "/usr/sbin/bluetoothd"];
+const ADAPTERS: &str = "/sys/class/bluetooth";
 const SERVICE: &str = "org.bluez";
 const ADAPTER: &str = "org.bluez.Adapter1";
 const DEVICE: &str = "org.bluez.Device1";
@@ -107,6 +108,11 @@ fn yes_no(on: bool) -> String {
     if on { YES } else { NO }.to_string()
 }
 
+fn plugged() -> bool {
+    let adapters = std::fs::read_dir(ADAPTERS);
+    adapters.is_ok_and(|mut adapters| adapters.next().is_some())
+}
+
 fn why(error: &io::Error) -> String {
     buses::why(
         error,
@@ -135,9 +141,13 @@ impl Blue {
     fn open() -> Result<Blue, String> {
         let bus = buses::system()?;
         let bluez = Bluez::new(&bus);
-        let all = bluez.adapters().map_err(|error| why(&error))?;
+        let none = || t("This computer has no Bluetooth adapter", &[]);
+        let all = bluez.adapters().map_err(|error| match plugged() {
+            true => why(&error),
+            false => none(),
+        })?;
         let first = all.into_iter().next();
-        let adapter = first.ok_or_else(|| t("This computer has no Bluetooth adapter", &[]))?;
+        let adapter = first.ok_or_else(none)?;
         Ok(Blue {
             bus,
             bluez,
