@@ -125,7 +125,7 @@ pub fn leaving() -> (String, String) {
 
 pub(crate) fn ended(ending: &Ending) -> String {
     match ending.code {
-        Some(DISMISSED | NOT_ALLOWED) => t("No administrator allowed it, so nothing changed", &[]),
+        Some(DISMISSED | NOT_ALLOWED) => t("No password was given, so nothing changed", &[]),
         _ => {
             let last = outside::last(&ending.errors);
             if last.is_empty() {
