@@ -3,7 +3,7 @@ name = "capture.folders"
 page = "capture"
 section = "Folders"
 label = "Where they go"
-help = "Print takes a screenshot, Super+Print records. They go in Pictures and Videos"
+help = "Print takes a screenshot, Super+Print records"
 keywords = ["screenshot", "recording", "folder", "save"]
 own = true
 
