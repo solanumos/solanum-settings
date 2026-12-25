@@ -6,6 +6,7 @@ use solanum_common::look;
 use solanum_common::look::gtk;
 use solanum_common::look::gtk::prelude::*;
 
+use crate::dialog::caption;
 use crate::ink::{UNIT, dip, square};
 
 const ROWS: usize = 25;
@@ -14,6 +15,7 @@ type Bars = Vec<Option<Bar>>;
 
 pub struct Graph {
     area: gtk::DrawingArea,
+    under: gtk::Fixed,
     bars: Rc<RefCell<Bars>>,
 }
 
@@ -36,13 +38,29 @@ impl Graph {
         area.set_content_height(ROWS as i32 * UNIT);
         area.set_halign(gtk::Align::Start);
         area.add_css_class("graph");
+        let under = gtk::Fixed::builder()
+            .halign(gtk::Align::Start)
+            .visible(false)
+            .build();
         let bars: Rc<RefCell<Bars>> = Rc::default();
         let shown = bars.clone();
         area.set_draw_func(move |area, cr, _, _| paint(area, cr, &shown.borrow()));
         if let Some(column) = row.child().and_downcast::<gtk::Box>() {
             column.append(&area);
+            column.append(&under);
         }
-        Graph { area, bars }
+        Graph { area, under, bars }
+    }
+
+    pub fn mark(&self, ticks: &[(usize, String)]) {
+        while let Some(old) = self.under.first_child() {
+            self.under.remove(&old);
+        }
+        for (at, words) in ticks {
+            let label = caption(words, "heading");
+            self.under.put(&label, f64::from(*at as i32 * UNIT), 0.0);
+        }
+        self.under.set_visible(!ticks.is_empty());
     }
 
     pub fn draw(&self, bars: &[Option<Bar>]) {

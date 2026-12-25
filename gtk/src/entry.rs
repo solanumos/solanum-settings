@@ -229,6 +229,7 @@ impl Entry {
         }
         if let Some(graph) = &self.graph {
             graph.draw(&item.graph);
+            graph.mark(&item.ticks);
         }
         if let (Some(share), Some(part)) = (&self.share, item.share) {
             share.draw(shared(part));

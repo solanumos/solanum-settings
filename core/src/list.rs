@@ -159,6 +159,7 @@ pub struct Item {
     pub answer: bool,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
+    pub ticks: Vec<(usize, String)>,
     pub share: Option<u16>,
     pub picture: Option<PathBuf>,
     pub keywords: String,
