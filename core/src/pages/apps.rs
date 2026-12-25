@@ -1,5 +1,6 @@
 use solanum_common::words::t;
 
+use crate::desktop;
 use crate::entries::{self, Entry};
 use crate::job::Call;
 use crate::list::{Action, Item};
@@ -7,9 +8,10 @@ use crate::mime::{self, Table};
 use crate::own::Live;
 use crate::question::Asks;
 use crate::startup::{self, Start};
-use crate::strong;
 use crate::values::YES;
+use crate::{software, strong};
 
+const FIND: &str = "find";
 const FOLDERS: [&str; 1] = ["inode/directory"];
 const MAIL: [&str; 2] = ["x-scheme-handler/mailto", "message/rfc822"];
 const PDF: [&str; 1] = ["application/pdf"];
@@ -173,7 +175,11 @@ fn roles() -> Result<Vec<Item>, String> {
         let label = t(label, &[]);
         let Some(usual) = table.usual(kinds[0]) else {
             let none = t("None installed", &[]);
-            return Item::new(id, &label).detail(&t(help, &[])).value(&none);
+            let item = Item::new(id, &label).detail(&t(help, &[])).value(&none);
+            return match software::offers(false) {
+                true => item.does(Action::new(FIND, &t("Find one", &[]))),
+                false => item,
+            };
         };
         Item::choice(id, &label, entries::labels(&able), &usual.id).detail(&t(help, &[]))
     };
@@ -191,6 +197,9 @@ fn set(app: &str, kinds: &[&str]) -> Result<(), String> {
 }
 
 fn set_role(call: &Call) -> Result<(), String> {
+    if call.action == FIND {
+        return desktop::start(software::PROGRAM, &["open", "apps"]);
+    }
     let role = ROLES.iter().find(|(id, ..)| *id == call.item);
     set(call.text, role.map_or(&[], |(.., kinds)| kinds))
 }
