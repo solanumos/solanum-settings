@@ -33,8 +33,8 @@ name = "display.arrange"
 page = "display"
 section = "Screens"
 label = "Arrange screens"
-help = "Place, turn and size each screen in a window of its own, then keep it below"
-keywords = ["monitors", "resolution", "position", "rotate"]
+help = "Say which screen stands where, and turn or size each one, in a window of its own"
+keywords = ["monitors", "resolution", "position", "rotate", "second screen", "second monitor", "external", "projector", "hdmi", "displayport", "extend", "beamer", "refresh rate", "hz", "hertz"]
 kind = "button"
 run = ["wdisplays"]
 
