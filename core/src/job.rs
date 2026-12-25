@@ -18,6 +18,7 @@ pub const SLOW: Duration = Duration::from_millis(400);
 pub const READ: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(100);
 const LONGEST: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+const WHOLE: u64 = 100;
 const PATIENCE: u64 = 10 * 60;
 const DEAF: &str = r#"exec "$@" </dev/null"#;
 
@@ -103,11 +104,16 @@ pub fn reason(event: &Event) -> Option<&str> {
     (event.kind == Kind::Fail || failing).then_some(event.text.as_str())
 }
 
+pub fn progress(text: &str, done: u64, total: u64) -> String {
+    match total {
+        WHOLE => t("%s, %s%%", &[&text, &done]),
+        _ => t("%s, %s of %s", &[&text, &done, &total]),
+    }
+}
+
 pub fn doing(event: &Event) -> String {
     match event.kind {
-        Kind::Progress if event.total > 0 => {
-            t("%s, %s of %s", &[&event.text, &event.done, &event.total])
-        }
+        Kind::Progress if event.total > 0 => progress(&event.text, event.done, event.total),
         _ => event.text.clone(),
     }
 }
