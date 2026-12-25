@@ -97,7 +97,7 @@ impl Shown {
     }
 
     pub fn unread(&self, why: &str) {
-        self.line.unread(&self.row.unread(why));
+        self.line.unread(why);
     }
 
     pub fn same(&self, choices: &[Choice]) -> bool {

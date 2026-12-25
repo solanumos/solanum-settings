@@ -350,9 +350,13 @@ impl Held {
         self.model.opened(page);
     }
 
-    pub fn reading(&self, page: &str) -> String {
+    pub fn slow(&self, page: &str) -> bool {
         let since = self.asked.get(page);
-        match since.is_some_and(|since| since.elapsed() >= SLOW) {
+        since.is_some_and(|since| since.elapsed() >= SLOW)
+    }
+
+    pub fn reading(&self, page: &str) -> String {
+        match self.slow(page) {
             true => t("Reading", &[]),
             false => String::new(),
         }

@@ -7,6 +7,7 @@ use solanum_common::events::Event;
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::answer::Answer;
@@ -146,7 +147,7 @@ impl Listed {
         if let Some(answer) = &answer {
             answer.wait(&match list.own {
                 true => String::new(),
-                false => t("Looking at the computer", &[]),
+                false => list.looks(),
             });
             answer.offer(list.own);
         }
@@ -169,13 +170,19 @@ impl Listed {
         facts.iter().for_each(|facts| page.add(&facts.line.widget));
         let help = t(&list.help, &[]);
         let first = help.split(". ").next().filter(|_| late);
+        let says = first.unwrap_or(&help);
+        let head = match list.look {
+            Look::Row => Line::new(head, says),
+            _ => Line::head(head, says),
+        };
+        head.mark(late.then_some(Status::Running));
         Listed {
             list: list.clone(),
             tiles,
             facts,
             answer,
             page: page.clone(),
-            head: Rc::new(Line::new(head, first.unwrap_or(&help))),
+            head: Rc::new(head),
             entries: RefCell::default(),
             told: Cell::new(false),
             fits: Cell::new(true),
@@ -191,7 +198,7 @@ impl Listed {
 
     pub fn looks(&self) {
         if !self.told() && self.answer.is_none() {
-            self.head.describe(&t("Looking", &[]));
+            self.head.look(&self.list.looks());
         }
     }
 
@@ -324,6 +331,7 @@ impl Listed {
             return Vec::new();
         }
         self.head.widget.set_visible(fits && self.list.heads(read));
+        self.head.look("");
         self.head.describe(&self.list.says(read));
         self.answer.iter().for_each(|answer| answer.offer(true));
         let bare = first.is_none() && items.is_empty();
@@ -333,12 +341,15 @@ impl Listed {
             self.head.widget.clone().keywords(&words);
             self.head.widget.changed();
         }
-        if let Some((answer, first)) = self.answer.as_ref().zip(first) {
-            self.head.describe(&first.detail);
-            self.head.mark(first.mark);
-            answer.tell(first);
-        } else if let Some(answer) = &self.answer {
-            answer.wait(&t(&self.list.label, &[]));
+        if let Some(answer) = &self.answer {
+            self.head.mark(first.and_then(|first| first.mark));
+            match first {
+                Some(first) => {
+                    self.head.describe(&first.detail);
+                    answer.tell(first);
+                }
+                None => answer.wait(&t(&self.list.label, &[])),
+            }
         }
         if let Some(tiles) = &self.tiles {
             let made = tiles.show(items, busy).into_iter();

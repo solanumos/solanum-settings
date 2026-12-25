@@ -468,6 +468,16 @@ impl List {
         fitting(&self.when, value)
     }
 
+    pub fn looks(&self) -> String {
+        let words = match self.name.as_str() {
+            "check.findings" => "Looking at the computer",
+            "storage.clean" => "Looking for what can go",
+            "updates.now" => "Looking for updates",
+            _ => "Looking",
+        };
+        t(words, &[])
+    }
+
     pub fn says(&self, items: &Result<Vec<Item>, String>) -> String {
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
         match nothing && !self.empty.is_empty() {

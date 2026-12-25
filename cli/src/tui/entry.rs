@@ -6,6 +6,7 @@ use settings_core::keys::{self, Said as Hint};
 use settings_core::list::{Action, Bar, Item, List, Look, WHOLE, filled};
 use settings_core::row::{Kind, Row, Whose};
 use settings_core::steps::SHOWN;
+use settings_core::whys::plain;
 use settings_core::{NO, Part, YES, arrange::Order, desktop, pages, search};
 use solanum_common::status::Status;
 use solanum_common::words::t;
@@ -195,10 +196,20 @@ impl Entry {
         let said = held.said.get(key);
         self.status = said.and_then(|said| said.status()).or(self.status);
         let words = said.map_or("", |said| said.words());
-        let words = if words.is_empty() { why } else { words };
+        let words = match words.is_empty() && plain(why) {
+            true => why,
+            false => words,
+        };
+        if words.is_empty() && !why.is_empty() {
+            self.steps.push((Some(Status::Warn), why.to_string()));
+        }
         let mut under: Vec<String> = words.lines().map(str::to_string).collect();
         under.append(&mut self.under);
         self.under = under;
+    }
+
+    fn bare(&self) -> bool {
+        self.steps.is_empty() && self.under.is_empty() && self.notes.is_empty()
     }
 
     fn row(held: &Held, row: &Row, shared: bool, why: &str) -> Entry {
@@ -293,7 +304,9 @@ impl Entry {
         let mut entry = Entry::item(held, key, &list.head(), why);
         entry.help = t(&list.help, &[]);
         let Some(items) = held.items.get(&list.name) else {
-            entry.detail = held.reading(&list.page);
+            if held.slow(&list.page) {
+                entry.steps.push((Some(Status::Running), list.looks()));
+            }
             return entry;
         };
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
@@ -491,7 +504,7 @@ impl Page<'_> {
         let named = self.typed.is_empty() && over.is_empty();
         let lent = self.held.lent.as_ref() == Some(&list.name);
         if named && part.heads() && list.look != Look::Answer {
-            if !lent && !entry.acts && entry.under.is_empty() && entry.notes.is_empty() {
+            if !lent && !entry.acts && entry.bare() {
                 return self.under(&list.label, false);
             }
             entry.kin = Kin::Heading;
