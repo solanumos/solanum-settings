@@ -637,11 +637,6 @@ impl Window {
             return;
         };
         shown.read(value);
-        let hints = match value {
-            Ok(_) => keys::row(&shown.row),
-            Err(_) => keys::said(keys::hints(Kind::Note)),
-        };
-        self.hints(&shown.line.widget, &hints);
         self.unread(&shown.row.page, name, value.as_ref().err());
         let mut values = self.values.borrow_mut();
         let before = match value {
@@ -660,6 +655,13 @@ impl Window {
             return;
         }
         let (rows, lists) = (self.rows.borrow(), self.lists.borrow());
+        if let Some(shown) = rows.get(name) {
+            let hints = match why {
+                Some(_) => keys::said(keys::hints(Kind::Note)),
+                None => keys::row(&shown.row),
+            };
+            self.hints(&shown.line.widget, &hints);
+        }
         for (name, why) in whys.once(&self.model.settings().parts(page)) {
             if let Some(shown) = rows.get(name) {
                 shown.unread(why);
