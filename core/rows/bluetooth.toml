@@ -12,9 +12,9 @@ own = true
 name = "bluetooth.visible"
 page = "bluetooth"
 section = "Bluetooth"
-label = "Let others find this computer"
+label = "Visible to others"
 help = "Turns itself off after three minutes"
-keywords = ["discoverable", "visible", "pairing"]
+keywords = ["discoverable", "visible", "find this computer", "pairing"]
 kind = "toggle"
 own = true
 when = ["bluetooth.on=yes"]
@@ -45,9 +45,9 @@ own = true
 name = "bluetooth.near"
 page = "bluetooth"
 section = "Devices"
-label = "Pair a device"
+label = "Look for new devices"
 help = "Searches for thirty seconds. If there's a code, a window asks about it"
-keywords = ["add", "new", "search", "scan", "discover"]
+keywords = ["pair a device", "add", "new", "search", "scan", "discover"]
 every = 2
 own = true
 

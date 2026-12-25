@@ -52,7 +52,7 @@ const NAMES: [(&str, &str); 31] = [
     ("custom/phone", "Phone"),
     ("pulseaudio", "Volume"),
     ("backlight", "Brightness"),
-    ("power-profiles-daemon", "Power profile"),
+    ("power-profiles-daemon", "Power mode"),
     ("battery", "Battery"),
     ("custom/power", "Power"),
     ("sway/language", "Keyboard layout"),

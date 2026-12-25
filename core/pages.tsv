@@ -13,7 +13,7 @@ sound	Sound	Devices	Speakers, microphones, background noise, push to talk and th
 network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|Proxy|VPN|More
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
 phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
-power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
+power	Power and battery	Devices	The power mode, when charging stops, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layouts|Typing|Keys|Every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
