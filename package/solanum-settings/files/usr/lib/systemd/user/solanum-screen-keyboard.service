@@ -1,0 +1,12 @@
+[Unit]
+Description=On-screen keyboard
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/solanum/access keyboard
+
+[Install]
+WantedBy=solanum-session.target

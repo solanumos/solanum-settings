@@ -255,11 +255,19 @@ name = "accessibility.reader"
 page = "accessibility"
 section = "Seeing"
 label = "Screen reader"
-help = "Orca reads out what's on the screen"
+help = "Orca reads out what's on the screen, after your next login too"
 keywords = ["orca", "blind", "speech", "voice"]
 kind = "toggle"
 program = "orca"
 start = ["orca"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec systemctl --user enable solanum-reader.service"]
+
+[[row.choice]]
+value = "no"
+live = ["exec systemctl --user disable solanum-reader.service"]
 
 [[row]]
 name = "accessibility.aloud"
@@ -278,11 +286,19 @@ name = "accessibility.keyboard"
 page = "accessibility"
 section = "Typing"
 label = "On-screen keyboard"
-help = "A keyboard at the bottom of the screen, to type with the pointer or a touch"
+help = "At the bottom of the screen, to type with the pointer or a touch, after your next login too"
 keywords = ["virtual keyboard", "osk", "touch", "wvkbd"]
 kind = "toggle"
 program = "wvkbd-mobintl"
 start = ["/usr/lib/solanum/access", "keyboard"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec systemctl --user enable solanum-screen-keyboard.service"]
+
+[[row.choice]]
+value = "no"
+live = ["exec systemctl --user disable solanum-screen-keyboard.service"]
 
 [[row]]
 name = "time.zone"
