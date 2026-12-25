@@ -198,7 +198,7 @@ fn copied(entry: &mut Entry<impl Read>, to: &Path, rel: &str) -> Result<u32, Str
         .map_or(Ok(()), std::fs::create_dir_all)
         .map_err(twice)?;
     let mut file = File::create_new(to).map_err(twice)?;
-    if io::copy(entry, &mut file).map_err(|_| strange())? != size {
+    if io::copy(entry, &mut file).map_err(failed)? != size {
         return Err(t("it ends in the middle of %s", &[&rel]));
     }
     file.set_permissions(Permissions::from_mode(mode))
