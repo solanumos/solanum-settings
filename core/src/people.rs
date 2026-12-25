@@ -229,8 +229,10 @@ impl Computer<'_> {
     fn home(&self, person: &Person) -> Result<PathBuf, String> {
         let usual = Path::new(HOMES).join(&person.login);
         let home = self.at(&usual.display().to_string());
-        let info = home.symlink_metadata();
-        let theirs = info.is_ok_and(|info| info.is_dir() && info.uid() == person.id);
+        let theirs = match home.symlink_metadata() {
+            Ok(info) => info.is_dir() && info.uid() == person.id,
+            Err(error) => error.kind() == io::ErrorKind::NotFound,
+        };
         if person.home != usual || !theirs {
             let words = "%s isn't a home of %s's own in /home, so its files can't be deleted here";
             return Err(t(words, &[&person.home.display(), &person.login]));
@@ -351,11 +353,15 @@ impl Computer<'_> {
         let person = book.person(login)?;
         let home = self.home(person);
         let reused = self.never_again(person.id).err();
+        let mut problems = Vec::new();
+        if let (Ok(home), DELETE) = (&home, files) {
+            problems.extend(gone(std::fs::remove_dir_all(home), home));
+        }
         (self.run)("deluser", &[login], None)?;
-        let mut problems = self.forget(login);
+        problems.extend(self.forget(login));
         problems.extend(reused);
         match (home, files) {
-            (Ok(home), DELETE) => problems.extend(gone(std::fs::remove_dir_all(&home), &home)),
+            (Ok(_), DELETE) => {}
             (Ok(home), _) => problems.extend(gone((self.shut)(&home), &home)),
             (Err(_), _) => {
                 let words = "%s stays as it is, since it isn't a home of theirs in /home";
