@@ -34,10 +34,11 @@ pub const LISTS: &[Live] = &[Live {
 fn item(swap: &Swap) -> Item {
     let label = match swap.name.strip_prefix("/dev/zram") {
         Some(_) => t("Compressed memory", &[]),
-        None => swap.name.clone(),
+        None if swap.name.starts_with("/dev/") => t("Swap partition", &[]),
+        None => t("Swap file", &[]),
     };
     let [used, size] = [swap.used, swap.size].map(sized);
     Item::new(&swap.name, &label)
-        .detail(&t("%s used of %s", &[&used, &size]))
+        .detail(&t("%s used of %s, %s", &[&used, &size, &swap.name]))
         .share(swap.used, swap.size)
 }
