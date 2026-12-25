@@ -88,7 +88,7 @@ key = "dark-from"
 live = ["exec systemctl --user restart solanum-daylight.service"]
 when = ["appearance.follow=times"]
 
-[row.same]
+[[row.same]]
 row = "appearance.light-from"
 means = "Light and dark start at the same time, so it stays dark"
 

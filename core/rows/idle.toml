@@ -105,7 +105,7 @@ key = "screensaver"
 reload = ["idle"]
 needs = ["/usr/bin/solanum-screen-saver"]
 
-[row.same]
+[[row.same]]
 row = "lock.lock"
 below = 10
 means = "It won't start: the screen locks or turns off first. Choose less than %s min"

@@ -75,7 +75,7 @@ impl Shown {
             if !editing && widget.value() != *value {
                 widget.set(value);
             }
-            if self.row.same.is_none() {
+            if self.row.same.is_empty() {
                 let warned = self.row.warn.as_ref() == Some(value);
                 self.line.mark(warned.then_some(Status::Warn));
             }
@@ -89,7 +89,7 @@ impl Shown {
     }
 
     pub fn clash(&self, means: Option<String>) {
-        if self.row.same.is_some() {
+        if !self.row.same.is_empty() {
             self.line.mark(means.is_some().then_some(Status::Warn));
             let help = || t(&self.row.help, &[]);
             self.line.describe(&means.unwrap_or_else(help));

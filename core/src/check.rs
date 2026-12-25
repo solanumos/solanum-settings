@@ -65,6 +65,17 @@ pub fn fitting(when: &[String], value: impl Fn(&str) -> Option<String>) -> bool 
     when.is_empty() || when.iter().any(holds)
 }
 
+impl Same {
+    fn clash(&self, own: &str, other: &str) -> Option<String> {
+        let Some(below) = self.below else {
+            return (own == other).then(|| t(&self.means, &[]));
+        };
+        let [own, other] = [own, other].map(|value| value.parse().unwrap_or(0.0));
+        let most = if other > 0.0 { other } else { below };
+        (own >= most).then(|| t(&self.means, &[&most]))
+    }
+}
+
 impl Row {
     pub fn keep(&self) -> Keep<'_> {
         let conf = self.conf.as_deref().and_then(|conf| conf.split_once('/'));
@@ -228,8 +239,9 @@ impl Row {
         if self.tip.as_ref().is_some_and(|tip| !said(tip)) {
             return Err("a tip has a label and help, one line each".to_string());
         }
-        let told = |same: &Same| named(&same.row) && one_line(&same.means);
-        if self.same.as_ref().is_some_and(|same| !told(same)) {
+        let told =
+            |same: &Same| named(&same.row) && one_line(&same.means) && conditions(&same.when);
+        if !self.same.iter().all(told) {
             return Err("same names another row, and what it means in one line".to_string());
         }
         if self.terminal && !self.valued() {
@@ -245,14 +257,9 @@ impl Row {
     }
 
     pub fn clashes(&self, value: impl Fn(&str) -> Option<String>) -> Option<String> {
-        let same = self.same.as_ref()?;
-        let (own, other) = (value(&self.name)?, value(&same.row)?);
-        let Some(below) = same.below else {
-            return (own == other).then(|| t(&same.means, &[]));
-        };
-        let [own, other] = [own, other].map(|value| value.parse().unwrap_or(0.0));
-        let most = if other > 0.0 { other } else { below };
-        (own >= most).then(|| t(&same.means, &[&most]))
+        let own = value(&self.name)?;
+        let mut others = self.same.iter().filter(|same| fitting(&same.when, &value));
+        others.find_map(|same| same.clash(&own, &value(&same.row)?))
     }
 
     pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
