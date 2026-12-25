@@ -51,6 +51,11 @@ label = "After 5 minutes"
 value = "10"
 label = "After 10 minutes"
 
+[[row.same]]
+row = "lock.lock"
+below = 10
+means = "The screen locks or turns off first. Choose a shorter time"
+
 [[row]]
 name = "lock.off"
 page = "lock"
@@ -109,6 +114,12 @@ needs = ["/usr/bin/solanum-screen-saver"]
 row = "lock.lock"
 below = 10
 means = "It won't start: the screen locks or turns off first. Choose less than %s min"
+
+[[row.same]]
+row = "lock.battery-lock"
+below = 10
+means = "On battery it won't start: the screen locks or turns off first. Choose less than %s min"
+when = ["lock.battery=yes"]
 
 [[row]]
 name = "lock.sleep"
@@ -185,6 +196,11 @@ label = "After 2 minutes"
 [[row.choice]]
 value = "5"
 label = "After 5 minutes"
+
+[[row.same]]
+row = "lock.battery-lock"
+below = 10
+means = "The screen locks or turns off first. Choose a shorter time"
 
 [[row]]
 name = "lock.battery-lock"
