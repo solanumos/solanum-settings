@@ -506,7 +506,8 @@ impl Page<'_> {
     }
 
     fn list(&mut self, list: &List, over: &str, why: &str) {
-        let read = self.held.items.get(&list.name);
+        let shown = self.held.shows(&Part::List(list));
+        let read = self.held.items.get(&list.name).filter(|_| shown);
         let read = read.and_then(|read| read.as_deref().ok());
         let (answer, items) = list.shown(read.unwrap_or_default());
         if list.look == Look::Facts {
@@ -525,7 +526,7 @@ impl Page<'_> {
             }
             self.item(list, item, &look);
         }
-        if let Some(end) = list.end().filter(|_| self.typed.is_empty()) {
+        if let Some(end) = list.end().filter(|_| shown && self.typed.is_empty()) {
             let key = Key::Inside(list.name.clone(), String::new(), LAST.to_string());
             let mut end = Entry::item(self.held, key, &end, "");
             end.inside = false;
