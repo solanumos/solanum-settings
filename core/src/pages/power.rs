@@ -161,8 +161,7 @@ fn bars(samples: &[Sample], now: u64, span: u64) -> Vec<Option<Bar>> {
 }
 
 fn batteries() -> Result<Vec<Item>, String> {
-    let words = "The battery's state can't be read. \
-                 `sudo systemctl start upower` starts the service that reads it";
+    let words = "The battery can't be read. Restart the computer";
     let why = |error: io::Error| buses::why(&error, &t(words, &[]));
     let upower = Upower::new(&buses::system()?);
     let week = power::conf().text("graph") == Some("week");

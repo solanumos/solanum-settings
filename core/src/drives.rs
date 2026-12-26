@@ -218,10 +218,7 @@ pub fn here() -> bool {
 fn why(error: io::Error) -> String {
     buses::why(
         &error,
-        &t(
-            "Drives can't be shown. `sudo systemctl start udisks2` starts what lists them",
-            &[],
-        ),
+        &t("Drives can't be shown. Restart the computer", &[]),
     )
 }
 

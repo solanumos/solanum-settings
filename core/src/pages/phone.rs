@@ -43,7 +43,7 @@ fn look() -> Result<Value, String> {
     }
     let words = match on_path(APP) {
         true => "KDE Connect isn't running. Open it below to start it",
-        false => "KDE Connect isn't running. `solanum-phone wake` starts it",
+        false => "KDE Connect isn't running. Log out and in again",
     };
     Err(t(words, &[]))
 }
