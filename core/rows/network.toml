@@ -30,7 +30,7 @@ own = true
 
 [[list.action]]
 name = "hidden"
-label = "Join a hidden one"
+label = "Join a hidden network"
 whole = true
 asks = "text"
 question = "The hidden network's name, letter for letter"
