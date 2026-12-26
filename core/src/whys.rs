@@ -4,8 +4,10 @@ use solanum_common::words::t;
 
 use crate::load::Part;
 
-const OFF: [&str; 3] = [
+const OFF: [&str; 5] = [
     "Bluetooth is off",
+    "No phone is paired here",
+    "This computer has no Bluetooth adapter",
     "Wi-Fi is off",
     "Wi-Fi is off with the computer's own switch",
 ];

@@ -67,3 +67,4 @@ help = "Sends files, and does what isn't here"
 keywords = ["blueman", "files", "transfer"]
 kind = "button"
 run = ["blueman-manager"]
+when = ["bluetooth.on=yes"]
