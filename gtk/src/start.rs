@@ -8,7 +8,7 @@ use solanum_common::words::t;
 
 use crate::find::classed;
 
-pub const PATIENCE: Duration = Duration::from_secs(2);
+pub const PATIENCE: Duration = Duration::from_secs(5);
 
 pub struct Start {
     stand: gtk::DrawingArea,
