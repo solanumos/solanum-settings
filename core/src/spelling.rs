@@ -8,6 +8,12 @@ const START: &str = "hunspell-";
 const INSTALLED: &str = "/var/lib/dpkg/info";
 const PATIENCE: u64 = 20;
 const LONGEST: usize = 3;
+const NAMES: [(&str, &str); 4] = [
+    ("eo", "Esperanto"),
+    ("gug", "Guarani"),
+    ("kmr", "Kurdish"),
+    ("no", "Norwegian"),
+];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dictionary {
@@ -52,7 +58,12 @@ pub fn label(code: &str) -> String {
         language::named(&base).map(|(language, place)| format!("{language} ({place})"))
     });
     let alone = || language::spoken(short);
-    named.or_else(alone).unwrap_or_else(|| code.to_string())
+    let known = || {
+        let found = NAMES.into_iter().find(|(code, _)| *code == short);
+        found.map(|(_, name)| name.to_string())
+    };
+    let name = named.or_else(alone).or_else(known);
+    name.unwrap_or_else(|| code.to_string())
 }
 
 pub fn all() -> Result<Vec<Dictionary>, String> {
