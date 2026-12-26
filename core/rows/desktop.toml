@@ -200,14 +200,14 @@ live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next", "bindsym --no-warn 
 
 [[row.choice]]
 value = "screen"
-label = "This screen"
+label = "Every workspace on this screen"
 link = "sway/alt-tab-screen.conf"
 to = "/usr/share/solanum/desktop/options/alt-tab-screen.conf"
 live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next screen", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev screen"]
 
 [[row.choice]]
 value = "all"
-label = "Every screen"
+label = "Every workspace"
 link = "sway/alt-tab-all.conf"
 to = "/usr/share/solanum/desktop/options/alt-tab-all.conf"
 live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next all", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev all"]
