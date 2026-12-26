@@ -104,7 +104,7 @@ fn unlocking(verb: &str, place: &str) -> Result<String, String> {
         FINGER => {
             let saved = json::from(READER, &["list", "--json"])?;
             let none = saved["fingers"].as_array().is_none_or(Vec::is_empty);
-            (none, "No finger is saved yet")
+            (none, "No fingerprint is added yet")
         }
         _ => (keys()?.is_empty(), "No security key is added yet"),
     };

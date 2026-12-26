@@ -9,7 +9,7 @@ use solanum_common::look::{self, Mark};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::find::reveal_end;
+use crate::find::{classed, reveal_end};
 use crate::line::Line;
 
 const FRAMES: u8 = 2;
@@ -20,7 +20,9 @@ pub struct Run {
     list: gtk::Box,
     bar: gtk::ProgressBar,
     said: gtk::Label,
+    output: gtk::Box,
     words: gtk::Label,
+    last: gtk::Label,
     steps: RefCell<Steps>,
     running: Cell<bool>,
     stopping: Cell<bool>,
@@ -43,7 +45,9 @@ fn step(status: Option<Status>, text: &str) -> gtk::Box {
         line.append(mark.widget());
     }
     let class = if status.is_some() { "step" } else { "heading" };
-    line.append(&caption(text, class));
+    let words = caption(text, class);
+    words.set_hexpand(true);
+    line.append(&words);
     line
 }
 
@@ -58,14 +62,24 @@ impl Run {
         bar.update_property(&[gtk::accessible::Property::Label(label)]);
         let said = caption("", "step");
         said.set_visible(false);
-        let words = caption("", "code");
-        words.set_visible(false);
+        let (words, last) = (caption("", "code"), caption("", "code"));
+        words.add_css_class("soft");
+        let output = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        output.set_visible(false);
+        output.append(&words);
+        output.append(&last);
         below.append(&list);
         below.append(&said);
-        below.append(&bar);
-        below.append(&words);
+        below.append(&output);
         if let Some(column) = row.child().and_downcast::<gtk::Box>() {
+            column.append(&bar);
             column.append(&below);
+        }
+        if let Some(mark) = classed::<gtk::Box>(&row, "mark") {
+            let title = mark.parent().and_downcast::<gtk::Box>();
+            title
+                .iter()
+                .for_each(|title| title.reorder_child_after(&mark, gtk::Widget::NONE));
         }
         let line = Line::new(row, &t("Starting", &[]));
         line.wait("");
@@ -75,7 +89,9 @@ impl Run {
             list,
             bar,
             said,
+            output,
             words,
+            last,
             steps: RefCell::default(),
             running: Cell::new(true),
             stopping: Cell::new(false),
@@ -109,11 +125,14 @@ impl Run {
         self.bar.set_fraction(steps.part().unwrap_or_default());
         self.said.set_text(&steps.said.join("\n"));
         self.said.set_visible(!steps.said.is_empty());
-        let lines: Vec<&str> = steps.lines.iter().map(String::as_str).collect();
+        let mut lines: Vec<&str> = steps.lines.iter().map(String::as_str).collect();
+        let last = lines.pop();
         self.words.set_text(&lines.join("\n"));
         self.words.set_visible(!lines.is_empty());
-        let empty = shown.is_empty() && steps.said.is_empty() && lines.is_empty();
-        self.below.set_visible(!empty || steps.part().is_some());
+        self.last.set_text(last.unwrap_or_default());
+        self.output.set_visible(last.is_some());
+        let empty = shown.is_empty() && steps.said.is_empty() && last.is_none();
+        self.below.set_visible(!empty);
         self.follow();
     }
 

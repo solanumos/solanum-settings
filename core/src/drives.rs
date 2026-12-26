@@ -216,7 +216,10 @@ pub fn here() -> bool {
 }
 
 fn why(error: io::Error) -> String {
-    buses::why(&error, &t("UDisks isn't running", &[]))
+    buses::why(
+        &error,
+        &t("Drives can't be shown. Restart the computer", &[]),
+    )
 }
 
 fn no_files(error: io::Error) -> String {

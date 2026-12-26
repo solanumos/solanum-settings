@@ -49,12 +49,7 @@ pub const ROWS: &[Own] = &[
         here: settable,
         get: || outside::gsettings(SCHEMA, "autoconfig-url"),
         set: |url| {
-            if !url.is_empty() && !web(url) {
-                return Err(t(
-                    "It's a web address, such as http://proxy.example.com/proxy.pac",
-                    &[],
-                ));
-            }
+            file_ok(url)?;
             outside::set_words(SCHEMA, "autoconfig-url", url)
         },
         choices: None,
@@ -77,6 +72,14 @@ fn web(url: &str) -> bool {
         .strip_prefix("http://")
         .or_else(|| url.strip_prefix("https://"));
     rest.is_some_and(|rest| all(rest, "._~:/?#@!$&()*+,;=%[]-"))
+}
+
+pub fn file_ok(url: &str) -> Result<(), String> {
+    let words = "This isn't a web address, such as http://proxy.example.com/proxy.pac";
+    match url.is_empty() || web(url) {
+        true => Ok(()),
+        false => Err(t(words, &[])),
+    }
 }
 
 fn part(kind: &str) -> String {
@@ -106,16 +109,17 @@ fn split(address: &str) -> Option<(&str, &str)> {
     number.and(host).map(|host| (host, port))
 }
 
+pub fn address_ok(address: &str) -> Result<(), String> {
+    let words = "This isn't a name and a port, such as proxy.example.com:8080";
+    match address.is_empty() || split(address).is_some() {
+        true => Ok(()),
+        false => Err(t(words, &[])),
+    }
+}
+
 fn set_address(address: &str) -> Result<(), String> {
-    let (host, port) = match address {
-        "" => ("", "0"),
-        address => split(address).ok_or_else(|| {
-            t(
-                "It's a name and a port, such as proxy.example.com:8080",
-                &[],
-            )
-        })?,
-    };
+    address_ok(address)?;
+    let (host, port) = split(address).unwrap_or(("", "0"));
     for kind in ["http", "https"] {
         outside::set_words(&part(kind), "host", host)?;
         outside::set_gsettings(&part(kind), "port", port)?;
@@ -131,12 +135,18 @@ fn skipped() -> Result<Vec<String>, String> {
     Ok(names.filter(|name| !name.is_empty()).collect())
 }
 
-fn set_skipped(names: &str) -> Result<(), String> {
-    let names: Vec<&str> = names.split_whitespace().collect();
-    if let Some(odd) = names.iter().find(|name| !all(name, ".:*/_-")) {
-        return Err(t("%s isn't a name or an address", &[odd]));
+pub fn skip_ok(names: &str) -> Result<(), String> {
+    let odd = names.split_whitespace().find(|name| !all(name, ".:*/_-"));
+    match odd {
+        Some(odd) => Err(t("%s isn't a name or an address", &[&odd])),
+        None => Ok(()),
     }
-    let quoted: Vec<String> = names.iter().map(|name| format!("'{name}'")).collect();
+}
+
+fn set_skipped(names: &str) -> Result<(), String> {
+    skip_ok(names)?;
+    let names = names.split_whitespace();
+    let quoted: Vec<String> = names.map(|name| format!("'{name}'")).collect();
     let list = format!("@as [{}]", quoted.join(", "));
     outside::set_gsettings(SCHEMA, "ignore-hosts", &list)?;
     tell()

@@ -131,7 +131,7 @@ name = "focus.breaks"
 page = "focus"
 section = "Breaks"
 label = "Remind me to take a break"
-help = "A notification, after that long with no five minutes away"
+help = "A notification once you've been here that long. Five minutes away starts the count again"
 keywords = ["break", "rest", "eyes", "stand up", "reminder", "health"]
 kind = "choice"
 conf = "wellbeing/wellbeing.conf"
@@ -166,7 +166,7 @@ label = "Every hour and a half"
 [[row]]
 name = "focus.bedtime"
 page = "focus"
-section = "Bedtime"
+section = "At night"
 label = "Bedtime"
 help = "A notification says when it's time for bed"
 keywords = ["sleep", "night", "late", "reminder"]
@@ -179,9 +179,9 @@ needs = ["/usr/bin/solanum-wellbeing"]
 [[row]]
 name = "focus.bedtime-from"
 page = "focus"
-section = "Bedtime"
+section = "At night"
 label = "Bedtime from"
-help = "The notification comes"
+help = "When the notification comes"
 keywords = ["sleep", "night", "hour"]
 kind = "time"
 conf = "wellbeing/wellbeing.conf"
@@ -193,9 +193,9 @@ when = ["focus.bedtime=yes"]
 [[row]]
 name = "focus.bedtime-to"
 page = "focus"
-section = "Bedtime"
+section = "At night"
 label = "Bedtime until"
-help = "The morning starts"
+help = "When the night is over"
 keywords = ["morning", "wake", "hour"]
 kind = "time"
 conf = "wellbeing/wellbeing.conf"
@@ -204,14 +204,14 @@ live = ["exec systemctl --user restart solanum-wellbeing.service solanum-quiet.s
 needs = ["/usr/bin/solanum-wellbeing"]
 when = ["focus.bedtime=yes"]
 
-[row.same]
+[[row.same]]
 row = "focus.bedtime-from"
 means = "It starts and ends at the same time, so bedtime never comes"
 
 [[row]]
 name = "focus.bedtime-quiet"
 page = "focus"
-section = "Bedtime"
+section = "At night"
 label = "Do not disturb until morning"
 help = "Urgent notifications still show"
 keywords = ["quiet", "dnd", "silence", "notifications"]
@@ -225,7 +225,7 @@ when = ["focus.bedtime=yes"]
 [[row]]
 name = "focus.bedtime-warm"
 page = "focus"
-section = "Bedtime"
+section = "At night"
 label = "Night light until morning"
 help = "As warm as in Display, whatever its hours there"
 keywords = ["night light", "blue light", "warm", "red"]

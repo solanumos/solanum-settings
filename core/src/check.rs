@@ -51,6 +51,31 @@ pub fn condition(text: &str) -> Option<(&str, bool, &str)> {
     }
 }
 
+pub fn conditions(when: &[String]) -> bool {
+    let named = |text: &String| condition(text).is_some_and(|each| named(each.0));
+    when.iter().all(named)
+}
+
+pub fn fitting(when: &[String], value: impl Fn(&str) -> Option<String>) -> bool {
+    let holds = |text: &String| {
+        condition(text).is_some_and(|(name, same, wanted)| {
+            value(name).is_some_and(|value| (value == wanted) == same)
+        })
+    };
+    when.is_empty() || when.iter().any(holds)
+}
+
+impl Same {
+    fn clash(&self, own: &str, other: &str) -> Option<String> {
+        let Some(below) = self.below else {
+            return (own == other).then(|| t(&self.means, &[]));
+        };
+        let [own, other] = [own, other].map(|value| value.parse().unwrap_or(0.0));
+        let most = if other > 0.0 { other } else { below };
+        (own >= most).then(|| t(&self.means, &[&most]))
+    }
+}
+
 impl Row {
     pub fn keep(&self) -> Keep<'_> {
         let conf = self.conf.as_deref().and_then(|conf| conf.split_once('/'));
@@ -204,8 +229,7 @@ impl Row {
         if !self.why.is_empty() && (self.kind != Kind::Toggle || self.field.is_empty()) {
             return Err("why goes with a toggle's field".to_string());
         }
-        let conditions = self.when.iter().map(|text| condition(text));
-        if conditions.flatten().filter(|each| named(each.0)).count() != self.when.len() {
+        if !conditions(&self.when) {
             return Err("when holds conditions such as other.row=yes".to_string());
         }
         if !self.lines.is_empty() && self.kind != Kind::Arrange {
@@ -215,8 +239,9 @@ impl Row {
         if self.tip.as_ref().is_some_and(|tip| !said(tip)) {
             return Err("a tip has a label and help, one line each".to_string());
         }
-        let told = |same: &Same| named(&same.row) && one_line(&same.means);
-        if self.same.as_ref().is_some_and(|same| !told(same)) {
+        let told =
+            |same: &Same| named(&same.row) && one_line(&same.means) && conditions(&same.when);
+        if !self.same.iter().all(told) {
             return Err("same names another row, and what it means in one line".to_string());
         }
         if self.terminal && !self.valued() {
@@ -232,17 +257,12 @@ impl Row {
     }
 
     pub fn clashes(&self, value: impl Fn(&str) -> Option<String>) -> Option<String> {
-        let same = self.same.as_ref()?;
-        let alike = value(&self.name)? == value(&same.row)?;
-        alike.then(|| t(&same.means, &[]))
+        let own = value(&self.name)?;
+        let mut others = self.same.iter().filter(|same| fitting(&same.when, &value));
+        others.find_map(|same| same.clash(&own, &value(&same.row)?))
     }
 
     pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
-        let holds = |text: &String| {
-            condition(text).is_some_and(|(name, same, wanted)| {
-                value(name).is_some_and(|value| (value == wanted) == same)
-            })
-        };
-        self.when.is_empty() || self.when.iter().any(holds)
+        fitting(&self.when, value)
     }
 }

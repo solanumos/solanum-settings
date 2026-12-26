@@ -79,12 +79,16 @@ fn shut(does: &str) -> Result<(), String> {
 
 fn hibernates() -> bool {
     let has = |file: &str| fs::read_text(Path::new(file), MOST).unwrap_or_default();
-    let on_disk = |line: &str| !line.contains("/zram") && !line.starts_with("Filename");
-    has(STATE).split_whitespace().any(|word| word == "disk") && has(SWAPS).lines().any(on_disk)
+    let can = || {
+        let logind = Logind::new(&buses::system().ok()?);
+        logind.can(Power::Hibernate).ok()
+    };
+    power::keeps(&has(STATE), &has(SWAPS)) && can().is_some_and(|can| can != Allowed::No)
 }
 
 fn hibernate() -> Result<(), String> {
-    let why = |error: io::Error| buses::why(&error, &t("logind isn't running", &[]));
+    let words = "The sleep settings can't be read. Restart the computer";
+    let why = |error: io::Error| buses::why(&error, &t(words, &[]));
     let logind = Logind::new(&buses::system()?);
     if logind.can(Power::Hibernate).map_err(why)? == Allowed::No {
         return Err(t(
@@ -157,7 +161,8 @@ fn bars(samples: &[Sample], now: u64, span: u64) -> Vec<Option<Bar>> {
 }
 
 fn batteries() -> Result<Vec<Item>, String> {
-    let why = |error: io::Error| buses::why(&error, &t("UPower isn't running", &[]));
+    let words = "The battery can't be read. Restart the computer";
+    let why = |error: io::Error| buses::why(&error, &t(words, &[]));
     let upower = Upower::new(&buses::system()?);
     let week = power::conf().text("graph") == Some("week");
     let span = if week { 7 * DAY } else { DAY };

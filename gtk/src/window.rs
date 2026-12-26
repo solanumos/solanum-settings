@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
 use settings_core::Part;
@@ -8,15 +8,17 @@ use settings_core::keys::{self, Said};
 use settings_core::list::{Action, Item, List, REMOVE};
 use settings_core::model::{Model, Told};
 use settings_core::pages::{self, Page};
-use settings_core::question::Asks;
+use settings_core::question::{Asks, Question};
 use settings_core::row::{Choice, Kind, Row};
 use settings_core::search;
+use settings_core::sent::Sent;
 use settings_core::whys::Whys;
 use solanum_common::events::Event;
 use solanum_common::log;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::look::{self, Frame, Heading};
+use solanum_common::sway::Sway;
 use solanum_common::words::t;
 
 use crate::aim::Aim;
@@ -35,6 +37,7 @@ use crate::tiles::{Tile, Went};
 
 const WIDE: i32 = 1180;
 const HIGH: i32 = 720;
+const EDGE: i32 = 16;
 const DRAWN: u32 = 2;
 
 pub struct Window {
@@ -52,6 +55,9 @@ pub struct Window {
     lent: glib::WeakRef<look::Row>,
     start: Start,
     leaving: Cell<bool>,
+    asked: RefCell<HashSet<Key>>,
+    sent: RefCell<Sent>,
+    refused: RefCell<Option<Rc<Line>>>,
 }
 
 fn inside(focus: &gtk::Widget) -> bool {
@@ -76,11 +82,24 @@ fn walks(key: gdk::Key) -> bool {
     )
 }
 
+fn room() -> (i32, i32) {
+    let all = Sway::connect().and_then(|mut sway| sway.workspaces());
+    let here = all.ok().into_iter().flatten().find(|each| each.focused);
+    here.map_or((WIDE, HIGH), |here| {
+        let less = |side: i32| side - 2 * EDGE;
+        (
+            WIDE.min(less(here.rect.width)),
+            HIGH.min(less(here.rect.height)),
+        )
+    })
+}
+
 impl Window {
     pub fn open(app: &gtk::Application) -> Rc<Window> {
         let window = gtk::ApplicationWindow::new(app);
         window.set_title(Some(&t("Settings", &[])));
-        window.set_default_size(WIDE, HIGH);
+        let (wide, high) = room();
+        window.set_default_size(wide, high);
         let model = Model::start(settings_core::load().here(), |told| {
             glib::idle_add_once(move || {
                 if let Some(window) = crate::open() {
@@ -104,6 +123,9 @@ impl Window {
             before: glib::WeakRef::new(),
             lent: glib::WeakRef::new(),
             leaving: Cell::new(false),
+            asked: RefCell::default(),
+            sent: RefCell::default(),
+            refused: RefCell::default(),
         });
         window.fill();
         window.listen();
@@ -221,17 +243,25 @@ impl Window {
         let press = move |key: &Key, how: How| pressed(&window, key, how);
         let listed = Listed::new(list, sheet, over, Rc::new(press));
         self.hints(&listed.head().widget, &keys::item(&list.head()));
-        let name = list.name.clone();
-        self.lists.borrow_mut().insert(name, Rc::new(listed));
+        let listed = Rc::new(listed);
+        let late = Rc::downgrade(&listed);
+        glib::timeout_add_local_once(SLOW, move || {
+            late.upgrade().iter().for_each(|listed| listed.looks());
+        });
+        self.lists.borrow_mut().insert(list.name.clone(), listed);
     }
 
-    fn fit(&self) {
+    fn fit(self: &Rc<Self>) {
+        for told in self.fit_lists() {
+            self.told(told);
+        }
         let values = self.values.borrow();
         let value = |name: &str| values.get(name).cloned();
+        let known = |name: &str| self.model.settings().known(name, value);
         let mut found = None;
         for (name, shown) in self.rows.borrow().iter() {
             shown.clash(shown.row.clashes(value));
-            let fits = shown.row.fitting(value);
+            let fits = shown.row.fitting(known) && self.led(&shown.row);
             if shown.line.widget.get_visible() != fits {
                 shown.line.widget.set_visible(fits);
                 if fits && self.aim.reached(name) {
@@ -242,6 +272,23 @@ impl Window {
         if let Some(line) = found {
             self.aim.at(&self.frame, &line.widget);
         }
+    }
+
+    fn led(&self, row: &Row) -> bool {
+        let lists = self.lists.borrow();
+        let list = lists.get(&row.after);
+        list.is_none_or(|listed| listed.leads())
+    }
+
+    fn fit_lists(&self) -> Vec<Told> {
+        let (values, lists) = (self.values.borrow(), self.lists.borrow());
+        let value = |name: &str| values.get(name).cloned();
+        let known = |name: &str| self.model.settings().known(name, value);
+        let turned = lists.iter().filter_map(|(name, listed)| {
+            let kept = listed.fit(listed.list.fitting(known))?;
+            Some(Told::Items(name.clone(), kept))
+        });
+        turned.collect()
     }
 
     fn listen(self: &Rc<Self>) {
@@ -365,7 +412,21 @@ impl Window {
             self.lent.set(None);
             lent.set_focusable(false);
         }
+        self.left();
         self.before.set(focus.as_ref());
+    }
+
+    fn left(&self) {
+        let within = |widget: Option<gtk::Widget>, line: &Rc<Line>| {
+            widget.is_some_and(|widget| widget.is_ancestor(&line.widget))
+        };
+        let left = |line: &mut Rc<Line>| {
+            within(self.before.upgrade(), line) && !within(self.focus(), line)
+        };
+        let line = self.refused.borrow_mut().take_if(left);
+        if let Some(line) = line {
+            line.end("");
+        }
     }
 
     fn lend(&self, listed: &Listed) -> bool {
@@ -430,18 +491,18 @@ impl Window {
                 if at.is_some() {
                     window.leaving.set(true);
                     running.iter().for_each(|key| window.model.stop(key));
-                    match window.model.working() {
-                        true => window.window.set_visible(false),
-                        false => window.window.destroy(),
+                    window.window.set_visible(false);
+                    if !window.model.working() {
+                        window.window.destroy();
                     }
                 }
             });
             return true;
         }
+        self.window.set_visible(false);
         let working = self.model.working();
         if working {
             self.leaving.set(true);
-            self.window.set_visible(false);
         }
         working
     }
@@ -504,6 +565,9 @@ impl Window {
                 for (widget, item) in made {
                     self.entry_hints(&widget, &item);
                 }
+                if listed.as_ref().is_some_and(|listed| listed.list.hide) {
+                    self.fit();
+                }
                 if listed.is_some_and(|listed| listed.list.page == self.frame.current()) {
                     self.settle_in();
                 }
@@ -519,8 +583,12 @@ impl Window {
             Told::Said(key, event) => self.heard(&key, &event),
             Told::Asked(key, question) => {
                 let (window, own) = (self.clone(), key.clone());
+                self.asked.borrow_mut().insert(key.clone());
+                self.quiet(&key);
                 ask(&self.window, &question, &t("Go on", &[]), move |answer| {
+                    window.asked.borrow_mut().remove(&own);
                     window.model.answer(&own, answer);
+                    window.slow(own);
                 });
             }
             Told::Shown(code) => code::open(&self.window, code),
@@ -583,14 +651,15 @@ impl Window {
         Some(false)
     }
 
-    fn read(&self, name: &str, value: &Result<String, String>) {
-        let shown = self.rows.borrow().get(name).cloned();
-        let key = Key::Row(name.to_string());
-        let Some(shown) = shown.filter(|_| !self.model.busy(&key)) else {
+    fn read(self: &Rc<Self>, name: &str, value: &Result<String, String>) {
+        if self.model.busy(&Key::Row(name.to_string())) {
             return;
-        };
-        shown.read(value);
-        self.unread(&shown.row.page, name, value.as_ref().err());
+        }
+        let shown = self.rows.borrow().get(name).cloned();
+        if let Some(shown) = shown {
+            shown.read(value);
+            self.unread(&shown.row.page, name, value.as_ref().err());
+        }
         let mut values = self.values.borrow_mut();
         let before = match value {
             Ok(value) => values.insert(name.to_string(), value.clone()),
@@ -608,6 +677,13 @@ impl Window {
             return;
         }
         let (rows, lists) = (self.rows.borrow(), self.lists.borrow());
+        if let Some(shown) = rows.get(name) {
+            let hints = match why {
+                Some(_) => keys::said(keys::hints(Kind::Note)),
+                None => keys::row(&shown.row),
+            };
+            self.hints(&shown.line.widget, &hints);
+        }
         for (name, why) in whys.once(&self.model.settings().parts(page)) {
             if let Some(shown) = rows.get(name) {
                 shown.unread(why);
@@ -674,6 +750,7 @@ impl Window {
         if let Some((line, _)) = &line {
             line.end(if run.is_some() { "" } else { why });
         }
+        let lost = run.is_none() && !why.is_empty();
         let seen = match (&run, &line) {
             (Some(run), _) => run.line.widget.is_mapped(),
             (None, Some((line, _))) => line.widget.is_mapped(),
@@ -681,7 +758,12 @@ impl Window {
         };
         if let Some(run) = run {
             run.end(done);
+            self.hints(&run.line.widget, &keys::run(false));
             self.settled(key, done.is_ok());
+        }
+        self.sent.borrow_mut().done(key, done);
+        if let Err(why) = done {
+            self.refuse(key, why);
         }
         if !why.is_empty() {
             log::warn(format_args!("{key:?}: {why}"));
@@ -689,9 +771,44 @@ impl Window {
                 self.notice.say(&self.label(key), why);
             }
         }
-        if self.leaving.get() && !self.model.working() {
+        if self.leaving.get() && lost {
+            self.present();
+        } else if self.leaving.get() && !self.model.working() {
             self.window.destroy();
         }
+    }
+
+    fn typed(&self, key: &Key) -> Option<(Rc<Line>, String)> {
+        let (line, _) = self.line(key)?;
+        let (kind, kept) = match key {
+            Key::Row(name) => {
+                let kind = self.rows.borrow().get(name)?.row.kind;
+                (kind, self.values.borrow().get(name).cloned())
+            }
+            Key::Item(list, _) | Key::Inside(list, ..) => {
+                let listed = self.lists.borrow().get(list).cloned()?;
+                let item = listed.item(key)?;
+                (item.control?.kind, Some(item.value))
+            }
+        };
+        let typed = matches!(kind, Kind::Time | Kind::Text);
+        typed.then(|| (line, kept.unwrap_or_default()))
+    }
+
+    fn refuse(&self, key: &Key, why: &str) {
+        let Some((line, kept)) = self.typed(key) else {
+            return;
+        };
+        let run = self.runs.borrow().get(key).cloned();
+        if run.is_none() && line.focused() {
+            let urgent = gtk::AccessibleAnnouncementPriority::High;
+            line.widget.announce(why, urgent);
+        }
+        if run.is_some_and(|run| run.line.focused()) {
+            line.widget.grab_focus();
+        }
+        line.widget.refuse(&kept);
+        self.refused.replace(Some(line));
     }
 
     fn settled(self: &Rc<Self>, key: &Key, well: bool) {
@@ -711,6 +828,7 @@ impl Window {
     }
 
     fn calm(&self, page: &str) {
+        self.sent.take();
         for shown in self.rows.borrow().values() {
             let key = Key::Row(shown.row.name.clone());
             if shown.row.page != page && !self.model.busy(&key) {
@@ -727,13 +845,24 @@ impl Window {
         }
     }
 
+    fn quiet(&self, key: &Key) {
+        if self.runs.borrow().contains_key(key) || self.answering(key).is_some() {
+            return;
+        }
+        if let Some(tile) = self.tile(key) {
+            tile.wait(false);
+        } else if let Some((line, _)) = self.line(key) {
+            line.end("");
+        }
+    }
+
     fn slow(self: &Rc<Self>, key: Key) {
         let window = Rc::downgrade(self);
         glib::timeout_add_local_once(SLOW, move || {
             let Some(window) = window.upgrade() else {
                 return;
             };
-            if !window.model.busy(&key) {
+            if !window.model.busy(&key) || window.asked.borrow().contains(&key) {
                 return;
             }
             if let Some(tile) = window.tile(&key) {
@@ -776,7 +905,7 @@ impl Window {
         let (window, own) = (Rc::downgrade(self), key.clone());
         run.on_escape(move || window.upgrade().is_some_and(|window| window.closed(&own)));
         page.insert_after(&run.line.widget, &line.widget);
-        self.hints(&run.line.widget, &keys::said(&keys::RUN));
+        self.hints(&run.line.widget, &keys::run(true));
         run.line.widget.grab_focus();
         self.runs.borrow_mut().insert(key.clone(), run);
     }
@@ -798,8 +927,9 @@ impl Window {
         self.runs.borrow_mut().remove(key);
         let (widget, focused) = (&run.line.widget, run.line.focused());
         let line = self.line(key).filter(|_| focused);
-        if let Some((line, _)) = line {
-            line.widget.grab_focus();
+        let takes = |line: &look::Row| line.get_visible() && line.grab_focus();
+        if line.is_some_and(|(line, _)| !takes(&line.widget)) {
+            find::step(self.frame.widget(), widget, 1);
         }
         if let Some(page) = widget.page() {
             page.remove(widget);
@@ -834,10 +964,20 @@ impl Window {
             self.act(key, &action, "");
             return;
         };
+        let sent = self.sent.borrow().clone();
+        let refused = sent.refused(key, &action.name);
+        let question = match refused {
+            Some((typed, _)) => question.again(typed),
+            None => question.clone(),
+        };
+        let typed = question.asks == Asks::Text;
         let (window, key) = (self.clone(), key.clone());
         let own = action.clone();
-        ask(&self.window, question, &action.label, move |answer| {
+        ask(&self.window, &question, &action.label, move |answer| {
             if let Some(answer) = answer {
+                if typed {
+                    window.sent.replace(Sent::new(&key, &own.name, &answer));
+                }
                 window.act(&key, &own, &answer);
             }
         });
@@ -879,7 +1019,10 @@ impl Window {
     fn choose(self: &Rc<Self>, key: &Key, title: &str, words: &str, actions: Vec<Action>) {
         let labels: Vec<&str> = actions.iter().map(|action| action.label.as_str()).collect();
         let text = [title, words].join("\n");
-        let question = Asks::Sure.question(text.trim_end(), &labels);
+        let question = Question {
+            leave: Action::left(&actions).to_string(),
+            ..Asks::Sure.question(text.trim_end(), &labels)
+        };
         let (window, key) = (self.clone(), key.clone());
         ask(&self.window, &question, "", move |answer| {
             let mut actions = actions.into_iter();
@@ -971,7 +1114,10 @@ fn changed(window: &Weak<Window>, name: &str, value: &str) {
         return;
     };
     window.aim.forget();
-    window.starts(&Key::Row(name.to_string()), shown.row.events);
+    let key = Key::Row(name.to_string());
+    if !shown.row.events || !window.model.busy(&key) {
+        window.starts(&key, shown.row.events);
+    }
     let value = (shown.row.kind != Kind::Button).then_some(value);
     window.model.change(name, value);
 }

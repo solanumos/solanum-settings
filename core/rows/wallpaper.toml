@@ -12,7 +12,7 @@ own = true
 
 [[list.action]]
 name = "next"
-label = "Next"
+label = "Next picture"
 whole = true
 
 [[list.action]]
@@ -367,7 +367,7 @@ name = "wallpaper.order"
 page = "wallpaper"
 section = "Changing"
 label = "The next picture is"
-help = "For Next, and for the change by itself"
+help = "For Next picture, and for the change by itself"
 keywords = ["shuffle", "random", "order"]
 kind = "choice"
 conf = "wallpaper/wallpaper.conf"
@@ -385,8 +385,8 @@ label = "Any of them"
 name = "wallpaper.from"
 page = "wallpaper"
 section = "Changing"
-label = "Go through"
-help = "Which pictures Next and the change by itself take"
+label = "Pictures to go through"
+help = "Which ones Next picture and the change by itself take"
 keywords = ["theme", "mine", "pictures"]
 kind = "choice"
 conf = "wallpaper/wallpaper.conf"

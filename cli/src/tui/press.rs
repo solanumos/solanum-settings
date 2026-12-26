@@ -3,7 +3,9 @@ use std::time::{Duration, Instant};
 use crossterm::event::{KeyCode, KeyEvent};
 use settings_core::desktop;
 use settings_core::job::Key;
+use settings_core::question::Asks;
 use settings_core::row::Kind;
+use settings_core::sent::Sent;
 
 use super::dialog::Given;
 use super::entry::Spot;
@@ -335,7 +337,7 @@ impl Pages {
         };
         let row = self.held.row(name)?;
         let typed = matches!(row.kind, Kind::Time | Kind::Text);
-        typed.then(|| row.allows(text).err()).flatten()
+        typed.then(|| row.takes(text).err()).flatten()
     }
 
     fn then(&mut self, then: Then, text: String) {
@@ -343,9 +345,16 @@ impl Pages {
             Then::Nothing => {}
             Then::Leave => self.stop(),
             Then::Answer(key) => self.held.model.answer(&key, Some(text)),
-            Then::Act(key, action) => self.act(&key, &action, &text),
+            Then::Act(key, action) => {
+                let asks = action.asks.as_ref().map(|question| question.asks);
+                if asks == Some(Asks::Text) {
+                    self.sent = Sent::new(&key, &action.name, &text);
+                }
+                self.act(&key, &action, &text);
+            }
             Then::Set(key) => {
                 if self.held.value(&key).as_ref() != Some(&text) {
+                    self.sent = Sent::new(&key, "", &text);
                     self.set(&key, &text);
                 }
             }

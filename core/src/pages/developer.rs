@@ -79,7 +79,7 @@ fn agent(held: Option<&[String]>) -> Item {
         ),
         None => ("Not running", "SSH asks for a key's passphrase each time"),
     };
-    item.value(&t(value, &[])).detail(&t(words, &[]))
+    item.value(&t(value, &[])).help(&t(words, &[]))
 }
 
 fn keys() -> Vec<Item> {

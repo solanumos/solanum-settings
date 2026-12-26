@@ -105,8 +105,8 @@ label = "Thicker"
 name = "windows.snap-top"
 page = "windows"
 section = "Snapping"
-label = "A window dropped at the top"
-help = "A side or a corner takes that half or quarter. This is what the top does"
+label = "A window dragged to the top edge"
+help = "Dragged to a side it takes half the screen, to a corner a quarter"
 keywords = ["snap", "snapping", "halves", "quarters", "drag", "edge", "maximise"]
 kind = "choice"
 conf = "desktop/edges.conf"
@@ -200,14 +200,14 @@ live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next", "bindsym --no-warn 
 
 [[row.choice]]
 value = "screen"
-label = "This screen"
+label = "Every workspace on this screen"
 link = "sway/alt-tab-screen.conf"
 to = "/usr/share/solanum/desktop/options/alt-tab-screen.conf"
 live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next screen", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev screen"]
 
 [[row.choice]]
 value = "all"
-label = "Every screen"
+label = "Every workspace"
 link = "sway/alt-tab-all.conf"
 to = "/usr/share/solanum/desktop/options/alt-tab-all.conf"
 live = ["bindsym --no-warn Alt+Tab exec solanum-cycle next all", "bindsym --no-warn Alt+Shift+Tab exec solanum-cycle prev all"]
@@ -571,7 +571,7 @@ value = "workspaces"
 label = "Switch workspaces"
 link = "sway/mouse-side-workspaces.conf"
 to = "/usr/share/solanum/desktop/options/mouse-side-workspaces.conf"
-live = ["bindsym --no-warn --whole-window button8 workspace prev_on_output", "bindsym --no-warn --whole-window button9 workspace next_on_output"]
+live = ["bindsym --no-warn --whole-window button8 exec solanum-workspace prev", "bindsym --no-warn --whole-window button9 exec solanum-workspace next"]
 
 [[row]]
 name = "mouse.middle-paste"

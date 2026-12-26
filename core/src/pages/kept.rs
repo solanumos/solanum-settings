@@ -36,7 +36,7 @@ fn weight(path: &Path) -> u64 {
 }
 
 fn kept(id: &str, label: &str, help: &str, question: &str, size: u64) -> Item {
-    let item = Item::new(id, &t(label, &[])).detail(&t(help, &[]));
+    let item = Item::new(id, &t(label, &[])).help(&t(help, &[]));
     if size == 0 {
         return item.value(&t("Nothing", &[]));
     }
@@ -90,7 +90,10 @@ fn read() -> Result<Vec<Item>, String> {
             "Forget the logs from more than 14 days ago?",
             clean::journal_size(),
         );
-        item.value = sized(clean::files_size(Path::new(JOURNAL)));
+        let whole = clean::files_size(Path::new(JOURNAL));
+        if whole > 0 {
+            item.value = sized(whole);
+        }
         items.push(item);
     }
     Ok(items)

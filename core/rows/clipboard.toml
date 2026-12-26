@@ -49,10 +49,3 @@ keywords = ["forget", "wipe", "clear", "delete", "privacy"]
 empty = "Nothing yet"
 every = 5
 own = true
-
-[[list.action]]
-name = "forget"
-label = "Forget it all"
-whole = true
-asks = "sure"
-question = "Forget everything you copied? It can't be undone"

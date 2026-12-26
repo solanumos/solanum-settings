@@ -5,7 +5,7 @@ use serde::Deserialize;
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
-use crate::check::{named, one_line};
+use crate::check::{conditions, fitting, named, one_line};
 use crate::question::{Asks, Question};
 use crate::row::Kind;
 use crate::values::{NO, YES};
@@ -67,6 +67,8 @@ pub struct Does {
     #[serde(default)]
     pub question: String,
     #[serde(default)]
+    pub leave: String,
+    #[serde(default)]
     pub files: Vec<String>,
     #[serde(default)]
     pub run: Vec<String>,
@@ -103,6 +105,8 @@ pub struct List {
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
+    pub when: Vec<String>,
+    #[serde(default)]
     pub every: u64,
     #[serde(default)]
     pub own: bool,
@@ -133,6 +137,7 @@ pub struct Action {
     pub name: String,
     pub label: String,
     pub asks: Option<Question>,
+    pub leave: String,
     pub goes: Option<(String, String)>,
     pub steps: bool,
     pub inside: bool,
@@ -149,6 +154,7 @@ pub struct Item {
     pub id: String,
     pub label: String,
     pub detail: String,
+    pub helps: bool,
     pub short: Option<String>,
     pub said: Vec<String>,
     pub whole: String,
@@ -157,6 +163,7 @@ pub struct Item {
     pub answer: bool,
     pub mark: Option<Status>,
     pub graph: Vec<Option<Bar>>,
+    pub ticks: Vec<(usize, String)>,
     pub share: Option<u16>,
     pub picture: Option<PathBuf>,
     pub keywords: String,
@@ -216,6 +223,11 @@ impl Action {
             ..Action::new("open", label)
         }
     }
+
+    pub fn left(actions: &[Action]) -> &str {
+        let mut words = actions.iter().map(|action| action.leave.as_str());
+        words.find(|word| !word.is_empty()).unwrap_or_default()
+    }
 }
 
 impl Item {
@@ -255,6 +267,13 @@ impl Item {
     pub fn detail(mut self, detail: &str) -> Item {
         self.detail = detail.to_string();
         self
+    }
+
+    pub fn help(self, words: &str) -> Item {
+        Item {
+            helps: true,
+            ..self.detail(words)
+        }
     }
 
     pub fn value(mut self, value: &str) -> Item {
@@ -376,6 +395,7 @@ pub fn status(word: &str) -> Option<Status> {
 impl Does {
     pub fn action(&self, label: &str, detail: &str) -> Action {
         let words = t(&self.label, &[]);
+        let leave = t(&self.leave, &[]);
         let question = t(&self.question, &[&label, &detail]);
         let items: Vec<&str> = match self.asks {
             Some(Asks::Sure) => vec![words.as_str()],
@@ -383,7 +403,11 @@ impl Does {
         };
         Action {
             name: self.name.clone(),
-            asks: self.asks.map(|asks| asks.question(&question, &items)),
+            asks: self.asks.map(|asks| Question {
+                leave: leave.clone(),
+                ..asks.question(&question, &items)
+            }),
+            leave,
             label: words,
             steps: self.events,
             ..Action::default()
@@ -397,6 +421,9 @@ impl Does {
         }
         if self.asks.is_some() != one_line(&self.question) {
             return Err(format!("{name}: asks and question go together"));
+        }
+        if !self.leave.is_empty() && !one_line(&self.leave) {
+            return Err(format!("{name}: leave is one line"));
         }
         if !self.files.is_empty() && self.asks != Some(Asks::File) {
             return Err(format!("{name}: files goes with asks = \"file\""));
@@ -441,6 +468,24 @@ impl List {
         !self.hide || !items.as_ref().is_ok_and(Vec::is_empty)
     }
 
+    pub fn leads(&self, items: &Result<Vec<Item>, String>) -> bool {
+        !self.hide || items.as_ref().is_ok_and(|items| !items.is_empty())
+    }
+
+    pub fn fitting(&self, value: impl Fn(&str) -> Option<String>) -> bool {
+        fitting(&self.when, value)
+    }
+
+    pub fn looks(&self) -> String {
+        let words = match self.name.as_str() {
+            "check.findings" => "Looking at the computer",
+            "storage.clean" => "Looking for what can go",
+            "updates.now" => "Looking for updates",
+            _ => "Looking",
+        };
+        t(words, &[])
+    }
+
     pub fn says(&self, items: &Result<Vec<Item>, String>) -> String {
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
         match nothing && !self.empty.is_empty() {
@@ -478,7 +523,7 @@ impl List {
 
     pub fn end(&self) -> Option<Item> {
         let actions = self.parted(true);
-        let end = Item::new("", &t(&self.last, &[])).detail(&t(&self.help, &[]));
+        let end = Item::new("", &t(&self.last, &[])).help(&t(&self.help, &[]));
         (!actions.is_empty()).then_some(Item { actions, ..end })
     }
 
@@ -503,6 +548,9 @@ impl List {
         let told = self.help.is_empty() || one_line(&self.help);
         if !one_line(&self.label) || !told {
             return Err("its label and help must each be one line".to_string());
+        }
+        if !conditions(&self.when) {
+            return Err("when holds conditions such as other.row=yes".to_string());
         }
         if self.own != self.get.is_empty() {
             return Err("its items come from a command in get".to_string());

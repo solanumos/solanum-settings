@@ -1,5 +1,5 @@
-Toggle	Night light	solanum-settings toggle display.night
-Toggle	On-screen keyboard	solanum-settings toggle accessibility.keyboard
-Toggle	Screen reader	solanum-settings toggle accessibility.reader	command -v orca
-Toggle	Airplane mode	solanum-settings toggle network.airplane	test -e /dev/rfkill
-Toggle	Power profile	solanum-settings pick power.profile	command -v powerprofilesctl
+Turn on or off	Night light	solanum-settings toggle display.night
+Turn on or off	On-screen keyboard	solanum-settings toggle accessibility.keyboard
+Turn on or off	Screen reader	solanum-settings toggle accessibility.reader	command -v orca
+Turn on or off	Airplane mode	solanum-settings toggle network.airplane	test -e /dev/rfkill
+Turn on or off	Power mode	solanum-settings pick power.profile	command -v powerprofilesctl

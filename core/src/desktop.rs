@@ -8,7 +8,8 @@ use crate::row::{Keep, Kind, Row};
 
 const SIGNS: [&str; 3] = ["WAYLAND_DISPLAY", "SWAYSOCK", "DISPLAY"];
 const PLAIN: [&str; 1] = ["systemctl"];
-const OWN: [&str; 6] = [
+const OWN: [&str; 7] = [
+    "printers.older",
     "accounts.switch",
     "sharing.folders-add",
     "sharing.media-add",

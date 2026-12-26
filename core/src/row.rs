@@ -53,6 +53,9 @@ pub struct Tip {
 pub struct Same {
     pub row: String,
     pub means: String,
+    pub below: Option<f64>,
+    #[serde(default)]
+    pub when: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -124,7 +127,8 @@ pub struct Row {
     pub events: bool,
     pub tip: Option<Tip>,
     pub warn: Option<String>,
-    pub same: Option<Same>,
+    #[serde(default)]
+    pub same: Vec<Same>,
     #[serde(skip)]
     pub from: String,
 }

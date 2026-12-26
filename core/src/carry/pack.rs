@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions, Permissions};
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use solanum_common::fs;
 use solanum_common::words::t;
 use tar::{Archive, Builder, Entry, EntryType, Header};
 
@@ -72,14 +73,8 @@ fn header(kind: EntryType, size: u64, mode: u32) -> Header {
     header
 }
 
-fn packed(
-    root: &Path,
-    found: &Found,
-    about: &About,
-    into: File,
-    stopped: Stopped,
-) -> Result<(), String> {
-    let mut into = Builder::new(into);
+fn packed(root: &Path, found: &Found, about: &About, stopped: Stopped) -> Result<Vec<u8>, String> {
+    let mut into = Builder::new(Vec::new());
     let about = About {
         solanum: FORMAT,
         ..about.clone()
@@ -118,8 +113,7 @@ fn packed(
             }
         }
     }
-    let mut file = into.into_inner().map_err(failed)?;
-    file.flush().and_then(|()| file.sync_all()).map_err(failed)
+    into.into_inner().map_err(failed)
 }
 
 pub fn write(
@@ -129,18 +123,12 @@ pub fn write(
     to: &Path,
     stopped: Stopped,
 ) -> Result<(), String> {
-    let written = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(YOURS)
-        .open(to)
-        .map_err(failed)
-        .and_then(|file| {
-            packed(root, found, about, file, stopped).inspect_err(|_| {
-                let _ = std::fs::remove_file(to);
-            })
-        });
-    written.map_err(|why| t("%s can't be written: %s", &[&to.display(), &why]))
+    if to.symlink_metadata().is_ok() {
+        return Err(t("%s is there already", &[&to.display()]));
+    }
+    packed(root, found, about, stopped)
+        .and_then(|data| fs::install(to, &data, YOURS).map_err(failed))
+        .map_err(|why| t("%s can't be written: %s", &[&to.display(), &why]))
 }
 
 fn strange() -> String {
@@ -198,7 +186,7 @@ fn copied(entry: &mut Entry<impl Read>, to: &Path, rel: &str) -> Result<u32, Str
         .map_or(Ok(()), std::fs::create_dir_all)
         .map_err(twice)?;
     let mut file = File::create_new(to).map_err(twice)?;
-    if io::copy(entry, &mut file).map_err(|_| strange())? != size {
+    if io::copy(entry, &mut file).map_err(failed)? != size {
         return Err(t("it ends in the middle of %s", &[&rel]));
     }
     file.set_permissions(Permissions::from_mode(mode))

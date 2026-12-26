@@ -3,7 +3,6 @@ name = "capture.folders"
 page = "capture"
 section = "Folders"
 label = "Where they go"
-help = "In your Pictures and Videos folders, with the date and the time in the name"
 keywords = ["screenshot", "recording", "folder", "save"]
 own = true
 

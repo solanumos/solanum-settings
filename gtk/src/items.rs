@@ -7,6 +7,7 @@ use solanum_common::events::Event;
 use solanum_common::look;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
+use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::answer::Answer;
@@ -27,6 +28,8 @@ pub struct Listed {
     head: Rc<Line>,
     entries: RefCell<Vec<Entry>>,
     told: Cell<bool>,
+    fits: Cell<bool>,
+    kept: RefCell<Result<Vec<Item>, String>>,
     bare: Cell<bool>,
     press: Press,
 }
@@ -142,11 +145,11 @@ impl Listed {
         let head = widget(list, &list.head(), &key, &press);
         let answer = (list.look == Look::Answer).then(|| Answer::on(&head, &t(over, &[])));
         if let Some(answer) = &answer {
-            answer.wait(&if list.own {
-                String::new()
-            } else {
-                t("Checking", &[])
+            answer.wait(&match list.own {
+                true => String::new(),
+                false => list.looks(),
             });
+            answer.offer(list.own);
         }
         match list.look {
             Look::Row => page.add(&head),
@@ -157,22 +160,33 @@ impl Listed {
         answer.iter().for_each(Answer::placed);
         head.set_visible(!list.hide && list.look != Look::Facts);
         page.lines(matches!(list.look, Look::Rows | Look::Answer) && !list.plain);
-        page.marks(answer.is_some() && !list.own);
+        let late = answer.is_some() && !list.own;
+        page.marks(late);
         let tiles = (list.look == Look::Tiles).then(|| Tiles::new(list, &press));
         let facts = (list.look == Look::Facts).then(|| Facts::new(list));
         tiles
             .iter()
             .for_each(|tiles| page.insert_after(&tiles.line.widget, &head));
         facts.iter().for_each(|facts| page.add(&facts.line.widget));
+        let help = t(&list.help, &[]);
+        let first = help.split(". ").next().filter(|_| late);
+        let says = first.unwrap_or(&help);
+        let head = match list.look {
+            Look::Row => Line::new(head, says),
+            _ => Line::head(head, says),
+        };
+        head.mark(late.then_some(Status::Running));
         Listed {
             list: list.clone(),
             tiles,
             facts,
             answer,
             page: page.clone(),
-            head: Rc::new(Line::new(head, &t(&list.help, &[]))),
+            head: Rc::new(head),
             entries: RefCell::default(),
             told: Cell::new(false),
+            fits: Cell::new(true),
+            kept: RefCell::new(Ok(Vec::new())),
             bare: Cell::new(true),
             press,
         }
@@ -180,6 +194,24 @@ impl Listed {
 
     pub fn told(&self) -> bool {
         self.facts.is_some() || self.told.get()
+    }
+
+    pub fn looks(&self) {
+        if !self.told() && self.answer.is_none() {
+            self.head.look(&self.list.looks());
+        }
+    }
+
+    pub fn fit(&self, fits: bool) -> Option<Result<Vec<Item>, String>> {
+        if self.fits.replace(fits) == fits {
+            return None;
+        }
+        self.head.widget.set_visible(fits && !self.list.hide);
+        self.told().then(|| self.kept.borrow().clone())
+    }
+
+    pub fn leads(&self) -> bool {
+        self.list.leads(&self.kept.borrow())
     }
 
     pub fn head(&self) -> &Rc<Line> {
@@ -290,13 +322,18 @@ impl Listed {
 
     pub fn show(&self, read: &Result<Vec<Item>, String>, busy: &dyn Fn(&Key) -> bool) -> Made {
         self.told.set(true);
-        let (first, items) = self.list.shown(read.as_deref().unwrap_or_default());
+        *self.kept.borrow_mut() = read.clone();
+        let fits = self.fits.get();
+        let found = read.as_deref().ok().filter(|_| fits);
+        let (first, items) = self.list.shown(found.unwrap_or_default());
         if let Some(facts) = &self.facts {
             facts.show(items);
             return Vec::new();
         }
-        self.head.widget.set_visible(self.list.heads(read));
+        self.head.widget.set_visible(fits && self.list.heads(read));
+        self.head.look("");
         self.head.describe(&self.list.says(read));
+        self.answer.iter().for_each(|answer| answer.offer(true));
         let bare = first.is_none() && items.is_empty();
         if !self.head.widget.is_activatable() && self.bare.replace(bare) != bare {
             let words = self.list.keywords.iter().filter(|_| bare);
@@ -304,12 +341,15 @@ impl Listed {
             self.head.widget.clone().keywords(&words);
             self.head.widget.changed();
         }
-        if let Some((answer, first)) = self.answer.as_ref().zip(first) {
-            self.head.describe(&first.detail);
-            self.head.mark(first.mark);
-            answer.tell(first);
-        } else if let Some(answer) = &self.answer {
-            answer.wait(&t(&self.list.label, &[]));
+        if let Some(answer) = &self.answer {
+            self.head.mark(first.and_then(|first| first.mark));
+            match first {
+                Some(first) => {
+                    self.head.describe(&first.detail);
+                    answer.tell(first);
+                }
+                None => answer.wait(&t(&self.list.label, &[])),
+            }
         }
         if let Some(tiles) = &self.tiles {
             let made = tiles.show(items, busy).into_iter();

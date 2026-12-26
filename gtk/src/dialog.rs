@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use settings_core::question::leaves;
 use solanum_common::look::gtk::prelude::*;
 use solanum_common::look::gtk::{self, gdk, glib};
 use solanum_common::words::t;
@@ -67,10 +68,10 @@ fn built(
 
 pub fn window(
     parent: &gtk::ApplicationWindow,
-    title: &str,
+    [title, leave]: [&str; 2],
     content: &impl IsA<gtk::Widget>,
 ) -> (gtk::Window, gtk::Box) {
-    built(parent, [title, "question", &t("Go back", &[])], content)
+    built(parent, [title, "question", &leaves(leave)], content)
 }
 
 pub fn keys(window: &gtk::Window) -> gtk::EventControllerKey {

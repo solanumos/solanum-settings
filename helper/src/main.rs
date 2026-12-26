@@ -123,7 +123,7 @@ fn main() -> ExitCode {
             Ok(login::write(&call.args[0])?)
         })
         .describe(
-            "Change who logs in by itself",
+            "Change who logs in without a password",
             "Letting an account in without a password when the computer starts needs an administrator",
         )
         .verb(unlock::FINGER, unlock::PLACES, |call| {
@@ -131,8 +131,8 @@ fn main() -> ExitCode {
         })
         .then(unlock::ON)
         .describe(
-            "Let a finger in place of the password, or not",
-            "Changing what a finger unlocks needs an administrator",
+            "Let a fingerprint in place of the password, or not",
+            "Changing what a fingerprint unlocks needs an administrator",
         )
         .verb(unlock::KEY, unlock::PLACES, |call| {
             Ok(unlock::change(&call.verb, &call.args[0], &call.args[1])?)

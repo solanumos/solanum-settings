@@ -117,6 +117,7 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
     }
     let found = at(&printed, &list.at).and_then(Value::as_array);
     let found = found.ok_or_else(|| t("%s printed no list", &[&list.get[0]]))?;
+    let helps = list.item.detail.names() == ["detail"];
     let mut seen = HashSet::new();
     let items = found.iter().take(MOST).filter_map(|each| {
         let id = field(each, &list.item.id);
@@ -125,17 +126,22 @@ pub fn items(list: &List) -> Result<Vec<Item>, String> {
         }
         let word = field(each, &list.item.mark);
         let label = fields(each, &list.item.label);
-        let detail = fields(each, &list.item.detail);
+        let said = said(each, &list.item.detail);
+        let detail = match helps {
+            true => said.concat(),
+            false => fields(each, &list.item.detail),
+        };
         let actions = list.actions.iter();
         let actions = actions.filter(|does| !does.whole && offered(each, &does.only));
         Some(Item {
             actions: actions.map(|does| does.action(&label, &detail)).collect(),
             detail,
-            said: said(each, &list.item.detail),
+            said,
             value: fields(each, &list.item.value),
             mark: status(list.marks.get(&word).unwrap_or(&word)),
             id,
             label,
+            helps,
             ..Item::default()
         })
     });

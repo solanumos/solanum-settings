@@ -1,30 +1,30 @@
-home	Home	Home	This computer, things worth a look, and the pages you open most	This computer|Worth a look|Most opened
-appearance	Appearance	Look	The theme, light and dark, fonts, icons, the cursor and text size	Theme|Light and dark|Fonts|Icons and cursor|Apps
+home	Home	Home	This computer, and the ways to the pages you need	This computer|Worth a look|Most opened
+appearance	Appearance	Look	The theme, light and dark, fonts, icons, the pointer and text size	Theme|Light and dark|Fonts|Icons and pointer|Apps
 wallpaper	Wallpaper	Look	The pictures, how often they change and how they fit, drawn ones and live ones	Pictures|How it shows|Changing|Moving
 bar	Bar, dock and menu	Look	The bar's layout, size and widgets, the dock and the menu	Bar|Widgets|Dock
 windows	Windows and workspaces	Look	Gaps, focus, snapping, workspaces, the overview and hot corners	Windows|Snapping|Focus|Switching|Workspaces|Overview|Hot corners
 accessibility	Accessibility	Look	Text and pointer size, the screen reader, and the on-screen keyboard	Seeing|Typing
 updates	Updates	Safety	Waiting updates, updating now, automatic updates, the mirror and the history	Now|Automatic updates|Sources|History
 restore	Restore points	Safety	The system as it was, what changed since, and how many are kept	Restore points|How many are kept
-backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|File history|How many are kept|Password and health
+backups	Backups	Safety	File history, the backup disk and its password	Where they go|By itself|Put back|How many are kept|Password and health|File history
 check	Check	Safety	The system check, its safe fixes, and the report you can send	Check|Report|Crash logs
 display	Display	Devices	Brightness, scale, how the screens are arranged, and night light	Brightness|Screens|Night light
 sound	Sound	Devices	Speakers, microphones, background noise, push to talk and the chime	Speakers|Microphone|Sounds|Apps
 network	Network	Devices	Wi-Fi, wired connections, the hotspot, VPNs, the proxy and airplane mode	Airplane mode|Wi-Fi|Wired|The connection|Hotspot|Proxy|VPN|More
 bluetooth	Bluetooth	Devices	Pairing and connecting devices, and their batteries	Bluetooth|Devices|More
 phone	Phone	Devices	Your phones, through KDE Connect	Phones|Sharing|More
-power	Power and battery	Devices	The power profile, the charge limit, sleep, the lid and the power key	Power|Charge|Battery|Sleep|Lid and power key|Now
+power	Power and battery	Devices	The power mode, when charging stops, sleep, the lid and the power key	Power|Battery|Sleep|Lid and power key|Now
 keyboard	Keyboard	Devices	The layout, how keys repeat, Caps Lock, Compose, and every key	Layouts|Typing|Keys|Every key
 mouse	Mouse and touchpad	Devices	The mouse, the touchpad, the TrackPoint and a drawing tablet	Mouse|Touchpad|Gestures|TrackPoint|Drawing tablet
 printers	Printers	Devices	Your printers, the one used first, and what's waiting to print	Your printers|Near you|Waiting to print|More
 hardware	Hardware and drivers	Devices	Graphics, cameras, docks, parts with no driver, and what's inside	Graphics|Drivers|Cameras|Thunderbolt|This computer|Kernel
-lock	Lock screen and idle	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
+lock	Lock screen and sleep	Desktop	When the screen dims, locks and sleeps, and what the lock and login screens show	When you're away|Lock screen|Screensaver|Login screen
 notifications	Notifications	Desktop	Do not disturb, where popups show and for how long, and each app's rule	Do not disturb|Schedule|Popups|Apps
 clipboard	Clipboard	Desktop	How long what you copy is kept, and forgetting it	History
 capture	Screenshots and recording	Desktop	Where screenshots and recordings go, and copying text from the screen	Folders|Text
 apps	Apps and default apps	Desktop	Default apps, startup apps, and apps on the strong graphics card	Default apps|Startup apps|Graphics|Software|By kind of file
-focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|Bedtime
-accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|Passwords and keys|Switch user
+focus	Focus and wellbeing	Desktop	The focus timer, screen time and its limit, breaks and bedtime	Focus timer|Screen time|Breaks|At night
+accounts	Accounts	You	Your name, picture and password, the people here, fingerprints and security keys	Your account|People|Fingerprints|Security keys|More
 privacy	Privacy and security	You	The firewall, administrators, debuggers, and what's kept	What gets in|Administrators|Debuggers|Disk encryption|What's kept
 sharing	Sharing	You	Folders, music, printers and SSH on networks you trust, casting, and Tailscale	Folders|Music and videos|Printers|SSH|Screens|From anywhere
 time	Date and time	You	The time zone, automatic time, how dates and hours look, and your location	Time|Clock|Location

@@ -66,7 +66,10 @@ fn listed(wanted: fn(&Part) -> bool, item: fn(&Part) -> Item) -> Result<Vec<Item
 fn card(part: &Part) -> Item {
     let item = Item::new(&part.slot, &part.name());
     if part.driver.is_empty() {
-        let mut item = item.detail(&t("No driver, so it does nothing", &[]));
+        let mut item = item.help(&t(
+            "No driver, so it does nothing. A newer kernel may bring one",
+            &[],
+        ));
         item.mark = Some(Status::Warn);
         return item;
     }
@@ -108,7 +111,7 @@ fn picture(node: &str) -> Result<Vec<Item>, String> {
     let now = light.percent().to_string();
     let item = Item::choice("brightness", &label, steps.collect(), &now);
     let help = "Until it's unplugged or the computer restarts";
-    Ok(vec![item.detail(&t(help, &[]))])
+    Ok(vec![item.help(&t(help, &[]))])
 }
 
 fn act_on_camera(call: &Call) -> Result<(), String> {

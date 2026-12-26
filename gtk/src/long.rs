@@ -31,7 +31,7 @@ pub fn ask(
 ) {
     let (title, rest) = question.split();
     let rest = words(rest);
-    let (window, buttons) = dialog::window(parent, title, &rest);
+    let (window, buttons) = dialog::window(parent, [title, &question.leave], &rest);
     let answer = dialog::once(&window, answered);
     for word in &question.items {
         let button = gtk::Button::with_label(word);

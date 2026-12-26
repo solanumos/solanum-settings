@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use settings_core::Settings;
 use settings_core::list::{Action, Control, Item, List, MARKS, SET};
 use settings_core::question::Asks;
+use settings_core::whys;
 use solanum_common::events::clean;
 use solanum_common::status::Status;
 use solanum_common::words::t;
@@ -87,11 +88,19 @@ fn line(item: &Item) -> String {
     clean(&format!("{}  {}  {}", item.id, item.label, item.value)).into_owned()
 }
 
+fn told(why: &str) -> String {
+    let warn = Status::Warn;
+    match whys::plain(why) {
+        true => clean(why).into_owned(),
+        false => format!("{} {}  {}", warn.square(), warn.word(), clean(why)),
+    }
+}
+
 pub fn plain(all: &Settings, page: Option<&str>) -> Result<ExitCode, ExitCode> {
     for list in chosen(all, page)? {
         println!("{}  {}", list.name, list.label);
         match settings_core::items(list) {
-            Err(why) => println!("  {}", clean(&why)),
+            Err(why) => println!("  {}", told(&why)),
             Ok(items) => {
                 for item in items {
                     println!("  {}", line(&item));

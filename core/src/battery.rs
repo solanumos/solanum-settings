@@ -11,6 +11,7 @@ const END: &str = "charge_control_end_threshold";
 const START: &str = "charge_control_start_threshold";
 const FULL: u8 = 100;
 const LOWEST: u8 = 50;
+const USUAL: u8 = 80;
 const ROOM: u8 = 5;
 const MOST: u64 = 64;
 
@@ -83,8 +84,12 @@ pub fn write_limit(limit: &str) -> Result<(), String> {
     for folder in &folders {
         for (file, value) in writes(folder, limit) {
             let file = folder.join(file);
-            std::fs::write(&file, value.to_string())
-                .map_err(|error| t("%s couldn't be changed: %s", &[&file.display(), &error]))?;
+            std::fs::write(&file, value.to_string()).map_err(|error| {
+                match error.raw_os_error() == Some(libc::EINVAL) && value != USUAL {
+                    true => t("This computer doesn't take that limit. Try 80%%", &[]),
+                    false => t("%s couldn't be changed: %s", &[&file.display(), &error]),
+                }
+            })?;
         }
     }
     let kept = if limit < FULL {

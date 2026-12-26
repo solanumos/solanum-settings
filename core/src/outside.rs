@@ -1,5 +1,7 @@
 use std::collections::HashMap;
+use std::fmt::Display;
 
+use solanum_common::log;
 use solanum_common::run::{Limit, Output};
 use solanum_common::words::t;
 
@@ -117,9 +119,13 @@ pub fn get(command: &[String]) -> Result<String, String> {
 }
 
 pub fn dunst_rules() -> Result<HashMap<String, bool>, String> {
-    let output = run("dunstctl", &["rules", "--json"])?;
-    let rules: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .map_err(|error| t("dunstctl's rules couldn't be read: %s", &[&error]))?;
+    let silent = |why: &dyn Display| {
+        log::warn(format_args!("dunstctl's rules couldn't be read: {why}"));
+        t("Notifications aren't running. Log out and in again", &[])
+    };
+    let output = run("dunstctl", &["rules", "--json"]).map_err(|why| silent(&why))?;
+    let rules: serde_json::Value =
+        serde_json::from_slice(&output.stdout).map_err(|error| silent(&error))?;
     let rules = rules["data"][0].as_array().into_iter().flatten();
     let pair = |rule: &serde_json::Value| {
         let name = rule["name"]["data"].as_str()?;

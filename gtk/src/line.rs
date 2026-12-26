@@ -11,18 +11,27 @@ pub struct Line {
 }
 
 impl Line {
-    pub fn new(widget: look::Row, help: &str) -> Line {
+    fn of(widget: look::Row, said: Said) -> Line {
         let line = Line {
             widget,
-            said: RefCell::new(Said::new(help)),
+            said: RefCell::new(said),
         };
         line.tell();
         line
     }
 
+    pub fn new(widget: look::Row, help: &str) -> Line {
+        Line::of(widget, Said::new(help))
+    }
+
+    pub fn head(widget: look::Row, help: &str) -> Line {
+        Line::of(widget, Said::head(help))
+    }
+
     fn tell(&self) {
         let said = self.said.borrow();
         self.widget.clone().help(said.words());
+        self.widget.says(said.line());
         self.widget.status(said.status());
     }
 
@@ -53,6 +62,10 @@ impl Line {
 
     pub fn unread(&self, why: &str) {
         self.keep(|said| said.unread(why));
+    }
+
+    pub fn look(&self, words: &str) {
+        self.keep(|said| said.look(words));
     }
 
     pub fn waits(&self) -> bool {

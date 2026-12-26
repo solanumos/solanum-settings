@@ -3,10 +3,21 @@ use std::collections::{HashMap, HashSet};
 use solanum_common::words::t;
 
 use crate::load::Part;
-use crate::row::Row;
+
+const OFF: [&str; 5] = [
+    "Bluetooth is off",
+    "No phone is paired here",
+    "This computer has no Bluetooth adapter",
+    "Wi-Fi is off",
+    "Wi-Fi is off with the computer's own switch",
+];
 
 #[derive(Clone, Debug, Default)]
 pub struct Whys(HashMap<String, String>);
+
+pub fn plain(why: &str) -> bool {
+    !why.is_empty() && OFF.iter().any(|words| t(words, &[]) == why)
+}
 
 impl Whys {
     pub fn told(&mut self, name: &str, why: Option<&String>) -> bool {
@@ -25,16 +36,5 @@ impl Whys {
         };
         let names = parts.iter().map(Part::name);
         names.map(|name| (name, once(name))).collect()
-    }
-}
-
-impl Row {
-    pub fn unread(&self, why: &str) -> String {
-        let help = t(&self.help, &[]);
-        match (why, help.as_str()) {
-            ("", _) => String::new(),
-            (why, "") => why.to_string(),
-            (why, help) => format!("{help}\n{why}"),
-        }
     }
 }

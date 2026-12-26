@@ -1,4 +1,4 @@
-use solanum_common::sway::Binding;
+use solanum_common::sway::{Binding, spoken};
 use solanum_common::words::t;
 
 use crate::check::one_line;
@@ -8,14 +8,17 @@ use crate::job::Call;
 use crate::list::{Action, Item};
 use crate::own::{Live, Own};
 use crate::question::Asks;
-use crate::{computer, root, xkb};
+use crate::row::Row;
+use crate::{computer, root, sealed, xkb};
 
 const NONE: &str = "none";
 const USUAL: &str = "usual";
+const LAYOUT: &str = "keyboard.layout";
+const SEALED: &str = "What each key types, for everyone and on the login screen. For the disk password too, build the boot image again under Check";
 
 pub const ROWS: &[Own] = &[
     Own {
-        name: "keyboard.layout",
+        name: LAYOUT,
         here: || true,
         get: || layout(0),
         set: |layout| set_layout(0, layout),
@@ -95,6 +98,12 @@ pub const LISTS: &[Live] = &[
         act: act_on_key,
     },
 ];
+
+pub fn describe(row: &mut Row) {
+    if row.name == LAYOUT && sealed::start() {
+        row.help = SEALED.to_string();
+    }
+}
 
 fn pairs() -> Result<Vec<Pair>, String> {
     let mut pairs = computer::picked()?;
@@ -178,6 +187,7 @@ fn short(binding: &Binding, yours: Option<Yours>) -> Option<String> {
 
 fn key(binding: &Binding, yours: Option<Yours>) -> Item {
     let Binding { chord, command, .. } = binding;
+    let shown = spoken(chord);
     let detail = match yours {
         Some(Yours::Changed) if binding.locked => {
             t("%s, on the lock screen too, changed by you", &[command])
@@ -189,9 +199,9 @@ fn key(binding: &Binding, yours: Option<Yours>) -> Item {
     let item = Item::new(&chords::id(binding), &binding.name);
     let item = Item {
         short: short(binding, yours),
-        ..item.value(chord).detail(&detail)
+        ..item.value(&shown).detail(&detail)
     };
-    let item = item.keywords(&format!("{chord} {command}"));
+    let item = item.keywords(&format!("{shown} {chord} {command}"));
     let item = item.does(Action::new("change", &t("Change", &[])));
     match yours {
         Some(Yours::Changed) => item.does(Action::new("undo", &t("Put it back", &[]))),
@@ -228,7 +238,7 @@ impl Asking<'_> {
         match chords::taken(self.all, self.own, &chord) {
             Some(other) => {
                 let words = "%s already runs %s. Press other keys";
-                Err(t(words, &[&chord, &other]))
+                Err(t(words, &[&spoken(&chord), &other]))
             }
             None => Ok(chord),
         }
@@ -236,10 +246,11 @@ impl Asking<'_> {
 
     fn ask(&self, call: &Call) -> Option<String> {
         let title = t("New keys for %s", &[&self.name]);
-        let kept = self.own.map_or("", |own| &own.chord);
+        let kept = self.own.map(|own| spoken(&own.chord));
+        let kept = kept.unwrap_or_default();
         let mut why = String::new();
         loop {
-            let typed = call.ask(Asks::Keys, &title, &[kept, &why])?;
+            let typed = call.ask(Asks::Keys, &title, &[&kept, &why])?;
             match self.fits(&typed) {
                 Ok(chord) => return Some(chord),
                 Err(refused) => why = refused,
@@ -290,7 +301,7 @@ fn act_on_key(call: &Call) -> Result<(), String> {
         return add(call, &all);
     }
     let own = all.iter().find(|each| chords::id(each) == call.item);
-    let own = own.ok_or_else(|| t("%s isn't bound any more", &[&call.item]))?;
+    let own = own.ok_or_else(|| t("%s isn't bound any more", &[&spoken(call.item)]))?;
     match call.action {
         "undo" => chords::undo(&all, own),
         _ => change(call, &all, own),

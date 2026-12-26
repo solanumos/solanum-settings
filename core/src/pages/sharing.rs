@@ -161,12 +161,18 @@ fn skipped(call: &Call) -> Result<(), String> {
 fn share(call: &Call) -> Result<(), String> {
     let path = words::unfolded(call.text.trim());
     let usual = Path::new(&path).file_name().unwrap_or_default();
-    let question = t("The name others see", &[]);
-    let name = call.ask(Asks::Text, &question, &[&usual.to_string_lossy()]);
-    let Some(name) = name else {
-        return skipped(call);
+    let mut question = t("The name others see", &[]);
+    let mut suggested = folders::suggested(&usual.to_string_lossy());
+    let name = loop {
+        let Some(name) = call.ask(Asks::Text, &question, &[&suggested]) else {
+            return skipped(call);
+        };
+        let Err(why) = folders::name_ok(&name) else {
+            break name;
+        };
+        question = t("%s\nType another", &[&why]);
+        suggested = folders::suggested(&name);
     };
-    folders::name_ok(&name)?;
     let question = t("May others change what's in %s?", &[&name]);
     let hows = [("read", "No, they can look"), (folders::WRITE, "Yes")];
     let Some(how) = call.pick(&question, &hows) else {

@@ -2,10 +2,12 @@
 Description=The power profile with the charger, and a warning before the battery runs out
 PartOf=graphical-session.target
 After=graphical-session.target
+StartLimitIntervalSec=0
 
 [Service]
 ExecStart=/usr/bin/solanum-settings power
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=solanum-session.target

@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use solanum_common::events::Event;
 
+use crate::check::condition;
 use crate::job::{Code, Key, Talk};
 use crate::list::{Item, List};
-use crate::load::Settings;
+use crate::load::{Part, Settings};
 use crate::pages::{check, home, phone};
 use crate::question::Question;
 use crate::row::{Choice, Keep, Row, Whose};
@@ -53,6 +54,7 @@ struct Turn {
 struct Job {
     stop: Arc<AtomicBool>,
     answers: Sender<Option<String>>,
+    next: Option<String>,
 }
 
 #[derive(Default)]
@@ -154,8 +156,13 @@ impl Inner {
     }
 
     fn look(self: &Arc<Inner>, page: &str) {
+        let parts = self.settings.parts(page);
+        let when = parts.iter().flat_map(Part::when);
+        let named = when.filter_map(|when| condition(when));
+        let named: HashSet<&str> = named.map(|(name, _, _)| name).collect();
         for (at, row) in self.settings.rows.iter().enumerate() {
-            if row.page == page && row.valued() && !row.terminal {
+            let read = row.page == page || named.contains(row.name.as_str());
+            if read && row.valued() && !row.terminal {
                 self.read(Read::Row(at));
             }
         }
@@ -197,6 +204,7 @@ impl Inner {
         let job = Job {
             stop: stop.clone(),
             answers,
+            next: None,
         };
         {
             let mut jobs = locked(&self.jobs);
@@ -220,6 +228,10 @@ impl Inner {
             (inner.tell)(Told::Done(key, done));
             inner.look(&page);
         });
+    }
+
+    fn next(&self, key: &Key) -> Option<String> {
+        locked(&self.jobs).get_mut(key)?.next.take()
     }
 
     fn follow(self: &Arc<Inner>) {
@@ -370,8 +382,17 @@ impl Model {
         let row = &self.inner.settings.rows[at];
         if self.asks_first(row) {
             let (key, changed) = (Key::Row(name.to_string()), row.clone());
+            if let Some(job) = locked(&self.inner.jobs).get_mut(&key) {
+                job.next = value;
+                return;
+            }
+            let (inner, own) = (self.inner.clone(), key.clone());
             self.inner.run(key, &row.page, move |talk| {
-                value::change(&changed, value.as_deref(), talk)
+                let mut done = value::change(&changed, value.as_deref(), talk);
+                while let Some(next) = inner.next(&own).filter(|_| !(talk.stopped)()) {
+                    done = value::change(&changed, Some(&next), talk);
+                }
+                done
             });
             return;
         }

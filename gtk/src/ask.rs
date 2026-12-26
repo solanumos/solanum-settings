@@ -67,11 +67,14 @@ pub fn ask(
         Asks::Sure if question.long() => long::ask(window, question, answered),
         Asks::Sure => {
             let words: Vec<&str> = question.items.iter().map(String::as_str).collect();
-            look::choose(window, &question.text, &words, move |at| {
+            look::choose_or(window, &question.text, &words, &question.leave, move |at| {
                 answered(at.and_then(|at| items.get(at).cloned()));
             });
         }
-        Asks::Text => look::input_as(window, &question.text, first, word, answered),
+        Asks::Text => {
+            let ends = [word, question.leave.as_str()];
+            look::input_or(window, &question.text, first, ends, answered);
+        }
         Asks::Password => look::password_as(window, &question.text, word, answered),
         Asks::File | Asks::Folder | Asks::Files => file(window, question, answered),
         Asks::Keys => chord::ask(window, question, answered),

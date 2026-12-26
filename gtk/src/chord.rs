@@ -53,7 +53,7 @@ pub fn ask(
     let said = caption(&question.keys(), "rest");
     said.set_wrap(true);
     said.set_max_width_chars(1);
-    let (window, _) = dialog::window(parent, &question.text, &said);
+    let (window, _) = dialog::window(parent, [&question.text, &question.leave], &said);
     let answer = dialog::once(&window, answered);
     let own = window.downgrade();
     dialog::keys(&window).connect_key_pressed(move |_, key, code, state| {
@@ -79,5 +79,8 @@ pub fn ask(
     window.present();
     if let Some(toplevel) = window.surface().and_downcast::<gdk::Toplevel>() {
         toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
+        if let Some(child) = window.child() {
+            child.connect_unmap(move |_| toplevel.restore_system_shortcuts());
+        }
     }
 }

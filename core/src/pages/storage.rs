@@ -92,7 +92,7 @@ fn disk(disk: &Disk, alone: bool) -> Item {
 fn part(part: &Part) -> Option<Item> {
     let (id, label, help) = PARTS.iter().find(|(id, ..)| *id == part.id)?;
     let item = Item::new(id, &t(label, &[]))
-        .detail(&t(help, &[]))
+        .help(&t(help, &[]))
         .value(&sized(part.size));
     Some(match part.places.is_empty() {
         true => item,
@@ -106,7 +106,7 @@ fn points() -> Option<Item> {
     let words = "%d of them; how much they hold can't be told";
     let open = Action::to("restore", "restore.points", &t("Open", &[]));
     let item = Item::new("points", &t("Restore points", &[]));
-    (count > 0).then(|| item.detail(&t(words, &[&count])).does(open))
+    (count > 0).then(|| item.help(&t(words, &[&count])).does(open))
 }
 
 fn other(report: &Report, used: u64) -> Option<Item> {
@@ -115,7 +115,7 @@ fn other(report: &Report, used: u64) -> Option<Item> {
     let help = "Other people's files, containers, and what can't be told apart";
     Some(
         Item::new("other", &t("Everything else", &[]))
-            .detail(&t(help, &[]))
+            .help(&t(help, &[]))
             .value(&sized(left)),
     )
 }
@@ -129,7 +129,7 @@ fn measured(report: &Report, btrfs: bool) -> Item {
         (true, false) => "Sizes change as you work; measure again for new ones",
     };
     let item = Item::new("measured", &t("Measured", &[]));
-    item.detail(&t(words, &[])).value(&clock::when(report.at))
+    item.help(&t(words, &[])).value(&clock::when(report.at))
 }
 
 fn used() -> Vec<Item> {

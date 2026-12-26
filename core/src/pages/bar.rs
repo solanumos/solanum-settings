@@ -6,6 +6,7 @@ use solanum_common::config::Conf;
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
+use crate::arrange::placed;
 use crate::own::Own;
 use crate::{apps, live, outside};
 
@@ -14,6 +15,10 @@ const FILE: &str = "bar/config.jsonc";
 const CLOCK: &str = "bar/options/clock.jsonc";
 const SIDE: &str = "bar/side/clock.jsonc";
 const LAYOUTS: [&str; 3] = ["full", "minimal", "vertical"];
+const SWITCHED: [(&str, &str); 2] = [
+    ("custom/search", "search"),
+    ("custom/accessibility", "accessibility"),
+];
 const LINES: [&str; 3] = ["modules-left", "modules-center", "modules-right"];
 const DESKTOP: &str = "org.gnome.desktop.interface";
 const HOURS: &str = "clock-format";
@@ -52,7 +57,7 @@ const NAMES: [(&str, &str); 31] = [
     ("custom/phone", "Phone"),
     ("pulseaudio", "Volume"),
     ("backlight", "Brightness"),
-    ("power-profiles-daemon", "Power profile"),
+    ("power-profiles-daemon", "Power mode"),
     ("battery", "Battery"),
     ("custom/power", "Power"),
     ("sway/language", "Keyboard layout"),
@@ -214,6 +219,10 @@ fn shipped(layout: &str) -> Result<Value, String> {
 }
 
 fn widgets() -> Result<String, String> {
+    whole().map(|value| seen(&value))
+}
+
+fn whole() -> Result<String, String> {
     let config = config()?;
     let shown = match config.own {
         Some(own) => own,
@@ -222,8 +231,49 @@ fn widgets() -> Result<String, String> {
     Ok(arranged(&shown))
 }
 
+fn switched(name: &str) -> Option<String> {
+    let (_, option) = SWITCHED.iter().find(|(widget, _)| *widget == name)?;
+    Some(format!("bar/options/{option}.jsonc"))
+}
+
+fn off(name: &str) -> bool {
+    switched(name).is_some_and(|option| !paths::yours(&option).exists())
+}
+
+fn seen(value: &str) -> String {
+    let line = |line: &str| -> String {
+        let names = line.split_whitespace().filter(|name| !off(name));
+        names.collect::<Vec<_>>().join(" ")
+    };
+    value.split('|').map(line).collect::<Vec<_>>().join("|")
+}
+
+fn turn(value: &str) -> Result<(), String> {
+    for (name, option) in SWITCHED {
+        let on = value.split(['|', ' ']).any(|each| each == name);
+        let file = format!("bar/options/{option}.jsonc");
+        let target = paths::package("bar")
+            .join("options")
+            .join(format!("{option}.jsonc"));
+        match on {
+            true if off(name) && target.is_file() => link(&target, &file)?,
+            false if paths::yours(&file).is_symlink() => remove(&file)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn set_widgets(value: &str) -> Result<(), String> {
+    turn(value)?;
     let layout = config()?.layout;
+    let hidden: Vec<&str> = SWITCHED
+        .map(|(name, _)| name)
+        .into_iter()
+        .filter(|name| off(name))
+        .collect();
+    let value = placed(&whole()?, value, &hidden);
+    let value = value.as_str();
     if arranged(&shipped(layout)?) == value {
         return set_layout(layout);
     }

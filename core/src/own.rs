@@ -6,7 +6,7 @@ use crate::pages::{
     network, notifications, people, phone, power, printers, privacy, proxy, sharing, sound,
     startup, storage, swap, time, vpn, wallpaper,
 };
-use crate::{region, themes};
+use crate::{account, device, firewall, night, region, themes, time_servers};
 
 pub type Options = fn() -> Vec<(String, String)>;
 pub type Steps = fn(&str, &Talk) -> Result<(), String>;
@@ -28,7 +28,7 @@ pub struct Live {
     pub act: fn(&Call) -> Result<(), String>,
 }
 
-const ROWS: [&[Own]; 23] = [
+const ROWS: [&[Own]; 24] = [
     accounts::ROWS,
     appearance::ROWS,
     icons::ROWS,
@@ -42,6 +42,7 @@ const ROWS: [&[Own]; 23] = [
     proxy::ROWS,
     bluetooth::ROWS,
     power::ROWS,
+    printers::ROWS,
     keyboard::ROWS,
     language::ROWS,
     mouse::ROWS,
@@ -102,6 +103,22 @@ pub fn told(name: &str, value: &str) -> Option<String> {
             choices.find(|(known, _)| known == value)?.1
         }
     })
+}
+
+pub fn takes(name: &str, value: &str) -> Result<(), String> {
+    match name {
+        "accounts.name" => account::name_ok(value),
+        "display.night-from" => night::hour_ok(night::FROM, value),
+        "display.night-to" => night::hour_ok(night::TO, value),
+        "network.proxy-address" => proxy::address_ok(value),
+        "network.proxy-file" => proxy::file_ok(value),
+        "network.proxy-skip" => proxy::skip_ok(value),
+        "privacy.open" => firewall::ports_ok(value),
+        "startup.name" => device::name_ok(&value.to_ascii_lowercase()),
+        "time.place" => time::place_ok(value),
+        "time.servers" => time_servers::servers_ok(value),
+        _ => Ok(()),
+    }
 }
 
 pub fn row(name: &str) -> Option<&'static Own> {

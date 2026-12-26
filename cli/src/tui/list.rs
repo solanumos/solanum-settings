@@ -56,13 +56,6 @@ fn across(spans: &[Span]) -> usize {
     spans.iter().map(Span::width).sum()
 }
 
-fn beside(entry: &Entry, room: usize) -> String {
-    match entry.sentence && wide(&entry.detail) > room {
-        true => String::new(),
-        false => phrases(&entry.detail, room),
-    }
-}
-
 fn valued(entry: &Entry, all: usize) -> Words {
     let room = all * 3 / 5;
     let press = (entry.needs <= all).then_some(&entry.press);
@@ -97,7 +90,7 @@ fn cells(entry: &Entry, room: usize) -> Cells {
     let taken = taken + wide(&now);
     let name = cut(&entry.label, left - taken);
     let taken = taken + wide(&name);
-    let detail = spaced(&beside(entry, left.saturating_sub(taken + 2)));
+    let detail = spaced(&phrases(&entry.detail, left.saturating_sub(taken + 2)));
     let blank = room.saturating_sub(taken + wide(&detail) + value.wide());
     Cells {
         found,
@@ -226,6 +219,15 @@ impl Laid {
         self.owners.resize(self.lines.len(), None);
     }
 
+    fn looks(&mut self, text: &str, width: usize) {
+        let start = GUTTER + STEP;
+        for mut line in step(Some(Status::Running), text, width.saturating_sub(start + 1)) {
+            line.spans.insert(0, Span::raw(" ".repeat(start)));
+            self.lines.push(line);
+        }
+        self.owners.resize(self.lines.len(), None);
+    }
+
     fn entry(&mut self, at: usize, entry: &Entry, held: bool, [width, room]: [usize; 2]) {
         self.lines.push(first(entry, held, width));
         self.lines.extend(below(entry, width, room));
@@ -269,7 +271,7 @@ impl List {
     fn entries(&self) -> impl Iterator<Item = &Entry> {
         self.lines.iter().filter_map(|line| match line {
             Line::Entry(entry) => Some(entry.as_ref()),
-            Line::Heading(..) | Line::Fact(..) | Line::Awaited => None,
+            _ => None,
         })
     }
 
@@ -386,6 +388,10 @@ impl List {
         self.entries().next().is_none()
     }
 
+    pub fn looks(&self) -> bool {
+        self.lines.iter().any(|line| matches!(line, Line::Looks(_)))
+    }
+
     pub fn place(&self) -> Option<(usize, usize)> {
         let count = self.entries().count();
         self.current().map(|_| (self.at + 1, count))
@@ -398,6 +404,7 @@ impl List {
             match line {
                 Line::Heading(text, whose) => laid.heading(text, whose, width),
                 Line::Fact(name, value) => laid.fact(name, value, width),
+                Line::Looks(text) => laid.looks(text, width),
                 Line::Awaited => {}
                 Line::Entry(entry) => {
                     laid.entry(at, entry, held && at == self.at, [width, room]);

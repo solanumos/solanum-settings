@@ -42,7 +42,7 @@ fn yes(value: &Value) -> bool {
 
 fn shared() -> Item {
     Item::new("code", &t("Share with a code", &[]))
-        .detail(&t(SHARE, &[]))
+        .help(&t(SHARE, &[]))
         .does(Action::new("code", &t("Show", &[])))
 }
 
@@ -50,18 +50,18 @@ fn metered(about: &Value) -> Item {
     let all = [("auto", "The network says"), ("on", "On"), ("off", "Off")];
     let now = json::text(&about["metered"]);
     let item = Item::choice("metered", &t("Metered", &[]), choices(&all), &now);
-    item.detail(&t("On a metered network the automatic updates wait", &[]))
+    item.help(&t("On a metered network the automatic updates wait", &[]))
 }
 
 fn private(about: &Value) -> Item {
     let all = [("off", "Off"), ("fixed", "Fixed"), ("changing", "Changing")];
     let now = json::text(&about["private"]);
     let item = Item::choice("private", &t("Private address", &[]), choices(&all), &now);
-    item.detail(&t(PRIVATE, &[]))
+    item.help(&t(PRIVATE, &[]))
 }
 
 fn typed(id: &str, label: &str, value: &str, help: &str) -> Item {
-    Item::words(id, &t(label, &[]), value).detail(&t(help, &[]))
+    Item::words(id, &t(label, &[]), value).help(&t(help, &[]))
 }
 
 fn login(user: &str) -> Item {

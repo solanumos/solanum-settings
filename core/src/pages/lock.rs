@@ -57,15 +57,15 @@ fn warning() -> Option<Item> {
     let item = Item::new("disk", &t("This disk isn't encrypted", &[]));
     let (words, mark) = match login::who().as_str() {
         login::NOBODY => (
-            "Once someone logs in by themselves, whoever has the computer has their files",
+            "Without a password at login, whoever has the computer can open your files",
             Status::NotRun,
         ),
         _ => (
-            "Someone logs in with no password, so whoever has the computer has their files",
+            "Nobody is asked for a password, so whoever has the computer can open your files",
             Status::Warn,
         ),
     };
-    let mut item = item.detail(&t(words, &[]));
+    let mut item = item.help(&t(words, &[]));
     item.mark = Some(mark);
     Some(item)
 }
@@ -81,7 +81,7 @@ fn finger() -> Result<String, String> {
     let none = saved["fingers"].as_array().is_none_or(Vec::is_empty);
     match json::text(&saved["why"]) {
         why if none && !why.is_empty() => Err(why),
-        _ if none => Err(t("No finger is saved yet", &[])),
+        _ if none => Err(t("No fingerprint is added yet", &[])),
         _ => Ok(if on { YES } else { NO }.to_string()),
     }
 }

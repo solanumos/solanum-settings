@@ -350,9 +350,13 @@ impl Held {
         self.model.opened(page);
     }
 
-    pub fn reading(&self, page: &str) -> String {
+    pub fn slow(&self, page: &str) -> bool {
         let since = self.asked.get(page);
-        match since.is_some_and(|since| since.elapsed() >= SLOW) {
+        since.is_some_and(|since| since.elapsed() >= SLOW)
+    }
+
+    pub fn reading(&self, page: &str) -> String {
+        match self.slow(page) {
             true => t("Reading", &[]),
             false => String::new(),
         }
@@ -384,15 +388,23 @@ impl Held {
     }
 
     pub fn shows(&self, part: &Part) -> bool {
+        let value = |name: &str| self.values.get(name)?.clone().ok();
+        let known = |name: &str| self.model.settings().known(name, value);
         match part {
-            Part::Row(row) => {
-                let value = |name: &str| self.values.get(name)?.clone().ok();
-                !row.terminal && row.fitting(value)
-            }
+            Part::Row(row) => !row.terminal && row.fitting(known) && self.led(row),
+            Part::List(list) if !list.fitting(known) => false,
             Part::List(list) => match self.items.get(&list.name) {
                 Some(items) => list.heads(items),
                 None => !list.hide,
             },
         }
+    }
+
+    fn led(&self, row: &Row) -> bool {
+        let list = self.model.list(&row.after);
+        list.is_none_or(|list| match self.items.get(&list.name) {
+            Some(items) => list.leads(items),
+            None => !list.hide,
+        })
     }
 }

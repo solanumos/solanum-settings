@@ -41,8 +41,8 @@ pub fn now() -> Result<String, String> {
 
 pub fn set(on: &str) -> Result<(), String> {
     if on != YES {
-        units::disable(UNIT)?;
-        return root::run(VERB, &[NO]);
+        root::run(VERB, &[NO])?;
+        return units::disable(UNIT);
     }
     guarded()?;
     let started = units::enable(UNIT)

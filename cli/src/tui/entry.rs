@@ -6,6 +6,7 @@ use settings_core::keys::{self, Said as Hint};
 use settings_core::list::{Action, Bar, Item, List, Look, WHOLE, filled};
 use settings_core::row::{Kind, Row, Whose};
 use settings_core::steps::SHOWN;
+use settings_core::whys::plain;
 use settings_core::{NO, Part, YES, arrange::Order, desktop, pages, search};
 use solanum_common::status::Status;
 use solanum_common::words::t;
@@ -50,7 +51,6 @@ pub struct Entry {
     pub found: Option<Option<Status>>,
     pub status: Option<Status>,
     pub detail: String,
-    pub sentence: bool,
     pub bar: String,
     pub share: Option<u16>,
     pub value: Words,
@@ -73,6 +73,7 @@ pub enum Line {
     Heading(String, String),
     Fact(String, String),
     Awaited,
+    Looks(String),
     Entry(Box<Entry>),
 }
 
@@ -113,13 +114,11 @@ fn switch(choices: &[(String, String)], value: &str) -> Words {
         let own = choices.iter().find(|(own, _)| own == each);
         own.map_or(t(usual, &[]), |(_, label)| label.clone())
     };
-    let (on, off) = (word(YES, "On"), word(NO, "Off"));
-    let room = wide(&on).max(wide(&off));
     let (square, word) = match value == YES {
-        true => (lit().0, on),
-        false => (lit().1, off),
+        true => (lit().0, word(YES, "On")),
+        false => (lit().1, word(NO, "Off")),
     };
-    Words::loud(&format!("{square} {}", pad(&word, room)))
+    Words::loud(&format!("{square} {word}"))
 }
 
 fn shown(kind: Kind, choices: &[(String, String)], value: &str) -> Words {
@@ -171,7 +170,6 @@ impl Entry {
             found: None,
             status: None,
             detail: String::new(),
-            sentence: false,
             bar: String::new(),
             share: None,
             value: Words::default(),
@@ -195,10 +193,20 @@ impl Entry {
         let said = held.said.get(key);
         self.status = said.and_then(|said| said.status()).or(self.status);
         let words = said.map_or("", |said| said.words());
-        let words = if words.is_empty() { why } else { words };
+        let words = match words.is_empty() && plain(why) {
+            true => why,
+            false => words,
+        };
+        if words.is_empty() && !why.is_empty() {
+            self.steps.push((Some(Status::Warn), why.to_string()));
+        }
         let mut under: Vec<String> = words.lines().map(str::to_string).collect();
         under.append(&mut self.under);
         self.under = under;
+    }
+
+    fn bare(&self) -> bool {
+        self.steps.is_empty() && self.under.is_empty() && self.notes.is_empty()
     }
 
     fn row(held: &Held, row: &Row, shared: bool, why: &str) -> Entry {
@@ -262,7 +270,10 @@ impl Entry {
         let mut entry = Entry::new(Spot::At(key.clone()), &item.label);
         entry.inside = matches!(key, Key::Inside(..));
         entry.status = item.mark;
-        entry.detail = item.detail.replace('\n', ", ");
+        entry.detail = match item.helps {
+            true => String::new(),
+            false => item.detail.replace('\n', ", "),
+        };
         entry.help = match item.whole.is_empty() {
             true => item.detail.clone(),
             false => item.whole.clone(),
@@ -275,7 +286,6 @@ impl Entry {
         } else {
             let first = item.actions.first();
             entry.press = first.map_or(Words::default(), leads);
-            entry.sentence = first.is_some_and(|action| action.goes.is_some());
             match item.now {
                 true => entry.now = item.value.to_uppercase(),
                 false => entry.value = Words::loud(&item.value),
@@ -293,7 +303,6 @@ impl Entry {
         let mut entry = Entry::item(held, key, &list.head(), why);
         entry.help = t(&list.help, &[]);
         let Some(items) = held.items.get(&list.name) else {
-            entry.detail = held.reading(&list.page);
             return entry;
         };
         let nothing = items.as_ref().is_ok_and(Vec::is_empty);
@@ -462,8 +471,12 @@ impl Page<'_> {
             return;
         };
         self.lines.push(Line::Entry(Box::new(entry)));
-        if let Some(run) = self.held.runs.get(&key) {
-            let run = Entry::run(&key, run);
+        self.run(&key);
+    }
+
+    fn run(&mut self, key: &Key) {
+        if let Some(run) = self.held.runs.get(key) {
+            let run = Entry::run(key, run);
             self.lines.push(Line::Entry(Box::new(run)));
         }
     }
@@ -474,9 +487,14 @@ impl Page<'_> {
         if self.typed.is_empty() && !read {
             self.lines.push(Line::Awaited);
         }
-        if !self.held.shows(&part) || !self.finds("", &part.words()) {
+        if !self.finds("", &part.words()) {
             return;
         }
+        if !self.held.shows(&part) {
+            return self.run(&Key::Item(list.name.clone(), String::new()));
+        }
+        let slow = !read && self.held.slow(&list.page);
+        let looks = slow.then(|| Line::Looks(list.looks()));
         let mut entry = Entry::head(self.held, list, why);
         if let Some(answer) = answer {
             entry.answers(answer);
@@ -484,8 +502,9 @@ impl Page<'_> {
         let named = self.typed.is_empty() && over.is_empty();
         let lent = self.held.lent.as_ref() == Some(&list.name);
         if named && part.heads() && list.look != Look::Answer {
-            if !lent && !entry.acts && entry.under.is_empty() && entry.notes.is_empty() {
-                return self.under(&list.label, false);
+            if !lent && !entry.acts && entry.bare() {
+                self.under(&list.label, false);
+                return self.lines.extend(looks);
             }
             entry.kin = Kin::Heading;
             entry.label = entry.label.to_uppercase();
@@ -496,10 +515,12 @@ impl Page<'_> {
             self.lines.push(Line::Heading(String::new(), String::new()));
         }
         self.add(entry);
+        self.lines.extend(looks);
     }
 
     fn list(&mut self, list: &List, over: &str, why: &str) {
-        let read = self.held.items.get(&list.name);
+        let shown = self.held.shows(&Part::List(list));
+        let read = self.held.items.get(&list.name).filter(|_| shown);
         let read = read.and_then(|read| read.as_deref().ok());
         let (answer, items) = list.shown(read.unwrap_or_default());
         if list.look == Look::Facts {
@@ -518,7 +539,7 @@ impl Page<'_> {
             }
             self.item(list, item, &look);
         }
-        if let Some(end) = list.end().filter(|_| self.typed.is_empty()) {
+        if let Some(end) = list.end().filter(|_| shown && self.typed.is_empty()) {
             let key = Key::Inside(list.name.clone(), String::new(), LAST.to_string());
             let mut end = Entry::item(self.held, key, &end, "");
             end.inside = false;

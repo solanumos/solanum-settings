@@ -74,7 +74,7 @@ fn engine(engine: &Engine) -> Result<Item, String> {
         return Ok(Item::toggle(engine.id, &label, typing::on(engine)?));
     }
     let words = "It needs %s, from Debian";
-    let item = Item::new(engine.id, &label).detail(&t(words, &[&engine.package]));
+    let item = Item::new(engine.id, &label).help(&t(words, &[&engine.package]));
     Ok(adding(item))
 }
 
@@ -85,7 +85,7 @@ fn letters() -> impl Iterator<Item = Item> {
         let words = "Without one, %s shows as empty boxes; it's %s, from Debian";
         let label = t("A font for those letters", &[]);
         let detail = t(words, &[&t(engine.label, &[]), &FONTS]);
-        adding(Item::new(FONTS, &label).detail(&detail))
+        adding(Item::new(FONTS, &label).help(&detail))
     });
     item.into_iter()
 }

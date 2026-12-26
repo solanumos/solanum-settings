@@ -4,6 +4,7 @@ use solanum_common::events::{Event, Kind};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
+use crate::job::progress;
 use crate::list::status;
 
 pub const SHOWN: usize = 10;
@@ -78,7 +79,7 @@ impl Steps {
     pub fn doing(&self) -> String {
         match &self.progress {
             Some((text, done, total)) if *total > 0 => {
-                return t("%s, %s of %s", &[text, done, total]);
+                return progress(text, *done, *total);
             }
             Some((text, ..)) => return text.clone(),
             None => {}

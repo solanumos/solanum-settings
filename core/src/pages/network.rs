@@ -92,7 +92,7 @@ fn disconnects() -> Action {
 
 fn opens(item: Item) -> Item {
     match known::here() {
-        true => item.does(Action::inside(&t("Open", &[]))),
+        true => item.does(Action::inside(&t("Details", &[]))),
         false => item,
     }
 }
@@ -107,7 +107,7 @@ fn joins(network: &Network) -> (String, Action) {
     let join = Action::new("join", &t("Join", &[]));
     let edit = Action::new("edit", &t("Set up", &[]));
     match network.lock {
-        Lock::Open => (t("Open, %s", &[&signal]), join),
+        Lock::Open => (t("No password, %s", &[&signal]), join),
         Lock::Password | Lock::Wpa3 => (
             t("Needs a password, %s", &[&signal]),
             join.password(&t("The password for %s", &[name])),
@@ -221,10 +221,10 @@ fn act_on_network(call: &Call) -> Result<(), String> {
     }
 }
 
-fn wire(net: &Net, device: &Device) -> Item {
-    let item = Item::new(&device.name, &device.name);
+fn wire(net: &Net, device: &Device, label: &str) -> Item {
+    let item = Item::new(&device.name, label).detail(&device.name);
     if device.connected {
-        let detail = [Some(device.connection.clone()), net.address(device)];
+        let detail = [Some(device.name.clone()), net.address(device)];
         let detail: Vec<String> = detail.into_iter().flatten().collect();
         let item = item.detail(&detail.join(", "));
         return item.now(&t("Connected", &[])).does(disconnects());
@@ -232,14 +232,21 @@ fn wire(net: &Net, device: &Device) -> Item {
     if net.unplugged(device) {
         return item.value(&t("No cable", &[]));
     }
-    item.does(connects())
+    item.detail(&t("%s, not connected", &[&device.name]))
+        .does(connects())
 }
 
 fn wired() -> Result<Vec<Item>, String> {
     let net = Net::open()?;
     let devices = net.devices(Kind::Wired)?;
-    let item = |device: &Device| opens(wire(&net, device));
-    Ok(devices.iter().map(item).collect())
+    let item = |(at, device): (usize, &Device)| {
+        let label = match devices.len() {
+            1 => t("Cable", &[]),
+            _ => t("Cable %d", &[&(at + 1)]),
+        };
+        opens(wire(&net, device, &label))
+    };
+    Ok(devices.iter().enumerate().map(item).collect())
 }
 
 fn act_on_wire(call: &Call) -> Result<(), String> {

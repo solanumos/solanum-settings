@@ -3,7 +3,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use solanum_common::run::Limit;
-use solanum_common::sway::{self, Binding};
+use solanum_common::sway::{self, Binding, spoken};
 use solanum_common::words::t;
 use solanum_common::{fs, paths};
 
@@ -353,12 +353,13 @@ pub fn yours() -> Result<impl Fn(&Binding) -> Option<Yours>, String> {
 pub fn undo(all: &[Binding], binding: &Binding) -> Result<(), String> {
     let text = text()?;
     let Some(Chain { first, lines }) = chain(&blocks(&text), binding) else {
-        return Err(t("%s isn't in your keys file any more", &[&binding.chord]));
+        let words = "%s isn't in your keys file any more";
+        return Err(t(words, &[&spoken(&binding.chord)]));
     };
     if let Some(Keys { chord, .. }) = first {
         if let Some(other) = taken(all, Some(binding), &chord) {
             let words = "%s runs %s now. Change that one first";
-            return Err(t(words, &[&chord, &other]));
+            return Err(t(words, &[&spoken(&chord), &other]));
         }
     }
     let gone = |at: usize| lines.iter().any(|lines| lines.contains(&at));
@@ -397,7 +398,7 @@ pub fn fits(chord: &str) -> Result<String, String> {
 pub fn place(binding: &Binding) -> Result<Place, String> {
     let written = written(binding).ok_or_else(|| {
         let lost = "Sway doesn't say where %s comes from, so it stays as it is";
-        t(lost, &[&binding.chord])
+        t(lost, &[&spoken(&binding.chord)])
     })?;
     if !written.own {
         return Err(t("Keys inside a mode don't change here", &[]));

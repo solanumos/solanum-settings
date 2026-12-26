@@ -50,14 +50,17 @@ pub const ROWS: &[Own] = &[
     },
 ];
 
-fn set_place(place: &str) -> Result<(), String> {
-    let place = if place.is_empty() { ZONE } else { place };
-    if place != ZONE && place::read(place).is_none() {
-        return Err(t(
-            "Your location is a latitude and a longitude, such as 36.19,44.01",
-            &[],
-        ));
+pub fn place_ok(place: &str) -> Result<(), String> {
+    let words = "This isn't a latitude and a longitude, such as 36.19,44.01";
+    match ["", ZONE].contains(&place) || place::read(place).is_some() {
+        true => Ok(()),
+        false => Err(t(words, &[])),
     }
+}
+
+fn set_place(place: &str) -> Result<(), String> {
+    place_ok(place)?;
+    let place = if place.is_empty() { ZONE } else { place };
     Conf::load("desktop", FILE)
         .set(KEY, place)
         .map_err(|error| t("%s couldn't be changed: %s", &[&FILE, &error]))

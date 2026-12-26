@@ -4,7 +4,7 @@ use solanum_common::words::t;
 use crate::here::on_path;
 use crate::job::{self, Call};
 use crate::json;
-use crate::list::Item;
+use crate::list::{Action, Item};
 use crate::outside::why;
 use crate::own::Live;
 
@@ -34,5 +34,7 @@ fn history() -> Result<Vec<Item>, String> {
         return Ok(Vec::new());
     }
     let item = Item::new("kept", &t("Things in it", &[]));
-    Ok(vec![item.value(&kept.to_string())])
+    let question = t("Forget everything you copied? It can't be undone", &[]);
+    let forget = Action::new("forget", &t("Forget it all", &[])).sure(&question);
+    Ok(vec![item.value(&kept.to_string()).does(forget)])
 }

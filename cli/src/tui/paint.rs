@@ -21,7 +21,7 @@ const ROOMY: usize = 18;
 const SHORT: usize = 14;
 const LOW: usize = 10;
 const NEAR: usize = 2;
-const AIR: usize = 2;
+const MARKED: usize = 6;
 const MOVES: &str = "Up Down";
 
 type Lines = Vec<Line<'static>>;
@@ -72,7 +72,8 @@ fn fitted(mut hints: Vec<Hint>, room: usize) -> Line<'static> {
         hints.remove(0);
     }
     while keyed(&hints).width() > room {
-        hints.pop();
+        let last = hints.iter().rposition(|(keys, _)| *keys != "Tab");
+        hints.remove(last.unwrap_or(0));
     }
     keyed(&hints)
 }
@@ -188,13 +189,12 @@ impl Pages {
         };
         let leaves = match &over {
             Over::Dialog(dialog, _) => dialog.leaves(),
-            _ => "go back",
+            _ => t("go back", &[]),
         };
-        let leaves = ("Esc", t(leaves, &[]));
         let keys = Keys {
             own,
             always,
-            leaves,
+            leaves: ("Esc", leaves),
         };
         place.put_keys(frame, keys);
         point(frame, cursor, place.left);
@@ -211,7 +211,7 @@ impl Pages {
             let strip = self.strip(&place, height);
             let room = place.low.saturating_sub(strip.len());
             let sight = self.body(&place, room, height);
-            let under = room.min(sight.lines.len() + AIR);
+            let under = room.min(sight.lines.len());
             put(frame, sight.lines, [place.left, 0, place.across, room]);
             put(frame, strip, place.below(under));
             if !named {
@@ -273,10 +273,19 @@ impl Pages {
         let empty = lines.get(self.top).is_some_and(|line| line.width() == 0);
         let from = self.top + usize::from(empty);
         let last = (from + height).min(all);
-        let alone = (from..last).rev();
-        let alone = alone.take_while(|at| last < all && !named[*at]).count();
+        let more = |words: &str| inset(Line::from(dim(t(words, &[]))));
+        let mut lines: Lines = lines.into_iter().take(last).skip(from).collect();
+        let (above, below) = (from > 0, last < all);
+        if let Some(line) = lines.first_mut().filter(|_| above && height > MARKED) {
+            *line = more("↑ more");
+        }
+        if below && height > MARKED {
+            let alone = (from..last - 1).rev().take_while(|at| !named[*at]).count();
+            lines.truncate(lines.len() - 1 - alone);
+            lines.push(more("↓ more"));
+        }
         Sight {
-            lines: lines.into_iter().take(last - alone).skip(from).collect(),
+            lines,
             cursor: chosen.map(|chosen| (GUTTER, chosen - from)),
             scrolls: all > height,
         }
@@ -314,7 +323,7 @@ impl Pages {
         if whole >= LOW {
             lines.push(Line::default());
         }
-        if self.list.bare() {
+        if self.list.bare() && !self.list.looks() {
             let words = match self.searching() {
                 true => t(
                     "Nothing matches %s. Press Esc to clear the search",

@@ -3,7 +3,7 @@ name = "privacy.firewall"
 page = "privacy"
 section = "What gets in"
 label = "Firewall"
-help = "Nothing from the network gets in unless you let it"
+help = "When on, nothing from the network gets in unless you let it"
 keywords = ["ufw", "ports", "incoming", "block", "protect"]
 kind = "toggle"
 whose = "computer"
@@ -13,14 +13,14 @@ warn = "no"
 [row.tip]
 value = "no"
 label = "Turn the firewall on"
-help = "Until then, what listens on this computer can be reached from any network"
+help = "It keeps others on the same network out of this computer"
 
 [[row]]
 name = "privacy.open"
 page = "privacy"
 section = "What gets in"
-label = "Open on networks you trust"
-help = "Ports with a space between, such as `445/tcp 5000:5010/udp`"
+label = "Ports open on networks you trust"
+help = "With spaces between, such as `445/tcp 5000:5010/udp`"
 keywords = ["ports", "open", "allow", "ufw", "trusted", "home network"]
 kind = "text"
 whose = "computer"
@@ -54,8 +54,8 @@ own = true
 name = "privacy.debuggers"
 page = "privacy"
 section = "Debuggers"
-label = "Debuggers reach any program"
-help = "Turned off, your programs stay out of each other's memory. Only developers need it on"
+label = "Let debuggers into any program"
+help = "Developers need this. Off is safer: a program can't read another's memory"
 keywords = ["ptrace", "gdb", "debug", "yama", "memory"]
 kind = "toggle"
 whose = "computer"

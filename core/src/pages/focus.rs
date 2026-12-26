@@ -29,6 +29,8 @@ const HOUR: u32 = 60 * 60;
 const HOUR_WIDE: usize = 3;
 const DAY_WIDE: usize = 12;
 const DAY_APART: usize = 2;
+const QUARTER: usize = 6;
+const SHORT: usize = 3;
 const MOST: u64 = 256;
 
 pub const ROWS: &[Own] = &[Own {
@@ -155,6 +157,26 @@ pub fn by_day(totals: &[u32]) -> Vec<Option<Bar>> {
     totals.iter().flat_map(columns).collect()
 }
 
+fn hours() -> Vec<(usize, String)> {
+    let hours = (0..HOURS).step_by(QUARTER);
+    let tick = |hour: usize| {
+        let time = clock::shown(hour as i32 * clock::HOUR).replace(":00", "");
+        (hour * (HOUR_WIDE + 1), time)
+    };
+    hours.map(tick).collect()
+}
+
+fn weekdays(days: &[(String, Day)]) -> Vec<(usize, String)> {
+    let tick = |(at, (date, _)): (usize, &(String, Day))| {
+        let day = clock::weekday(screen_time::noon(date).unwrap_or_default());
+        (
+            at * (DAY_WIDE + DAY_APART),
+            day.chars().take(SHORT).collect(),
+        )
+    };
+    days.iter().enumerate().map(tick).collect()
+}
+
 fn label(app: &str, installed: &[Entry]) -> String {
     if app == DESKTOP {
         return t("No window", &[]);
@@ -209,6 +231,7 @@ fn today() -> Vec<Item> {
         .detail(&against(total, limit))
         .value(&long(total));
     all.graph = by_hour(&day.hours, hour);
+    all.ticks = hours();
     [vec![all], apps(&day)].concat()
 }
 
@@ -223,16 +246,18 @@ fn week() -> Vec<Item> {
     if dates(&screen_time::folder()).is_empty() {
         return Vec::new();
     }
-    let totals: Vec<u32> = seven().iter().map(|(_, day)| day.total()).collect();
+    let days = seven();
+    let totals: Vec<u32> = days.iter().map(|(_, day)| day.total()).collect();
     let used = totals.iter().filter(|total| **total > 0).count();
     let all: u32 = totals.iter().sum();
     let each = all.checked_div(u32::try_from(used).unwrap_or(0));
-    let words = "%s on a day you use it";
-    let mut item = Item::new("week", &t("Day by day, today last", &[]))
+    let words = "About %s on each day you used it";
+    let mut item = Item::new("week", &t("All seven together", &[]))
         .detail(&t(words, &[&long(each.unwrap_or(0))]))
         .value(&long(all))
         .does(Action::inside(&t("Show", &[])));
     item.graph = by_day(&totals);
+    item.ticks = weekdays(&days);
     vec![item]
 }
 

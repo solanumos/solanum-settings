@@ -36,11 +36,15 @@ pub fn hour(key: &str) -> Result<String, String> {
     hour.ok_or_else(|| t("%s has no hours for night light", &[&FILE]))
 }
 
-pub fn set_hour(key: &str, value: &str) -> Result<(), String> {
+pub fn hour_ok(key: &str, value: &str) -> Result<(), String> {
     match key {
-        FROM => fits(value, &hour(TO)?)?,
-        _ => fits(&hour(FROM)?, value)?,
+        FROM => fits(value, &hour(TO)?),
+        _ => fits(&hour(FROM)?, value),
     }
+}
+
+pub fn set_hour(key: &str, value: &str) -> Result<(), String> {
+    hour_ok(key, value)?;
     keep(key, value)
 }
 

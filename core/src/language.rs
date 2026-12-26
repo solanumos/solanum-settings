@@ -15,6 +15,8 @@ const SOURCES: &str = "/usr/share/i18n/locales";
 const GENERATED: &str = "/etc/locale.gen";
 const FILE: &str = "/etc/default/locale";
 const PROGRAM: &str = "/usr/sbin/locale-gen";
+const ARCHIVE: &str = "/usr/lib/locale/locale-archive";
+const KEPT: &str = "/usr/lib/locale/.locale-archive.solanum";
 const PLAIN: &str = "C.UTF-8";
 const UTF8: &str = "UTF-8";
 const MOST: u64 = 1 << 20;
@@ -95,30 +97,66 @@ pub fn choices() -> Vec<(String, String)> {
     supported().into_iter().map(named).collect()
 }
 
-fn enable(name: &str) -> Result<(), String> {
-    let wanted = format!("{name} {UTF8}");
-    let text = read(GENERATED)?;
-    let bare = |line: &str| line.trim().trim_start_matches('#').trim() == wanted;
-    let mut lines: Vec<String> = text
-        .lines()
-        .filter(|line| !bare(line))
-        .map(str::to_string)
-        .collect();
-    lines.push(wanted);
-    let text = format!("{}\n", lines.join("\n"));
+fn write(text: &str) -> Result<(), String> {
     fs::write(Path::new(GENERATED), text.as_bytes())
         .map_err(|error| t("%s couldn't be changed: %s", &[&GENERATED, &error]))
 }
 
-fn generate() -> Result<(), String> {
+fn enable(name: &str) -> Result<String, String> {
+    let wanted = format!("{name} {UTF8}");
+    let text = read(GENERATED)?;
+    let bare = |line: &str| line.trim().trim_start_matches('#').trim() == wanted;
+    let mut lines: Vec<&str> = text.lines().filter(|line| !bare(line)).collect();
+    lines.push(&wanted);
+    write(&format!("{}\n", lines.join("\n")))?;
+    Ok(text)
+}
+
+fn run(name: &str) -> Result<(), String> {
     let output = Limit::secs(PATIENCE)
         .capture::<&str>(PROGRAM, &[])
         .map_err(|error| t("%s didn't run: %s", &[&"locale-gen", &error]))?;
-    if output.ok() {
-        Ok(())
-    } else {
-        Err(outside::why("locale-gen", &output))
+    if !output.ok() {
+        return Err(outside::why("locale-gen", &output));
     }
+    if !ready(name) {
+        let words = "%s couldn't be made, so nothing changed. The disk may be full: free some space, then try again";
+        return Err(t(words, &[&label(name)]));
+    }
+    Ok(())
+}
+
+fn put_back() {
+    if std::fs::rename(KEPT, ARCHIVE).is_ok() {
+        let _ = std::fs::remove_file(KEPT);
+    }
+}
+
+fn generate(name: &str) -> Result<(), String> {
+    put_back();
+    match std::fs::hard_link(ARCHIVE, KEPT) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            return Err(t("%s can't be kept: %s", &[&ARCHIVE, &error]));
+        }
+        _ => {}
+    }
+    let made = run(name);
+    match made {
+        Ok(()) => {
+            let _ = std::fs::remove_file(KEPT);
+        }
+        Err(_) => put_back(),
+    }
+    made
+}
+
+fn add(name: &str) -> Result<(), String> {
+    let before = enable(name)?;
+    let made = generate(name);
+    if made.is_err() {
+        write(&before)?;
+    }
+    made
 }
 
 fn keep(name: &str) -> Result<(), String> {
@@ -177,15 +215,13 @@ pub fn make(name: &str) -> Result<(), String> {
     if name == PLAIN || ready(name) {
         return Ok(());
     }
-    enable(name)?;
-    generate()
+    add(name)
 }
 
 pub fn choose(name: &str) -> Result<(), String> {
     allows(name)?;
     if name != PLAIN {
-        enable(name)?;
-        generate()?;
+        add(name)?;
     }
     keep(name)
 }

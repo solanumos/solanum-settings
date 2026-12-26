@@ -40,11 +40,14 @@ fn server_ok(name: &str) -> bool {
 
 pub fn servers_ok(words: &str) -> Result<(), String> {
     let names: Vec<&str> = words.split(' ').filter(|name| !name.is_empty()).collect();
-    if names.len() > MANY || !names.iter().all(|name| server_ok(name)) {
-        let words = "Up to 8 servers' names or addresses, with a space between, such as time.cloudflare.com";
-        return Err(t(words, &[]));
+    if names.len() > MANY {
+        return Err(t("No more than %d servers fit", &[&MANY]));
     }
-    Ok(())
+    let words = "%s isn't a server's name or address, such as time.cloudflare.com";
+    match names.iter().find(|name| !server_ok(name)) {
+        Some(odd) => Err(t(words, &[odd])),
+        None => Ok(()),
+    }
 }
 
 fn systemctl(args: &[&str]) -> Result<bool, String> {

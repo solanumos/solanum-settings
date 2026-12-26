@@ -90,9 +90,10 @@ fn item(person: &Person, admin: bool) -> Item {
         (false, true) => "Administrator",
         (false, false) => "",
     };
-    let mut item = Item::new(&person.login, person.label())
-        .detail(&person.login)
-        .now(&t(value, &[]));
+    let mut item = Item::new(&person.login, person.label()).now(&t(value, &[]));
+    if person.label() != person.login {
+        item = item.detail(&person.login);
+    }
     item.picture = icon(person);
     if you {
         return item;

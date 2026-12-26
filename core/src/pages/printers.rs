@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -6,12 +7,13 @@ use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::cups::{self, Found, Job, Now, Printer, State};
+use crate::desktop;
 use crate::here::on_path;
 use crate::job::{self, Call};
-use crate::json;
 use crate::list::{Action, Item};
-use crate::own::Live;
+use crate::own::{Live, Own};
 use crate::values::YES;
+use crate::{json, software};
 
 const TESTS: [&str; 2] = [
     "/usr/share/cups/data/default-testpage.pdf",
@@ -19,6 +21,14 @@ const TESTS: [&str; 2] = [
 ];
 const KEPT: Duration = Duration::from_secs(60);
 const KB: u64 = 1024;
+
+pub const ROWS: &[Own] = &[Own {
+    name: "printers.older",
+    here: || software::offers(on_path("system-config-printer")),
+    get: || Ok(String::new()),
+    set: |_| desktop::start(software::PROGRAM, &["open", "extras"]),
+    choices: None,
+}];
 
 pub const LISTS: &[Live] = &[
     Live {
@@ -53,9 +63,13 @@ fn titled(name: &str) -> String {
     name.replace('_', " ")
 }
 
+fn label(name: &str, options: &HashMap<String, String>) -> String {
+    let given = options.get("printer-info").filter(|info| !info.is_empty());
+    titled(given.map_or(name, String::as_str))
+}
+
 fn printer(printer: &Printer) -> Item {
     let options = cups::options(&printer.name);
-    let label = options.get("printer-info").filter(|info| !info.is_empty());
     let mut words = vec![match printer.state {
         State::Ready => t("Ready", &[]),
         State::Printing => t("Printing", &[]),
@@ -68,7 +82,7 @@ fn printer(printer: &Printer) -> Item {
     } else {
         String::new()
     };
-    let mut item = Item::new(&printer.name, &titled(label.unwrap_or(&printer.name)))
+    let mut item = Item::new(&printer.name, &label(&printer.name, &options))
         .now(&usual)
         .detail(&words.join(", "))
         .does(Action::inside(&t("Open", &[])));
@@ -85,19 +99,19 @@ fn inside(name: &str) -> Result<Vec<Item>, String> {
     if !sizes.is_empty() {
         let sizes = sizes.into_iter().map(|size| (size.clone(), size));
         let paper = Item::choice("paper", &t("Paper", &[]), sizes.collect(), &chosen);
-        items.push(paper.detail(&t("What it prints on, for you", &[])));
+        items.push(paper.help(&t("What it prints on, for you", &[])));
     }
     let on = printer.state != State::Paused;
     let prints = Item::toggle("prints", &t("Prints", &[]), on);
-    items.push(prints.detail(&t("Off, what's sent to it waits, for everyone", &[])));
+    items.push(prints.help(&t("Off, what's sent to it waits, for everyone", &[])));
     if !printer.usual {
         let usual = Item::new("default", &t("Default printer", &[]));
-        let usual = usual.detail(&t("The one apps start with, for you", &[]));
+        let usual = usual.help(&t("The one apps start with, for you", &[]));
         items.push(usual.does(Action::new("default", &t("Make it this one", &[]))));
     }
     if tests().is_some() {
         let test = Item::new("test", &t("Test page", &[]));
-        let test = test.detail(&t("One page that shows its colours and edges", &[]));
+        let test = test.help(&t("One page that shows its colours and edges", &[]));
         items.push(test.does(Action::new("test", &t("Print it", &[]))));
     }
     let question = t("Remove %s for everyone on this computer?", &[&name]);
@@ -184,7 +198,14 @@ fn size(bytes: u64) -> String {
 }
 
 fn waiting(job: &Job) -> Item {
-    let words = [job.owner.clone(), size(job.bytes), job.when.clone()];
-    let item = Item::new(&job.id, &job.id).detail(&words.join(", "));
+    let (name, number) = job.id.rsplit_once('-').unwrap_or((&job.id, ""));
+    let words = [
+        t("Job %s", &[&number]),
+        job.owner.clone(),
+        size(job.bytes),
+        job.when.clone(),
+    ];
+    let label = label(name, &cups::options(name));
+    let item = Item::new(&job.id, &label).detail(&words.join(", "));
     item.does(Action::new("cancel", &t("Cancel", &[])))
 }

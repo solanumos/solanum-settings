@@ -1,4 +1,5 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::iter::successors;
 
 use serde::Deserialize;
 use solanum_common::{fs, log};
@@ -6,7 +7,7 @@ use toml::{Table, Value};
 
 use crate::check::named;
 use crate::list::List;
-use crate::pages::{self, check};
+use crate::pages::{self, check, home, keyboard};
 use crate::row::Row;
 
 pub const FOLDER: &str = "/usr/share/solanum/settings.d";
@@ -51,6 +52,7 @@ const OWN: &[(&str, &str)] = &[
 pub struct Settings {
     pub rows: Vec<Row>,
     pub lists: Vec<List>,
+    gone: HashMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -118,6 +120,13 @@ impl<'a> Part<'a> {
         matches!(self, Part::Row(row) if row.terminal)
     }
 
+    pub fn when(&self) -> &'a [String] {
+        match self {
+            Part::Row(row) => &row.when,
+            Part::List(list) => &list.when,
+        }
+    }
+
     fn after(&self) -> &'a str {
         match self {
             Part::Row(row) => &row.after,
@@ -126,18 +135,25 @@ impl<'a> Part<'a> {
     }
 }
 
-fn follow(mut parts: Vec<Part<'_>>) -> Vec<Part<'_>> {
+fn instead<'a>(gone: &'a HashMap<String, String>, after: &'a str) -> &'a str {
+    let before = |name: &&'a str| gone.get(*name).map(String::as_str);
+    let places = successors(Some(after), before).take(gone.len() + 1);
+    places.last().unwrap_or(after)
+}
+
+fn follow<'a>(mut parts: Vec<Part<'a>>, gone: &HashMap<String, String>) -> Vec<Part<'a>> {
     let all = parts.clone();
     for part in all {
         let at = |name: &str| parts.iter().position(|each| each.name() == name);
         let beside = |each: &Part| each.section() == part.section();
-        let to = match part.after() {
+        let after = instead(gone, part.after());
+        let to = match after {
             "" => continue,
             HEADING => parts.iter().position(beside),
-            after => at(after).filter(|to| beside(&parts[*to])),
+            _ => at(after).filter(|to| beside(&parts[*to])),
         };
         if let (Some(from), Some(to)) = (at(part.name()), to) {
-            let below = to < from && part.after() != HEADING;
+            let below = to < from && after != HEADING;
             parts.remove(from);
             parts.insert(to + usize::from(below), part);
         }
@@ -203,9 +219,17 @@ impl Settings {
     }
 
     pub fn here(mut self) -> Settings {
-        self.rows.retain(Row::here);
-        self.lists.retain(List::here);
+        let rows = self.rows.iter().filter(|row| !row.here());
+        let rows = rows.map(|row| (row.name.clone(), row.after.clone()));
+        let lists = self.lists.iter().filter(|list| !list.here());
+        let lists = lists.map(|list| (list.name.clone(), list.after.clone()));
+        self.gone = rows.chain(lists).collect();
+        self.rows.retain(|row| !self.gone.contains_key(&row.name));
+        self.rows.iter_mut().for_each(keyboard::describe);
+        self.lists
+            .retain(|list| !self.gone.contains_key(&list.name));
         self.lists.iter_mut().for_each(List::trim);
+        self.lists.iter_mut().for_each(home::describe);
         self
     }
 
@@ -224,7 +248,8 @@ impl Settings {
         };
         let mut order: Vec<usize> = (0..parts.len()).collect();
         order.sort_by_key(|&at| (place(&parts[at]), at));
-        follow(order.into_iter().map(|at| parts[at]).collect())
+        let parts = order.into_iter().map(|at| parts[at]).collect();
+        follow(parts, &self.gone)
     }
 
     pub fn named(&self, page: &str, word: &str) -> Option<Part<'_>> {
@@ -233,6 +258,12 @@ impl Settings {
         let parts: Vec<Part> = rows.chain(self.lists.iter().map(Part::List)).collect();
         let found = |wanted: &str| parts.iter().find(|part| part.name() == wanted).copied();
         found(word).or_else(|| found(&whole))
+    }
+
+    pub fn known(&self, name: &str, value: impl Fn(&str) -> Option<String>) -> Option<String> {
+        let row = self.rows.iter().find(|row| row.name == name);
+        let shown = row.is_none_or(|row| row.fitting(&value));
+        shown.then(|| value(name)).flatten()
     }
 
     pub fn shows(&self, page: &str) -> bool {

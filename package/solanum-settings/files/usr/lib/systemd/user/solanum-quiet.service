@@ -2,10 +2,12 @@
 Description=Do not disturb, for the quiet hours in Settings
 PartOf=graphical-session.target
 After=graphical-session.target dunst.service
+StartLimitIntervalSec=0
 
 [Service]
 ExecStart=/usr/bin/solanum-settings quiet
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=solanum-session.target

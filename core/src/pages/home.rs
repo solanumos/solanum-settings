@@ -6,7 +6,7 @@ use std::time::Duration;
 use solanum_common::words::t;
 use solanum_common::{fs, log, paths};
 
-use crate::list::{Action, Item};
+use crate::list::{Action, Item, List};
 use crate::load::{Settings, load};
 use crate::own::Live;
 use crate::pages::{self, Page};
@@ -14,10 +14,22 @@ use crate::row::Row;
 use crate::value::values;
 
 const HOME: &str = "home";
+const PAGES: &str = "home.pages";
+const SHORTCUTS: &str = "Shortcuts";
 const SHOWN: usize = 6;
 const USUAL: [&str; SHOWN] = [
     "updates", "restore", "display", "sound", "network", "capture",
 ];
+const HEAVIEST: [&str; 7] = [
+    "privacy.firewall",
+    "lock.lock",
+    "lock.before-sleep",
+    "power.warn-at",
+    "power.limit",
+    "display.night",
+    "appearance.follow",
+];
+const COUNTED: usize = 3;
 const PATIENCE: Duration = Duration::from_secs(5);
 const MOST: u64 = 1 << 20;
 const ROOT: &CStr = c"/";
@@ -54,7 +66,7 @@ pub const LISTS: &[Live] = &[
         act: |_| Ok(()),
     },
     Live {
-        name: "home.pages",
+        name: PAGES,
         here: || true,
         read: || Ok(most_opened(&load().here())),
         inside: None,
@@ -104,7 +116,7 @@ pub(super) fn memory() -> String {
         .unwrap_or(0);
     match total.div_ceil(GIB) {
         0 => String::new(),
-        size => format!("{size} GiB"),
+        size => format!("{size} GB"),
     }
 }
 
@@ -154,16 +166,15 @@ fn facts() -> Vec<Item> {
 }
 
 fn tips(settings: &Settings) -> Vec<Item> {
-    let rows: Vec<&Row> = settings
-        .rows
-        .iter()
-        .filter(|row| row.tip.is_some())
-        .collect();
+    let rows = settings.rows.iter().filter(|row| row.tip.is_some());
+    let mut rows: Vec<&Row> = rows.collect();
+    let place = |row: &&Row| HEAVIEST.iter().position(|name| *name == row.name);
+    rows.sort_by_key(|row| place(row).unwrap_or(HEAVIEST.len()));
     let found = values(&rows, Some(PATIENCE));
     let tip = |(row, value): (&Row, Option<String>)| {
         let tip = row.tip.as_ref()?;
         let open = Action::to(&row.page, &row.name, &t("Open", &[]));
-        let item = Item::new(&row.name, &t(&tip.label, &[])).detail(&t(&tip.help, &[]));
+        let item = Item::new(&row.name, &t(&tip.label, &[])).help(&t(&tip.help, &[]));
         (value? == tip.value).then(|| item.does(open))
     };
     rows.into_iter().zip(found).filter_map(tip).collect()
@@ -202,6 +213,14 @@ pub fn opened(page: &str) {
     }
 }
 
+pub fn describe(list: &mut List) {
+    if list.name == PAGES && opens().len() < COUNTED {
+        list.section = SHORTCUTS.to_string();
+        list.label = SHORTCUTS.to_string();
+        list.help = "The pages you open most, once you've opened a few".to_string();
+    }
+}
+
 fn most_opened(settings: &Settings) -> Vec<Item> {
     let counts = opens();
     let count = |page: &Page| counts.get(page.id).copied().unwrap_or(0);
@@ -213,7 +232,7 @@ fn most_opened(settings: &Settings) -> Vec<Item> {
     let item = |page: Page| {
         let open = Action::to(page.id, "", &t("Open", &[]));
         Item::new(page.id, &t(page.label, &[]))
-            .detail(&t(page.help, &[]))
+            .help(&t(page.help, &[]))
             .does(open)
     };
     found.into_iter().take(SHOWN).map(item).collect()

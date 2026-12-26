@@ -33,8 +33,8 @@ name = "display.arrange"
 page = "display"
 section = "Screens"
 label = "Arrange screens"
-help = "Place, turn and size each screen in a window of its own, then keep it below"
-keywords = ["monitors", "resolution", "position", "rotate"]
+help = "Say which screen stands where, and turn or size each one, in a window of its own"
+keywords = ["monitors", "resolution", "position", "rotate", "second screen", "second monitor", "external", "projector", "hdmi", "displayport", "extend", "beamer", "refresh rate", "hz", "hertz"]
 kind = "button"
 run = ["wdisplays"]
 
@@ -107,18 +107,19 @@ help = "Night light takes the blue out of them, which is easier on the eyes"
 name = "display.night-when"
 page = "display"
 section = "Night light"
-label = "Warm the screens"
-help = "While night light is on"
+label = "When night light is on"
+help = "The hours it warms the screens"
 keywords = ["night light", "sunset", "sunrise", "schedule", "hours"]
 kind = "choice"
 conf = "settings/night.conf"
 key = "when"
 needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night=yes"]
 
 [[row.choice]]
 value = "always"
-label = "All the time"
+label = "Always"
 
 [[row.choice]]
 value = "sun"
@@ -168,6 +169,7 @@ conf = "settings/night.conf"
 key = "warmth"
 needs = ["/usr/bin/wlsunset"]
 live = ["exec systemctl --user try-restart solanum-night.service"]
+when = ["display.night=yes"]
 
 [[row]]
 name = "accessibility.text"
@@ -240,6 +242,17 @@ needs = ["/usr/bin/solanum-pointer"]
 run = ["solanum-pointer"]
 
 [[row]]
+name = "accessibility.motion"
+page = "accessibility"
+section = "Seeing"
+label = "Animations"
+help = "When off, lists, marks and the logo stand still"
+keywords = ["motion", "movement", "reduce motion", "dizzy"]
+kind = "toggle"
+gsettings = "org.gnome.desktop.interface enable-animations"
+needs = ["/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml"]
+
+[[row]]
 name = "accessibility.reader"
 page = "accessibility"
 section = "Seeing"
@@ -249,6 +262,14 @@ keywords = ["orca", "blind", "speech", "voice"]
 kind = "toggle"
 program = "orca"
 start = ["orca"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec systemctl --user enable solanum-reader.service"]
+
+[[row.choice]]
+value = "no"
+live = ["exec systemctl --user disable solanum-reader.service"]
 
 [[row]]
 name = "accessibility.aloud"
@@ -272,6 +293,14 @@ keywords = ["virtual keyboard", "osk", "touch", "wvkbd"]
 kind = "toggle"
 program = "wvkbd-mobintl"
 start = ["/usr/lib/solanum/access", "keyboard"]
+
+[[row.choice]]
+value = "yes"
+live = ["exec systemctl --user enable solanum-screen-keyboard.service"]
+
+[[row.choice]]
+value = "no"
+live = ["exec systemctl --user disable solanum-screen-keyboard.service"]
 
 [[row]]
 name = "time.zone"

@@ -73,6 +73,7 @@ fn wrong(item: Item) -> Item {
         whole: if whole == told { String::new() } else { whole },
         label: title,
         detail: told,
+        helps: true,
         value: String::new(),
         ..item
     }
@@ -120,7 +121,10 @@ pub fn seen(items: Vec<Item>) -> Vec<Item> {
         item.detail = item.said.join("\n").trim().to_string();
     }
     let mut rest: Vec<Item> = rest.into_iter().chain(skipped).collect();
-    rest.iter_mut().for_each(|item| item.value.clear());
+    for item in &mut rest {
+        item.value.clear();
+        item.helps = true;
+    }
     all.extend(found.into_iter().map(wrong));
     if !rest.is_empty() {
         let label = t("What passed, and what wasn't checked", &[]);
