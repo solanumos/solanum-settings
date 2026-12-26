@@ -49,9 +49,9 @@ own = true
 name = "storage.swaps"
 page = "storage"
 section = "When memory is full"
-label = "In use now"
+label = "Where memory goes when it's full"
 keywords = ["swap", "full", "memory", "ram", "swapfile", "zram"]
-empty = "Nothing, so the system closes apps when memory is full"
+empty = "Nowhere, so the system closes apps"
 own = true
 
 [[row]]
