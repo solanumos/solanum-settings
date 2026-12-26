@@ -49,7 +49,7 @@ const FOLDERS: [Folder; 2] = [
     Folder {
         id: "recordings",
         name: "Recordings",
-        says: "Super+Print records, into %s",
+        says: "Super+Print records, without sound, into %s",
         kind: "VIDEOS",
         usual: "Videos",
     },
