@@ -13,7 +13,7 @@ warn = "no"
 [row.tip]
 value = "no"
 label = "Turn the firewall on"
-help = "Until then, what listens on this computer can be reached from any network"
+help = "It keeps others on the same network out of this computer"
 
 [[row]]
 name = "privacy.open"
