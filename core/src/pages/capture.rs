@@ -30,11 +30,29 @@ const NAMES: &str = "/usr/share/iso-codes/json/iso_639-3.json";
 const MOST: u64 = 8 << 20;
 const PATIENCE: u64 = 10;
 
-type Folder = (&'static str, &'static str, &'static str, &'static str);
+struct Folder {
+    id: &'static str,
+    name: &'static str,
+    says: &'static str,
+    kind: &'static str,
+    usual: &'static str,
+}
 
 const FOLDERS: [Folder; 2] = [
-    ("screenshots", "Screenshots", "PICTURES", "Pictures"),
-    ("recordings", "Recordings", "VIDEOS", "Videos"),
+    Folder {
+        id: "screenshots",
+        name: "Screenshots",
+        says: "The Print key takes one, into %s",
+        kind: "PICTURES",
+        usual: "Pictures",
+    },
+    Folder {
+        id: "recordings",
+        name: "Recordings",
+        says: "Super+Print records, into %s",
+        kind: "VIDEOS",
+        usual: "Videos",
+    },
 ];
 
 pub const LISTS: &[Live] = &[
@@ -55,21 +73,21 @@ pub const LISTS: &[Live] = &[
 ];
 
 fn place(folder: &Folder) -> PathBuf {
-    let (_, name, kind, usual) = folder;
-    let found = Limit::secs(PATIENCE).capture("xdg-user-dir", &[*kind]);
+    let found = Limit::secs(PATIENCE).capture("xdg-user-dir", &[folder.kind]);
     let found = found.map(|output| output.text()).unwrap_or_default();
     let found = PathBuf::from(found.trim());
     let home = paths::home();
     let base = match found.is_absolute() && found != home {
         true => found,
-        false => home.join(usual),
+        false => home.join(folder.usual),
     };
-    base.join(name)
+    base.join(folder.name)
 }
 
 fn folder(folder: &Folder) -> Item {
     let place = place(folder);
-    let item = Item::new(folder.0, &t(folder.1, &[])).detail(&words::home(&place));
+    let says = t(folder.says, &[&words::home(&place)]);
+    let item = Item::new(folder.id, &t(folder.name, &[])).detail(&says);
     if place.is_dir() {
         item.does(Action::new("open", &t("Open", &[])))
     } else {
@@ -78,7 +96,7 @@ fn folder(folder: &Folder) -> Item {
 }
 
 fn open(call: &Call) -> Result<(), String> {
-    let folder = FOLDERS.iter().find(|(id, ..)| *id == call.item);
+    let folder = FOLDERS.iter().find(|folder| folder.id == call.item);
     let place = folder.map(place).unwrap_or_default();
     desktop::start("xdg-open", &[&place])
 }
